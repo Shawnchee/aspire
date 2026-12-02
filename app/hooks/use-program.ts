@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useConnection } from "@solana/wallet-adapter-react";
-import { getAspireClient, type AspireProgramClient } from "@/lib/bide-client";
+import { getAspireClient, type AspireProgramClient } from "@/lib/aspire-client";
 import { PROGRAM_ID } from "@/lib/constants";
 
 export type ProgramState = { status: "checking" } | { status: "missing" } | { status: "ready"; client: AspireProgramClient };
 
-/** Program client, gated on the Bide program actually being deployed on devnet. */
+/** Program client, gated on the Aspire program actually being deployed on devnet. */
 export function useProgram(): ProgramState {
   const { connection } = useConnection();
   const [state, setState] = useState<ProgramState>({ status: "checking" });

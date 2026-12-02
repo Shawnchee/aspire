@@ -5,7 +5,7 @@ import { useConnection } from "@solana/wallet-adapter-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExplorerLink } from "@/components/site/bits";
 import { useProgram } from "@/hooks/use-program";
-import type { DecodedPool } from "@/lib/bide-client";
+import type { DecodedPool } from "@/lib/aspire-client";
 
 const num = (n: number, dp = 2) => n.toLocaleString("en-US", { maximumFractionDigits: dp });
 

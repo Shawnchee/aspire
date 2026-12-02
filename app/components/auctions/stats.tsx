@@ -49,7 +49,7 @@ export function AuctionStats() {
           <Stat label="Rounds paid" value={filled} />
         </div>
         <div className="bg-card p-4">
-          <Stat label="Paid to users" value={usd4(net)} sub="after Bide fees" />
+          <Stat label="Paid to users" value={usd4(net)} sub="after Aspire fees" />
         </div>
         <div className="bg-card p-4">
           <div title="Average upfront pay (premium) as a share of the amount covered, after fee">
@@ -57,7 +57,7 @@ export function AuctionStats() {
           </div>
         </div>
         <div className="bg-card p-4">
-          <Stat label="Bide fees" value={usd4(fees)} />
+          <Stat label="Aspire fees" value={usd4(fees)} />
         </div>
       </div>
       <p className="text-xs text-muted-foreground">Day-long rounds pay far more than 10-minute ones.</p>

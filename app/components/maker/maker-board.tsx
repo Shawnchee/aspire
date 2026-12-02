@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ExplorerLink } from "@/components/site/bits";
 import { WalletButton } from "@/components/site/wallet-button";
-import type { DecodedRound } from "@/lib/bide-client";
+import type { DecodedRound } from "@/lib/aspire-client";
 import { auctionPhase, auctionPrice } from "@/lib/auction";
 import { dateTimeUtc, duration, usdc, usdcPrice } from "@/lib/format";
 import { fmtSize } from "@/lib/plan-math";
@@ -144,7 +144,7 @@ export function MakerBoard() {
   if (program.status === "checking") return <Skeleton className="h-64" />;
   if (!client)
     return (
-      <EmptyState icon={<Gavel />} title="The Bide program isn't on devnet yet">
+      <EmptyState icon={<Gavel />} title="The Aspire program isn't on devnet yet">
         Auctions are read straight from the program, so they appear here as soon as it&apos;s deployed.
       </EmptyState>
     );

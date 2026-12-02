@@ -340,7 +340,7 @@ export function SentenceBuilder(p: SentenceBuilderProps) {
           : p.estimate.status === "loading" && !est
             ? "Pricing from live options quotes…"
             : est && roundEnd
-              ? `Estimate, after Bide's fee, if your whole amount goes into one round ending ${roundEnd}: from the auction floor (0.9 × the exchanges' bid) to fair value (${est.venues} exchange${est.venues === 1 ? "" : "s"}' live options quotes). Paid filled or not. The desk picks each round's size and length, so a smaller or shorter round pays less.`
+              ? `Estimate, after Aspire's fee, if your whole amount goes into one round ending ${roundEnd}: from the auction floor (0.9 × the exchanges' bid) to fair value (${est.venues} exchange${est.venues === 1 ? "" : "s"}' live options quotes). Paid filled or not. The desk picks each round's size and length, so a smaller or shorter round pays less.`
               : "Pick an amount and a price to see the pay."}
       </p>
 

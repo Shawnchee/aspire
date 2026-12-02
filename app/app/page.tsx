@@ -14,8 +14,8 @@ const n = (t = "No"): Cell => ({ v: "no", t });
 const p = (t: string): Cell => ({ v: "partly", t });
 const tx = (t: string): Cell => ({ v: "text", t });
 
-const ALL_COLS = ["Jupiter Trigger", "Jupiter Earn on Recurring", "Meteora DLMM limit", "Leaps Finance", "Bide"];
-/** The one comparison row shown inline: limit orders vs the closest rival vs Bide. */
+const ALL_COLS = ["Jupiter Trigger", "Jupiter Earn on Recurring", "Meteora DLMM limit", "Leaps Finance", "Aspire"];
+/** The one comparison row shown inline: limit orders vs the closest rival vs Aspire. */
 const QUICK = [0, 2, 3, 4];
 const ROWS: { label: string; cells: Cell[] }[] = [
   { label: "Paid upfront, filled or not", cells: [n(), n(), n(), y(), y("Yes, every round")] },
@@ -89,8 +89,8 @@ export default function Home() {
         </h2>
         <ul className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
           {QUICK.map((i) => (
-            <li key={ALL_COLS[i]} className={ALL_COLS[i] === "Bide" ? "bg-accent/40 p-4" : "bg-card p-4"}>
-              <p className={ALL_COLS[i] === "Bide" ? "text-xs font-semibold text-primary" : "text-xs text-muted-foreground"}>{ALL_COLS[i]}</p>
+            <li key={ALL_COLS[i]} className={ALL_COLS[i] === "Aspire" ? "bg-accent/40 p-4" : "bg-card p-4"}>
+              <p className={ALL_COLS[i] === "Aspire" ? "text-xs font-semibold text-primary" : "text-xs text-muted-foreground"}>{ALL_COLS[i]}</p>
               <p className="mt-1.5 text-sm">
                 <CellView c={ROWS[0].cells[i]} />
               </p>
@@ -123,7 +123,7 @@ export default function Home() {
                       <span className="sr-only">Feature</span>
                     </th>
                     {ALL_COLS.map((c) => (
-                      <th key={c} scope="col" className={c === "Bide" ? "text-primary!" : undefined}>
+                      <th key={c} scope="col" className={c === "Aspire" ? "text-primary!" : undefined}>
                         {c}
                       </th>
                     ))}

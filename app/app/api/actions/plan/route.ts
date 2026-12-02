@@ -3,7 +3,7 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { ASSETS, PROGRAM_ID } from "@/lib/constants";
 import { buildDraft, DAY, fmtPrice, MIN_PAY_PRESETS, type Goal } from "@/lib/plan-math";
 import { buildCreatePlanTx, ProgramNotReadyError } from "@/lib/tx";
-import { getAspireClient } from "@/lib/bide-client";
+import { getAspireClient } from "@/lib/aspire-client";
 
 // Solana Action (Blink) for a prefilled plan — BUILD §8 Phase 7 #3.
 // GET  /api/actions/plan?side=buy&target=110&amount=20&days=30  → card
@@ -49,7 +49,7 @@ export const GET = async (req: Request) => {
     title,
     label: "Start earning",
     description:
-      "Bide pays you upfront every round for the promise to buy (or sell) SOL at your price, checked once at each round's end — not on touch. Your funds earn Jupiter Lend interest meanwhile. Solana devnet, unaudited.",
+      "Aspire pays you upfront every round for the promise to buy (or sell) SOL at your price, checked once at each round's end — not on touch. Your funds earn Jupiter Lend interest meanwhile. Solana devnet, unaudited.",
     links: {
       actions:
         typeof p === "string"
@@ -121,7 +121,7 @@ export const POST = async (req: Request) => {
       fields: {
         type: "transaction",
         transaction: tx,
-        message: `Plan created: ${p.goal} SOL at $${p.target}. Track it on Bide.`,
+        message: `Plan created: ${p.goal} SOL at $${p.target}. Track it on Aspire.`,
       },
     });
     return Response.json(payload, { headers });

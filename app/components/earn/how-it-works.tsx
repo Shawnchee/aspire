@@ -37,7 +37,7 @@ export function HowItWorks() {
             <h3 className="font-medium">Who pays you, and how much</h3>
             <p className="text-muted-foreground">
               A Dutch auction starts at 1.3× the fair value from real exchange option quotes (Deribit, OKX, Bybit, Binance) and falls to a
-              floor near the best exchange bid. Any wallet can take it. If no one does, a public backstop pool buys at the floor. Bide keeps
+              floor near the best exchange bid. Any wallet can take it. If no one does, a public backstop pool buys at the floor. Aspire keeps
               10% of each premium as its fee; every number we show you is after that fee.
             </p>
           </section>

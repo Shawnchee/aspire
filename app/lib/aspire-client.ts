@@ -1,4 +1,4 @@
-// The ONLY place the app touches the Bide program interface. Wraps the P lane's AspireClient
+// The ONLY place the app touches the Aspire program interface. Wraps the P lane's AspireClient
 // (@aspire/shared) behind a small app-facing interface so pages never import Anchor directly.
 
 import { PublicKey, type Connection, type TransactionInstruction } from "@solana/web3.js";

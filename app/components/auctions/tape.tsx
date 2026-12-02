@@ -88,7 +88,7 @@ export function AuctionTape() {
       <div className={cn("hidden gap-4 border-b border-border px-5 py-2.5 text-xs font-medium text-muted-foreground sm:grid", COLS)}>
         <span>Time</span>
         <span>Plan</span>
-        <span className="text-right" title="Upfront pay (the premium), after Bide's fee">
+        <span className="text-right" title="Upfront pay (the premium), after Aspire's fee">
           Paid to you
         </span>
         <span>Who paid</span>

@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og";
 
 /** Embed the local mark so share cards do not depend on a public site URL. */
 export async function brandImage(width: number, height: number) {
-  const mark = await readFile(path.join(process.cwd(), "public/brand/bide-mark.png"));
+  const mark = await readFile(path.join(process.cwd(), "public/brand/aspire-mark.png"));
   const square = width === height;
   return new ImageResponse(
     (
@@ -14,7 +14,7 @@ export async function brandImage(width: number, height: number) {
           {/* ImageResponse renders embedded images directly. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/png;base64,${mark.toString("base64")}`} alt="" width={80} height={80} />
-          Bide
+          Aspire
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ fontSize: square ? 60 : 64, lineHeight: 1.1 }}>Name your price.</div>

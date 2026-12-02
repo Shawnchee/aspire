@@ -2,7 +2,7 @@
 
 Scanned 2026-10-06 with the `design-scan` skill (Playwright, 6 pages: home, rewards, token, spot, stocks, perps;
 desktop 1440, tablet 768, mobile 390). Raw output was kept outside the repo. This file records **facts about the
-reference** so Bide can borrow its *style language*. Bide does not copy Jupiter's logo, name, mascot, illustrations or copy.
+reference** so Aspire can borrow its *style language*. Aspire does not copy Jupiter's logo, name, mascot, illustrations or copy.
 
 ## Overall
 Dark-first trading terminal. Very dense: 12-14 px is the working text size, headings rarely exceed 16 px inside the
@@ -78,10 +78,10 @@ No scroll-triggered animation.
 At 390 px: left sidebar collapses to a hamburger, a bottom tab bar appears, swap card goes full width with 12 px
 gutters, the ticker strip scrolls horizontally inside itself, side columns stack below.
 
-## How Bide uses this (and where it deliberately differs)
+## How Aspire uses this (and where it deliberately differs)
 - Borrowed: Inter, the blue-grey dark neutrals (`#090d10` page, panel / raised / border steps), 12-14 px working
   sizes, filled swap panels with large tabular amounts and a unit pill, segmented pill tabs, hairline tables,
   150 ms colour transitions, near-zero shadows.
-- Different on purpose: Bide's accent is its own evergreen-mint (`#62e3b6` dark / `#0b7d5c` light), not the lime
+- Different on purpose: Aspire's accent is its own evergreen-mint (`#62e3b6` dark / `#0b7d5c` light), not the lime
   `#c7f284`; "up" numbers reuse that accent instead of a second green. No left sidebar, ticker strip or bottom tab bar
-  (Bide has six routes; a top nav + mobile sheet is enough). A light theme is kept. No logos, mascot or copy reused.
+  (Aspire has six routes; a top nav + mobile sheet is enough). A light theme is kept. No logos, mascot or copy reused.

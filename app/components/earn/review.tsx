@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_FEE_BPS, USDC_MINT, type AssetInfo } from "@/lib/constants";
-import { PROGRAM_NOT_READY } from "@/lib/bide-client";
+import { PROGRAM_NOT_READY } from "@/lib/aspire-client";
 import { collapseSteps, fillProbability, lendApy, riskSummary, runRiskAnswers } from "@/lib/desk";
 import { dateShort, dateTimeUtc, usd } from "@/lib/format";
 import { afterFee, fmtPrice, fmtSize, type Draft, type Goal } from "@/lib/plan-math";
@@ -186,7 +186,7 @@ export function Review({ goal, asset, draft, sentence, patience, horizonEnd, spo
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {priced
-            ? `Paid upfront for round one, after Bide's ${feeBps / 100}% fee.${draft.args.quick ? " Quick-plan pricing." : ""}`
+            ? `Paid upfront for round one, after Aspire's ${feeBps / 100}% fee.${draft.args.quick ? " Quick-plan pricing." : ""}`
             : finalStatus === "skip" || finalStatus === "vetoed"
               ? (data?.final?.reason ?? "Your funds earn Jupiter Lend interest meanwhile.")
               : state.status === "running"

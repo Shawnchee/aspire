@@ -33,7 +33,7 @@ export function Waitlist() {
   if (state.s === "done") {
     return (
       <p className="flex items-center gap-2 text-lg" role="status">
-        <Check className="size-5 text-primary" aria-hidden /> You&apos;re on the list. We&apos;ll email you when Bide reaches mainnet.
+        <Check className="size-5 text-primary" aria-hidden /> You&apos;re on the list. We&apos;ll email you when Aspire reaches mainnet.
       </p>
     );
   }

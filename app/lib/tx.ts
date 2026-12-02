@@ -15,7 +15,7 @@ import { parseAspireError } from "@aspire/shared";
 import { wrapSolIxs } from "./wrap";
 import { LEND_ALT } from "./env";
 import { LEND_CU_LIMIT, WSOL_MINT, type AssetInfo } from "./constants";
-import { getAspireClient, PROGRAM_NOT_READY, type DecodedRound } from "./bide-client";
+import { getAspireClient, PROGRAM_NOT_READY, type DecodedRound } from "./aspire-client";
 import type { Draft } from "./plan-math";
 
 export class ProgramNotReadyError extends Error {
@@ -111,7 +111,7 @@ export function explainTxError(e: unknown): { message: string; cancelled: boolea
     AssetDisabled: "This asset is paused right now.",
     StrikeOffTick: "That price isn't on the allowed price grid. Pick a price in the shown steps.",
     ZeroAmount: "Enter an amount above zero.",
-    Paused: "Bide is paused right now. Your funds were not moved.",
+    Paused: "Aspire is paused right now. Your funds were not moved.",
     AuctionOver: "Too late — this auction already ended.",
     WrongStatus: "This round isn't open any more.",
     SpotMovedTooMuch: "The price moved too much since the auction opened. Try the next one.",

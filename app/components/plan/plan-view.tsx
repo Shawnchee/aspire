@@ -12,7 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { Addr, EmptyState, ExplorerLink, Stat } from "@/components/site/bits";
 import { RunDetail } from "@/components/desk/run-detail";
 import { DEFAULT_FEE_BPS } from "@/lib/constants";
-import { PROGRAM_NOT_READY, type DecodedPlan } from "@/lib/bide-client";
+import { PROGRAM_NOT_READY, type DecodedPlan } from "@/lib/aspire-client";
 import { dateShort, dateTimeUtc, duration, fromBase, toBig, toUnix, usd, usdc, usdcPrice } from "@/lib/format";
 import { epochPda, LEND_EXCHANGE_PRICE_PRECISION, LEND_MARKETS, LENDING_TOKEN_EXCHANGE_PRICE_OFFSET } from "@aspire/shared";
 import { fmtPrice, fmtSize } from "@/lib/plan-math";
@@ -353,7 +353,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
         <div className="bg-card p-4">
-          <Stat label="Earned so far" value={roundRows.length ? usdc(earned) : "—"} sub="after Bide's fee" />
+          <Stat label="Earned so far" value={roundRows.length ? usdc(earned) : "—"} sub="after Aspire's fee" />
         </div>
         <div className="bg-card p-4">
           <Stat

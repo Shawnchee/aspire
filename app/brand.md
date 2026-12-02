@@ -1,11 +1,11 @@
-# Brand — Bide
+# Brand — Aspire
 
 _Name your price. Get paid until it fills._ Consumer fintech on Solana for SOL holders and USDC savers.
 
 **Direction (2026-10-06): "Night Ledger" — dark-first, data-dense trading-terminal style.** Replaces the earlier
 light "Evergreen Ledger" (serif display on warm paper), which the user found too "vibe-coded". The *style language*
 (type scale, neutrals, density, swap-card inputs, compact tables, quiet 150 ms motion) is referenced from jup.ag —
-facts in `app/design-reference.md`. Bide keeps its own name, wordmark, accent colour and voice. We do **not** use
+facts in `app/design-reference.md`. Aspire keeps its own name, wordmark, accent colour and voice. We do **not** use
 Jupiter's logo, name in UI chrome, mascot, lime accent, illustrations or copy. "Jupiter Lend" appears only where we
 factually describe the integration (and in the landing comparison table).
 
@@ -56,5 +56,5 @@ Single accent + blue-grey neutrals. No pure black, no shadows on cards (separati
   "How it works under the hood" drawer (and the trader-facing /maker page).
 - Always: "checked once at the end of the round — not the moment the price touches your level". Show the crash case.
 - Never say "same as a limit order"; say "same price as a limit order, different trigger".
-- Every money figure the user receives is shown **after** Bide's fee, and says so.
+- Every money figure the user receives is shown **after** Aspire's fee, and says so.
 - Honest status: devnet, unaudited, worker offline → say it.
