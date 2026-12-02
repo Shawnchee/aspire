@@ -26,6 +26,14 @@ const STATUS = {
   fills: 3, startedAt: 1796200000000, updatedAt: 1796210000000,
 };
 
+const RFQ = {
+  id: "q1", status: "live", quotedAt: 1796210000000, expiresAt: 1796210030000, acceptedAt: null,
+  request: { structure: "butterfly", type: "call", strikes: [68, 72, 76], expiry: 1796500000, size: 0.5, direction: "buy" },
+  legs: [], spot: 72, tYears: 0.01, netPremiumUsd: 0.42, fairNetPremiumUsd: 0.3, maxGainUsd: 1.58, maxLossUsd: 0.42, breakevens: [68.84, 75.16],
+  requesterDeltaSol: 0.01, aspireDeltaChangeSol: -0.01, hedge: { perpSol: 0.01, lots: 1, notionalUsd: 0.72, feeUsd: 0.0003, capped: false, mark: 72 },
+  execution: { onchain: false, network: null, reason: "quote and risk only: Aspire's options program lets the pool buy single puts and calls, so this structure cannot settle on-chain yet" },
+};
+
 const seen: string[] = [];
 let api: Server;
 let client: Client;
@@ -39,6 +47,7 @@ before(async () => {
       res.end(JSON.stringify(body));
     };
     if (u.pathname === "/v1/quote") return u.searchParams.get("strike") === "1" ? send(400, { error: "strike out of range" }) : send(200, QUOTE);
+    if (u.pathname === "/v1/rfq" && req.method === "POST") return send(200, RFQ);
     if (u.pathname === "/v1/risk") return send(200, RISK);
     if (u.pathname === "/v1/hedge/status") return send(200, STATUS);
     if (u.pathname === "/v1/summary") return send(200, { text: "Pool is long 0.35 SOL, hedged.", at: 1 });
@@ -61,16 +70,26 @@ after(async () => {
 
 const text = (r: unknown) => ((r as { content: { text: string }[] }).content[0]?.text ?? "");
 
-test("lists the four read-only tools with simulated/rules notes", async () => {
+test("lists the tools with simulated/rules notes; only request_rfq is not read-only", async () => {
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ["get_quote", "hedge_status", "pool_risk", "risk_summary"]);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ["get_quote", "hedge_status", "pool_risk", "request_rfq", "risk_summary"]);
   for (const t of tools) {
     assert.match(t.description ?? "", /simulated at Phoenix mainnet/i, t.name);
     assert.match(t.description ?? "", /not from an LLM/, t.name);
-    assert.equal(t.annotations?.readOnlyHint, true, t.name);
+    assert.equal(t.annotations?.readOnlyHint, t.name !== "request_rfq", t.name);
+    assert.equal(t.annotations?.destructiveHint, false, t.name);
   }
   const q = tools.find((t) => t.name === "get_quote")!;
   assert.deepEqual(Object.keys(q.inputSchema.properties ?? {}).sort(), ["expiry_unix_secs", "side", "size", "strike"]);
+});
+
+test("request_rfq POSTs /v1/rfq and states the quote-only limit", async () => {
+  const r = await client.callTool({ name: "request_rfq", arguments: { structure: "butterfly", type: "call", strikes: [68, 72, 76], expiry_unix_secs: 1796500000, size: 0.5 } });
+  assert.ok(!r.isError, text(r));
+  const line = text(r).split("\n")[0];
+  assert.match(line, /^RFQ q1 .*buy 0\.5 SOL butterfly \(calls\) 68\/72\/76: you pay \$0\.42/);
+  assert.match(line, /Max gain \$1\.58, max loss \$0\.42/);
+  assert.match(line, /Not executable on-chain: quote and risk only/);
 });
 
 test("get_quote calls /v1/quote and returns summary + JSON", async () => {

@@ -1,7 +1,7 @@
-// Aspire MCP server: read-only tools over the Aspire public API. No tool sends a transaction.
+// Aspire MCP server: tools over the Aspire public API (reads plus RFQ quotes). No tool signs or sends a transaction.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { AspireClient, AspireApiError, type Quote } from "@aspire/sdk";
+import { AspireClient, AspireApiError, type Quote, type RfqQuote } from "@aspire/sdk";
 
 export const DEFAULT_API_URL = "http://127.0.0.1:8787";
 
@@ -35,6 +35,19 @@ export function quoteLine(q: Quote): string {
   );
 }
 
+export function rfqLine(q: RfqQuote): string {
+  const r = q.request;
+  const what = `${r.direction} ${r.size} SOL ${r.structure.replace("_", " ")}${r.type ? ` (${r.type}s)` : ""} ${r.strikes.join("/")}`;
+  const prem = q.netPremiumUsd >= 0 ? `you pay ${usd(q.netPremiumUsd)}` : `you receive ${usd(-q.netPremiumUsd)}`;
+  const bound = (x: number | null) => (x === null ? "unbounded" : usd(x));
+  return (
+    `RFQ ${q.id} (firm until ${new Date(q.expiresAt).toISOString()}): ${what}: ${prem} (fair ${usd(q.fairNetPremiumUsd)}). ` +
+    `Max gain ${bound(q.maxGainUsd)}, max loss ${bound(q.maxLossUsd)}, breakevens ${q.breakevens.map(usd).join(", ") || "none"}. ` +
+    `Your delta ${sol(q.requesterDeltaSol)}; Aspire hedges ${sol(q.hedge.perpSol)} SOL-PERP on Phoenix (simulated). ` +
+    `${q.execution.onchain ? "Executable on devnet." : `Not executable on-chain: ${q.execution.reason}.`}`
+  );
+}
+
 export function createServer(opts: { apiUrl?: string; client?: AspireClient } = {}): McpServer {
   const client = opts.client ?? new AspireClient({ baseUrl: opts.apiUrl ?? process.env.ASPIRE_API_URL ?? DEFAULT_API_URL });
   const server = new McpServer({ name: "aspire", version: "0.1.0" });
@@ -58,6 +71,31 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
       run(async () => {
         const q = await client.quote({ side, strike, size, expiry: expiry_unix_secs });
         return { content: [{ type: "text", text: `${quoteLine(q)}\n\n${json(q)}` }] };
+      }),
+  );
+
+  server.registerTool(
+    "request_rfq",
+    {
+      title: "Aspire RFQ (option structures)",
+      description:
+        "Get a firm 30-second quote from Aspire for a SOL option structure: vanilla, vertical spread, butterfly, condor or iron condor. " +
+        "Returns per-leg prices, net premium, max gain/loss, breakevens, delta and the Phoenix perp hedge Aspire would run. " +
+        "Only a vanilla the requester sells can execute on-chain (devnet); other structures are quote and risk only. Signs nothing. " + NOTE,
+      inputSchema: {
+        structure: z.enum(["vanilla", "vertical", "butterfly", "condor", "iron_condor"]).describe("Structure"),
+        type: z.enum(["put", "call"]).optional().describe("Option type (omit for iron_condor)"),
+        strikes: z.array(z.number().positive()).min(1).max(4).describe("Ascending USD strikes: vanilla 1, vertical 2, butterfly 3 (equal wings), condor/iron_condor 4"),
+        expiry_unix_secs: z.number().int().positive().describe("Expiry as unix seconds"),
+        size: z.number().positive().describe("SOL per structure"),
+        direction: z.enum(["buy", "sell"]).optional().describe("buy (default) holds the legs as listed; sell flips every leg"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ structure, type, strikes, expiry_unix_secs, size, direction }) =>
+      run(async () => {
+        const q = await client.rfq({ structure, type, strikes, expiry: expiry_unix_secs, size, direction });
+        return { content: [{ type: "text", text: `${rfqLine(q)}\n\n${json(q)}` }] };
       }),
   );
 
