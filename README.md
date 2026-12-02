@@ -32,7 +32,35 @@ The dashboard shows each component separately rather than one blended number.
 
 ## Real run
 
-<!-- REAL_RUN_TABLE -->
+### Live run (2 Dec 2026)
+
+The worker ran against the real devnet pool and Phoenix's live SOL market:
+
+| What | Value |
+|---|---|
+| Pool delta (devnet) | +0.3476 SOL (≈ $25.17), all free WSOL, no live options |
+| Hedge target | −0.3476 SOL → **35 lots** of 0.01 SOL |
+| Simulated fill | sell 0.35 SOL-PERP at **$72.41** (Phoenix mark), fee $0.0089 |
+| Net delta after | −0.0024 SOL |
+| Phoenix funding | +11.0 % a year, so a short hedge is paid |
+
+**Not done yet: devnet rounds taken by the pool.** Opening and taking a round needs the devnet Pyth push feed to be under 300 s old. On 2 Dec it was 16 minutes stale, and our Hermes key is not entitled to the SOL feed, so we couldn't refresh it ourselves. Plan [`8iTH1vjt…`](https://explorer.solana.com/address/8iTH1vjtBehJfxGZQs4UZhcWeFouFo3a7ipnxBwVCs9x?cluster=devnet) is live and waiting. This table will gain round rows with tx links once the feed is fresh again.
+
+### Backtest: hedged vs unhedged (Phoenix SOL history, 96 days)
+
+`pnpm --filter @bide/worker exec tsx src/backtest/run.ts` replays Phoenix's real SOL hourly candles (28 Aug to 1 Dec 2026). Each day at 08:00 UTC the pool buys a 1-day put and call, 2% out of the money, 1 SOL each. Premiums use an IV proxy: trailing 7-day realised vol × 1.1, because there is no historical implied vol. The hedge rebalances hourly in 0.01 SOL lots with a 0.05 SOL band, pays the 3.5 bps fee, and books Phoenix funding where history exists (168 hourly points; earlier hours count as 0).
+
+| | Unhedged | Hedged |
+|---|---|---|
+| Premium paid | −$113.71 | −$113.71 |
+| Option payoff | +$74.10 | +$74.10 |
+| Hedge price P&L | | +$2.37 |
+| Funding | | +$0.97 |
+| Fees (1,350 trades) | | −$7.34 |
+| **Total** | **−$39.61** | **−$43.62** |
+| Daily P&L std-dev | $1.17 | **$0.66** |
+
+**Reading it honestly:** the pool paid 67% implied vol, but SOL realised only 57%. A long-option book loses in that market whether or not it hedges. Hedging cut daily swings by 44% but cost $4 more in total, mostly fees. That is the long-gamma trade-off described above, and this run shows it rather than hiding it. Raw output: [`docs/perps-hackathon/backtest.json`](docs/perps-hackathon/backtest.json).
 
 ## Architecture
 
