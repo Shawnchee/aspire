@@ -29,6 +29,8 @@ import { Pricer } from "./pricer/index.js";
 import { DemoPlans } from "./demo/plans.js";
 import { FEED_IDS, getLatestPrice } from "./pyth/hermes.js";
 import { startHedge } from "./hedge/run.js";
+import { readPushFeed, SOL_PUSH_FEED } from "./pyth/push-feed.js";
+import { makeConnection } from "./chain/rpc.js";
 
 const log = logger("main");
 log.info("starting bide-worker", { env: envReport(), rpc: new URL(cfg.rpcUrl).host });
@@ -38,7 +40,8 @@ const repo = await initRepo();
 await repo.abandonStaleDeskRuns(new Date().toISOString())
   .then((n) => { if (n) log.info("marked stale desk runs abandoned", { n }); })
   .catch((e) => log.warn("abandon stale desk runs failed", { err: (e as Error).message }));
-const pricer = new Pricer(["SOL"]);
+const pushFeedConn = makeConnection("push-feed");
+const pricer = new Pricer(["SOL"], Date.now, (asset) => (asset === "SOL" ? readPushFeed(pushFeedConn, SOL_PUSH_FEED) : Promise.resolve(undefined)));
 const jupiter = new JupiterReference(repo);
 const snapshots = new SnapshotCache(null);
 let chain: BideChain | null = null;

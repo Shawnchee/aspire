@@ -23,14 +23,22 @@ export function maxSpotAgeMs(): number {
 
 export class Pricer {
   private state = new Map<PricerAsset, AssetState>();
-  constructor(public readonly assets: PricerAsset[] = ["SOL"], private now: () => number = Date.now) {}
+  constructor(
+    public readonly assets: PricerAsset[] = ["SOL"],
+    private now: () => number = Date.now,
+    /** Spot source used when Hermes fails (e.g. the on-chain Pyth push feed). */
+    private fallbackSpot?: (asset: PricerAsset) => Promise<PythPrice | undefined>,
+  ) {}
   /** Install a state directly (replaying saved real snapshots in tests / backfills). */
   seed(asset: PricerAsset, st: AssetState) { this.state.set(asset, st); }
 
   async refresh(asset: PricerAsset): Promise<AssetState> {
     const [snapshots, spot] = await Promise.all([
       fetchAllVenues(asset),
-      getLatestPrice(FEED_IDS[asset]).catch((e) => { log.warn("pyth spot failed", { asset, err: (e as Error).message }); return undefined; }),
+      getLatestPrice(FEED_IDS[asset]).catch(async (e) => {
+        log.warn("pyth spot failed", { asset, err: (e as Error).message, fallback: !!this.fallbackSpot });
+        return this.fallbackSpot?.(asset).catch(() => undefined);
+      }),
     ]);
     const prev = this.state.get(asset);
     // Never re-stamp a retained spot as fresh: keep its previous fetch stamp; quote() gates on spot.publishTime anyway.
