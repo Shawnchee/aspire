@@ -12,9 +12,9 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], 
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://bide-token.vercel.app"),
-  title: { default: "Bide — Name your price. Get paid until it fills.", template: "%s · Bide" },
+  title: { default: "Aspire — Options infrastructure on Solana, hedged on Phoenix.", template: "%s · Aspire" },
   description:
-    "Set the price you want to buy or sell SOL at and a deadline. Bide pays you upfront every round while you wait, and your funds earn Jupiter Lend interest. Solana devnet.",
+    "Set the price you want to buy or sell SOL at and a deadline. Aspire pays you upfront every round while you wait, and your funds earn Jupiter Lend interest. Solana devnet.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <footer className="border-t border-border">
             <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="flex flex-wrap items-center gap-4">
-                <Link href="/" aria-label="Bide home" className="rounded-md text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"><Wordmark /></Link>
+                <Link href="/" aria-label="Aspire home" className="rounded-md text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"><Wordmark /></Link>
                 <p>Solana devnet. Unaudited — test tokens only.</p>
               </div>
               <nav aria-label="Footer" className="flex gap-4">
