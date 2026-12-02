@@ -1,9 +1,9 @@
 // The ONLY place the app touches the Bide program interface. Wraps the P lane's BideClient
-// (@bide/shared) behind a small app-facing interface so pages never import Anchor directly.
+// (@aspire/shared) behind a small app-facing interface so pages never import Anchor directly.
 
 import { PublicKey, type Connection, type TransactionInstruction } from "@solana/web3.js";
 import bs58 from "bs58";
-import { BideClient, IDL, ROUND_STATUS_OFFSET, assetPda, type PlanAccount, type RoundAccount } from "@bide/shared";
+import { BideClient, IDL, ROUND_STATUS_OFFSET, assetPda, type PlanAccount, type RoundAccount } from "@aspire/shared";
 import { PROGRAM_ID, WSOL_MINT } from "./constants";
 import { wrapSolIxs } from "./wrap";
 import type { AssetInfo } from "./constants";

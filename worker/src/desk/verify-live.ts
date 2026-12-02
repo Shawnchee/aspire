@@ -1,6 +1,6 @@
 /**
  * Live VERIFY for the desk's external APIs (run once keys exist):
- *   pnpm --filter @bide/worker exec tsx src/desk/verify-live.ts
+ *   pnpm --filter @aspire/worker exec tsx src/desk/verify-live.ts
  * Checks (1) Z.ai chat completions + tool-call format with ZAI_MODEL_MAIN, (2) Clef REST answer
  * shapes. Prints env as NAME=SET/EMPTY only and never prints a key. Makes at most 3 small calls.
  */

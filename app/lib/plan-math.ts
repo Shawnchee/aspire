@@ -1,7 +1,7 @@
 // Pure plan math for the /earn form, the confirmation card and the payoff slider.
 // Units follow BUILD §3.1: strike = USDC base units per 1 whole asset; size = asset base units.
 
-import { LEND_DUST_BUFFER, lendMarketForMint } from "@bide/shared";
+import { LEND_DUST_BUFFER, lendMarketForMint } from "@aspire/shared";
 import { USDC_MINT, type AssetInfo } from "./constants";
 import type { Patience, PlanSide } from "./types";
 

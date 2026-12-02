@@ -14,7 +14,7 @@ import { RunDetail } from "@/components/desk/run-detail";
 import { DEFAULT_FEE_BPS } from "@/lib/constants";
 import { PROGRAM_NOT_READY, type DecodedPlan } from "@/lib/bide-client";
 import { dateShort, dateTimeUtc, duration, fromBase, toBig, toUnix, usd, usdc, usdcPrice } from "@/lib/format";
-import { epochPda, LEND_EXCHANGE_PRICE_PRECISION, LEND_MARKETS, LENDING_TOKEN_EXCHANGE_PRICE_OFFSET } from "@bide/shared";
+import { epochPda, LEND_EXCHANGE_PRICE_PRECISION, LEND_MARKETS, LENDING_TOKEN_EXCHANGE_PRICE_OFFSET } from "@aspire/shared";
 import { fmtPrice, fmtSize } from "@/lib/plan-math";
 import { sendAndConfirm } from "@/lib/send";
 import { buildClosePlanTx, buildPausePlanTx, explainTxError } from "@/lib/tx";

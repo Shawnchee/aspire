@@ -1,6 +1,6 @@
 /**
  * Live smoke for the AI agents v2 (run with keys in .env):
- *   pnpm --filter @bide/worker exec tsx src/agents/verify-live.ts [maker|intake|desk]...   (default: maker intake)
+ *   pnpm --filter @aspire/worker exec tsx src/agents/verify-live.ts [maker|intake|desk]...   (default: maker intake)
  * maker  — real pricer + Pyth + one GLM stance call per persona for the next Friday std epoch (SOL puts).
  * intake — one intake run on a sample sentence.
  * desk   — one desk preview on a draft plan (checks the Quant calls recent_outcomes and cites it). Several GLM calls.

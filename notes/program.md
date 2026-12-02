@@ -4,7 +4,7 @@
 - **Local build (not yet on devnet): ALL 28 instructions implemented**, incl. pool (init_pool, pool_deposit,
   pool_withdraw, pool_take_round, pool_lend_idle, pool_unlend, **new `set_pool_params(paused, params)`**),
   flip_plan, update_plan. .so = 823,728 B (< 1,000,000 max-len, upgrade fits without extend).
-- **LiteSVM: 20/20 pass** (`pnpm --filter @bide/tests test`), Rust math 6/6, shared + tests `tsc` clean.
+- **LiteSVM: 20/20 pass** (`pnpm --filter @aspire/tests test`), Rust math 6/6, shared + tests `tsc` clean.
   New since last status: wheel (put fill → plan vault → flip_plan → WSOL Lend → call fill), pool (deposit USDC+WSOL,
   lend idle/unlend, PoolWindowNotReached, PoolCapExceeded, PoolPaused, pool_take_round, unwind releases
   reserved/open_notional, in-kind LP withdraw, InsufficientFreeFunds while escrowed), update_plan (size up = extra
@@ -31,7 +31,7 @@
   `3omDkJhg7yxmTARKWEpSWcSd6k7SeLXML5W32N4cNA1D8SEvzqKAzkqzNY3u5LwdwoBaWnpMueiPbeSgBkniRK6q`; close_plan
   `4JSVbRFpJEard5Ggh1GxB3ARSKrPFGPFH893vBsr4ERxqvwSBJo5qrF8fpHPSiyGeai7PbiipvVMmL4sPeDSUSm9`.
 - IDL account order for pool_take_round / flip_plan / all published instructions is **unchanged** since 15:10.
-  Only addition: `set_pool_params` (new ix). Client builders in `@bide/shared` client.ts cover every instruction.
+  Only addition: `set_pool_params` (new ix). Client builders in `@aspire/shared` client.ts cover every instruction.
 - Not done: pool **call** path test (pool_take_round on a Call round — code path exists, untested), CPI-composability
   test (dummy program), tBTC asset, devnet E2E quick loop with the real keeper (W lane).
 

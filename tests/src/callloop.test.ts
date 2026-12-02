@@ -1,7 +1,7 @@
 // Call loop (Sell plan, covered call): WSOL in Jupiter Lend WSOL market; maker escrows notional USDC.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ata, escrowPda, feeOf, auctionPrice, notionalFloor, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, escrowPda, feeOf, auctionPrice, notionalFloor, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { setupWorld } from "./fixtures.js";
 import { fundMaker, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
 

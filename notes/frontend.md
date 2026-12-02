@@ -1,18 +1,18 @@
 # F lane (frontend) notes — terse; orchestrator merges into BUILD/SPEC
 
 ## Status (2026-10-05 ~16:00 UTC)
-- `app/` = Next.js 16.3.8 (App Router, React 19, Tailwind v4, shadcn radix-nova), package `@bide/app`.
-- `pnpm --filter @bide/app build` ✅ (webpack), `lint` ✅, `tsc` ✅. Dev: `pnpm app` (port 3000).
+- `app/` = Next.js 16.3.8 (App Router, React 19, Tailwind v4, shadcn radix-nova), package `@aspire/app`.
+- `pnpm --filter @aspire/app build` ✅ (webpack), `lint` ✅, `tsc` ✅. Dev: `pnpm app` (port 3000).
 - Routes: `/` `/earn` `/plan/[id]` `/plans` `/desk` `/maker` `/pool` `/auctions`, `/actions.json`,
   `/api/actions/plan` (Blink GET/POST), `/api/actions/icon`, `/api/health`, `/api/quotes/[asset]`,
   `/api/desk/preview`, `/api/desk/runs/[id]`, `/api/waitlist`.
-- Wired to `@bide/shared` `BideClient` (create_plan, pause_plan, close_plan, take_round, account decode).
+- Wired to `@aspire/shared` `BideClient` (create_plan, pause_plan, close_plan, take_round, account decode).
   All signing is gated on the program account being **executable on devnet** (it was not deployed at 16:00 UTC);
   until then buttons are disabled with an honest message. No mock data anywhere.
 - Live spot on `/` and `/earn` comes from the devnet Pyth push feed `7AviUf9…` decoded client-side (no key).
 
 ## Decisions
-- **Webpack, not Turbopack** (`next dev/build --webpack`): `@bide/shared` uses NodeNext `./x.js` specifiers for
+- **Webpack, not Turbopack** (`next dev/build --webpack`): `@aspire/shared` uses NodeNext `./x.js` specifiers for
   `.ts` files; Turbopack can't alias `.js → .ts`, webpack does via `resolve.extensionAlias` (next.config.ts).
 - Browser `Buffer` polyfill (`app/lib/polyfills.ts`) — shared/Anchor use the global.
 - `pnpm-workspace.yaml`: added `allowBuilds: unrs-resolver: false` (eslint dep) — without it `pnpm install` exits 1
@@ -31,7 +31,7 @@
 
 ## Update 2026-10-05 (orchestrator follow-up)
 - **Strike tick $0.10** (100_000): never hardcoded. Order = on-chain `Asset.strike_tick` (`useStrikeTick`, also used by
-  the Blink POST) → `@bide/shared` `SOL_STRIKE_TICK`/`STRIKE_TICKS.SOL` if P exports one → 100_000n. Buy snaps down,
+  the Blink POST) → `@aspire/shared` `SOL_STRIKE_TICK`/`STRIKE_TICKS.SOL` if P exports one → 100_000n. Buy snaps down,
   Sell/exit up; slider steps are whole ticks; typed price snaps on blur; prices format as "$112" / "$119.40".
 - 375 px check (prod build, iframe measurement): no horizontal scroll on / /earn (+review) /plan /maker /desk /pool
   /auctions /plans. /plan and /maker were checked in their pre-deploy empty states only.

@@ -1,7 +1,7 @@
 // Phase-1 exit: full put loop (exercised + not exercised) on LiteSVM against real devnet Lend/Pyth binaries.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ata, escrowPda, feeOf, auctionPrice, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, escrowPda, feeOf, auctionPrice, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { setupWorld } from "./fixtures.js";
 import { createQuickBuyPlan, fundMaker, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
 

@@ -1,5 +1,5 @@
 // Epoch schedule + auction windows — mirrors BUILD §3.2 code constants EXACTLY.
-import { EPOCH_PARAMS } from "@bide/shared";
+import { EPOCH_PARAMS } from "@aspire/shared";
 export const DAY = 86_400;
 export const STD_EXPIRY_SECS_OF_DAY = 28_800; // 08:00 UTC
 export const STD_AUCTION_WINDOW_SECS = 1_800; // first 30 min after 08:00 UTC

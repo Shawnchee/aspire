@@ -305,7 +305,7 @@ RLS is on for every table. The worker writes with the service key. Realtime is e
 
 - **Routes:** `/`, `/earn`, `/plan/[id]`, `/plans`, `/desk`, `/auctions`, `/maker`, `/pool`. Server routes: `/api/desk/preview`, `/api/desk/runs/[id]`, `/api/intake`, `/api/intake/[id]`, `/api/quotes/[asset]`, `/api/health`, `/api/waitlist`, and the Blink pair `/actions.json` + `/api/actions/plan`.
 - **Worker proxy:** server routes add the shared secret, validate the body (only known keys) and rate-limit before calling the worker. The browser never sees the secret.
-- **Transactions** (`app/lib/tx.ts`): `create_plan` is built with `@bide/shared` `BideClient`. Sell plans wrap SOL into WSOL in the same transaction. The message is v0 and uses the Lend lookup table from `NEXT_PUBLIC_LEND_ALT`. `/maker` lets any wallet call `take_round`.
+- **Transactions** (`app/lib/tx.ts`): `create_plan` is built with `@aspire/shared` `BideClient`. Sell plans wrap SOL into WSOL in the same transaction. The message is v0 and uses the Lend lookup table from `NEXT_PUBLIC_LEND_ALT`. `/maker` lets any wallet call `take_round`.
 - **Wallets:** Phantom and Solflare adapters.
 - **Spot** on `/` and `/earn` is decoded client-side from the Pyth push feed.
 - **Blink:** `GET /api/actions/plan` returns a card; `POST` returns a `create_plan` transaction for the given wallet. Rendering on dial.to with a v0 transaction is unverified.
@@ -316,7 +316,7 @@ RLS is on for every table. The worker writes with the service key. Realtime is e
 - **Program: 28 LiteSVM tests** in `tests/src/` (put loop, call loop, wheel, Lend, pool, `update_plan`, 9 negative bound tests, 8 review-fix tests, real-VAA posting). They load the **real devnet binaries and accounts** (Jupiter Lend and Liquidity, Pyth receiver `rec2…`, Wormhole and guardian set 1), dumped by `scripts/dump-fixtures.sh`. LiteSVM is used because the program is gated on wall-clock time and LiteSVM can set the clock. Clock rule: always later than the dumped Lend timestamps and always increasing. The push-feed fixture is re-written with a fresh `publish_time` (real price bytes).
 - `tests/src/pyth-real.test.ts` posts 10 genuine mainnet-Hermes updates through the real Wormhole and receiver binaries into consecutive buckets, and checks that an update one second late or in the wrong bucket is rejected.
 - Rust unit tests cover the math module (notional rounding, auction price, median, Pyth conversion, minimum premium).
-- **Worker: 196 tests**, all passing (`pnpm --filter @bide/worker test`). They cover the pricer on real venue snapshots, keeper timing and retries, sampler, RPC timeouts and fallback, the sender, the LLM queue, maker clamps and grounding, intake validation, desk schema, binding, memo hashing and rationale scrub.
+- **Worker: 196 tests**, all passing (`pnpm --filter @aspire/worker test`). They cover the pricer on real venue snapshots, keeper timing and retries, sampler, RPC timeouts and fallback, the sender, the LLM queue, maker clamps and grounding, intake validation, desk schema, binding, memo hashing and rationale scrub.
 - **Devnet stress test** (`notes/stress-test.md`): hostile inputs to preview and intake (unknown keys, injections, huge numbers, over-long text) got 400 or 429; a `__proto__` key got a 500 from the app guard, fixed afterwards in commit `b43ada2` (not re-tested live); queue contention exposed missed windows, fixed by a 180 s lead and serial keeper runs; after the fix 4 of 4 quick slots opened and filled. A restart during sampling was not tested.
 
 ## 11. Known limits and roadmap

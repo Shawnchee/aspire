@@ -1,6 +1,6 @@
 # Worker (W lane): status, findings, decisions
 
-Written 2026-10-05, about 15:20 UTC. The code is in `worker/` (the A lane owns `worker/src/desk/`) and `supabase/migrations/`. Tests: `pnpm --filter @bide/worker test` → **112/112 pass** (71 W + 41 desk). `tsc --noEmit` is clean.
+Written 2026-10-05, about 15:20 UTC. The code is in `worker/` (the A lane owns `worker/src/desk/`) and `supabase/migrations/`. Tests: `pnpm --filter @aspire/worker test` → **112/112 pass** (71 W + 41 desk). `tsc --noEmit` is clean.
 
 ## What works (run, not assumed)
 - **Pricer** (BUILD §4.1, SPEC §6), live against all 4 venues and Pyth Hermes:
@@ -22,9 +22,9 @@ Written 2026-10-05, about 15:20 UTC. The code is in `worker/` (the A lane owns `
 - **DB:** all access goes through `worker/src/db/`. Supabase is used if `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set; otherwise an in-process store with the same interface.
   - Migration: `supabase/migrations/20261005150000_init.sql`.
 - **Keeper and makers:** the decision logic is pure functions with unit tests. The executors are wired to the chain.
-- **Chain client** (`worker/src/chain/anchor.ts`): built on the P lane's `BideClient` and IDL from `@bide/shared`.
+- **Chain client** (`worker/src/chain/anchor.ts`): built on the P lane's `BideClient` and IDL from `@aspire/shared`.
   - `pool_take_round` and `flip_plan` are built locally from the IDL, because the shared client has no builder for them yet.
-  - The PDA, schedule-constant and min-premium mirrors are **cross-checked against `@bide/shared` in tests**.
+  - The PDA, schedule-constant and min-premium mirrors are **cross-checked against `@aspire/shared` in tests**.
 - **Pyth posting:** `scripts/pyth/post.ts` is copied to `worker/src/pyth/post.ts` (Plan A passed). `post_sample` runs in tx B with the close ixs (closeUpdateAccounts).
   - **VERIFY answered:** Hermes `GET /v2/updates/price/{t}` returns an update with **publish_time exactly t**. Checked at t − 60 s, 10 min, 30 min, 1 h and 24 h. The 2 s bucket tolerance is fine.
 - **Keypairs:** loaded from env as a JSON array, base58, or (local dev) a `keys/*.json` path. Public keys match WALLETS.md (keeper `CXei…`, maker-1 `FBrE…`, maker-2 `9aa4…`). Values are never logged.
@@ -55,7 +55,7 @@ The 1-day spot−5% case fails honestly. No venue has a usable bid that far out 
    - Quick-plan desk runs start **90 s before** the window (`QUICK_DESK_LEAD_SECS`). The result is held until `expiry − 600`.
    - If the desk finishes after the window closes (quick: `expiry − 540`; std: 08:30 UTC), the run is recorded as off-chain `WindowMissed` and **not submitted**, with no desk retry. A latency failure must not be counted as "the program rejected the AI".
    - Real latency is still unmeasured, because there is no Z.ai key yet.
-4. **The Std pool delay is 60 s** (shared `EPOCH_PARAMS`; BUILD doesn't pin it). The worker now reads all epoch constants from `@bide/shared`.
+4. **The Std pool delay is 60 s** (shared `EPOCH_PARAMS`; BUILD doesn't pin it). The worker now reads all epoch constants from `@aspire/shared`.
 5. **Maker vol tilt:** ±5% made maker-2 win about 98% of rounds in simulation, because the [0.02, 0.14] spread can't overcome it. Changed to **±2%**; the test asserts each bot wins more than 10% of 500 simulated rounds.
 
 ## Decisions / deviations (for the SPEC decision log)

@@ -12,7 +12,7 @@ import { PROGRAM_NOT_READY } from "@/lib/bide-client";
 import { collapseSteps, fillProbability, lendApy, riskSummary, runRiskAnswers } from "@/lib/desk";
 import { dateShort, dateTimeUtc, usd } from "@/lib/format";
 import { afterFee, fmtPrice, fmtSize, type Draft, type Goal } from "@/lib/plan-math";
-import { planPda } from "@bide/shared";
+import { planPda } from "@aspire/shared";
 import { sendAndConfirm } from "@/lib/send";
 import { buildCreatePlanTx, explainTxError } from "@/lib/tx";
 import type { Patience } from "@/lib/types";

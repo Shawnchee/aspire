@@ -1,7 +1,7 @@
 # AI agents v2 — build notes (agent lane, 2026-10-06)
 
 Built from docs/ai-agents.md **as revised by the orchestrator after Fable's review** (no LLM reflection; makers output a spread %, decided per epoch; P&L ledger; grounded theses; intake 202-and-poll; Risk state untouched).
-Tests: `pnpm --filter @bide/worker test` → **165/165**. `tsc --noEmit` clean. `pnpm --filter @bide/app build` green; eslint clean on changed files.
+Tests: `pnpm --filter @aspire/worker test` → **165/165**. `tsc --noEmit` clean. `pnpm --filter @aspire/app build` green; eslint clean on changed files.
 
 ## What exists now
 | Piece | Where | Notes |
@@ -18,7 +18,7 @@ Tests: `pnpm --filter @bide/worker test` → **165/165**. `tsc --noEmit` clean. 
 | Intake | `agents/intake.ts`, `http/server.ts` | `POST /intake {text}` → 202 `{intake_id}`; `GET /intake/:id`. Shared secret. Max 600 chars, `INTAKE_MAX_PER_MINUTE` (default 6) → 429. zod checks shape only; `validateIntake` checks every field in code (buy price must be below spot / sell above, 0.4–2.5× spot, unit must match side, caps 100k USDC / 1k SOL, deadline 2–179 days, quick/horizon consistency, SOL only). Bad value → null + question. Stored in `intake_runs` (no anon read). |
 | App | `app/api/intake/**`, `components/earn/intake-box.tsx`, `components/agents/*`, `components/desk/track-record.tsx` | /earn "Describe your goal" (polls every 2 s, gives up at 4 min) pre-fills the form + shows assumptions/questions; signing still goes through Review. /auctions: per-maker P&L ledger (losses in red, AI vs fallback counts), independence note, each round's bids (bid / passed, fair, % under, confidence, AI stance vs Fallback badge + reason, Won, thesis). /plan/[id]: "What each maker bid" for the current round. /desk: "What the desk learned" (same stats as `recent_outcomes`, computed client-side from `rounds`) + "Cites track record" badge. Empty states, no mock data. |
 
-## Live smoke (2026-10-06 ~06:00 UTC, real keys, `pnpm --filter @bide/worker exec tsx src/agents/verify-live.ts [maker|intake|desk]`)
+## Live smoke (2026-10-06 ~06:00 UTC, real keys, `pnpm --filter @aspire/worker exec tsx src/agents/verify-live.ts [maker|intake|desk]`)
 - **maker-1 Event desk** (11.0 s): `bid`, spread 3 %, conf 0.8, grounded — "Quiet window: no macro events inside the 3.09-day life and 3 venues agree within 0.71 IV vol pts, so I bid near fair on puts…". Example round: fair $1.1127 → bid $1.0793.
 - **maker-2 Momentum desk** (13.3 s): `bid`, spread 7 %, conf 0.65, grounded — "SOL is down -0.33% in 1h and -0.51% in 24h, so near-term momentum favours put protection…". Example → bid $1.0348. The two makers disagree, as intended.
 - **intake** (27.9 s): "buy around $300 of SOL if it dips about 8 bucks below today's price, next few weeks, not in a hurry" → goal buy, SOL, amount 300 USDC, horizon 1m, min_pay standard, patience patient; target left **empty** with the question "should I set your buy price at about $111.81?"; assumptions listed (1 month, standard pay).

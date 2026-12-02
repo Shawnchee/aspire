@@ -1,6 +1,6 @@
 // Anchor custom errors start at 6000; parseProgramError prefers names found in logs.
 // Source of truth: packages/shared (P lane) — includes additions beyond BUILD §3.4.
-import { BIDE_ERRORS } from "@bide/shared";
+import { BIDE_ERRORS } from "@aspire/shared";
 export { BIDE_ERRORS };
 export type BideErrorName = (typeof BIDE_ERRORS)[number];
 

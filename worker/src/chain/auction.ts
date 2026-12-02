@@ -1,5 +1,5 @@
 // Program mirrors (BUILD §3.3) — exact integer math so bots and the chain agree.
-import * as S from "@bide/shared";
+import * as S from "@aspire/shared";
 import type { RoundState } from "./types.js";
 
 /** price = start − (start − floor) × clamp(now − auction_start, 0, secs) / secs (floor division, u128 on-chain). */

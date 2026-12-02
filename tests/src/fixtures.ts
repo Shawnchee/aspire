@@ -1,6 +1,6 @@
 // Common setup: config + SOL asset + funded wallets, and push-feed time shift.
 import { Keypair, PublicKey } from "@solana/web3.js";
-import { PYTH_FEED_IDS, PYTH_PUSH_FEEDS, PYTH_RECEIVER_PROGRAM_ID, WSOL_MINT, USDC_MINT, configPda, assetPda } from "@bide/shared";
+import { PYTH_FEED_IDS, PYTH_PUSH_FEEDS, PYTH_RECEIVER_PROGRAM_ID, WSOL_MINT, USDC_MINT, configPda, assetPda } from "@aspire/shared";
 import { Env } from "./harness.js";
 
 export const SOL_FEED = PYTH_PUSH_FEEDS.SOL_USD;

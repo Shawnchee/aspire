@@ -1,5 +1,5 @@
 // Minimal local types mirroring BUILD §3.2 (accounts) and §7 (Supabase mirror).
-// Switch to @bide/shared types once the P lane publishes them (see notes/frontend.md).
+// Switch to @aspire/shared types once the P lane publishes them (see notes/frontend.md).
 // u64 values are bigint on-chain; Supabase mirrors may deliver them as string | number.
 
 export type PlanSide = "buy" | "sell" | "wheel";

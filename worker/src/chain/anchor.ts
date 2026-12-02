@@ -4,7 +4,7 @@
 import {
   BideClient, IDL, assetPda, ata, configPda, epochPda, escrowPda, lendAuthPda, lendMarketForMint, lendMarketMetas, poolPda,
   USDC_MINT, WSOL_MINT, LEND_MARKETS, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, cuLimitIx,
-} from "@bide/shared";
+} from "@aspire/shared";
 import {
   ComputeBudgetProgram, Connection, Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction,
 } from "@solana/web3.js";

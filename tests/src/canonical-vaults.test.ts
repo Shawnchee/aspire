@@ -8,7 +8,7 @@ import { Keypair, PublicKey, SystemProgram, TransactionInstruction } from "@sola
 import { ACCOUNT_SIZE, createInitializeAccount3Instruction } from "@solana/spl-token";
 import {
   ata, escrowPda, lendAuthPda, lendAltAddresses, windowStart, LEND_MARKETS, PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT, WSOL_MINT,
-} from "@bide/shared";
+} from "@aspire/shared";
 import { setupWorld, shiftPushFeed, SOL_FEED, World } from "./fixtures.js";
 import { cloneSample, createQuickBuyPlan, fundMaker, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
 

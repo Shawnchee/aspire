@@ -1,6 +1,6 @@
 # Agent desk (A lane): notes, contract and VERIFY status
 
-Written 2026-10-05, about 15:00 UTC. The code lives in `worker/src/desk/`. Tests: `pnpm --filter @bide/worker test` (41 desk tests pass).
+Written 2026-10-05, about 15:00 UTC. The code lives in `worker/src/desk/`. Tests: `pnpm --filter @aspire/worker test` (41 desk tests pass).
 
 ## Contract for W (`worker/src/desk-api.ts` did not exist yet)
 
@@ -88,7 +88,7 @@ const r = await desk.runDesk({ plan_id, kind: "round" | "preview", patience }, {
 
 A missing key raises `MissingSecretError` (code `MISSING_SECRET`, names the variable) when the adapter is first called. The run then ends with `status: "error"`.
 
-**Live check once keys land:** `pnpm --filter @bide/worker exec tsx src/desk/verify-live.ts`. It prints NAME=SET/EMPTY only, makes up to 3 calls, and prints the tool-call and Clef answer shapes.
+**Live check once keys land:** `pnpm --filter @aspire/worker exec tsx src/desk/verify-live.ts`. It prints NAME=SET/EMPTY only, makes up to 3 calls, and prints the tool-call and Clef answer shapes.
 
 ## VERIFY status
 **Z.ai.** Confirmed from docs.z.ai by a research subagent on 2026-10-05:

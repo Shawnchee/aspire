@@ -1,5 +1,5 @@
 // Devnet smoke test of the real Lend CPI: create a tiny Buy plan (deployer, ~1 USDC) then close it.
-import { ata, BIDE_ALT, USDC_MINT, WSOL_MINT, lendAuthPda, LEND_MARKETS } from "@bide/shared";
+import { ata, BIDE_ALT, USDC_MINT, WSOL_MINT, lendAuthPda, LEND_MARKETS } from "@aspire/shared";
 import { client, connection, explorer, loadKeypair, send } from "./lib/chain.js";
 
 async function main() {

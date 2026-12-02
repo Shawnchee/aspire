@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ComputeBudgetProgram, Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
-import { epochPda, roundPda, EPOCH_PARAMS, minPremiumFloor, notionalFloor, premiumMeetsMin } from "@bide/shared";
+import { epochPda, roundPda, EPOCH_PARAMS, minPremiumFloor, notionalFloor, premiumMeetsMin } from "@aspire/shared";
 import { client, connection, explorer, loadKeypair, ROOT } from "./lib/chain.js";
 import { Pricer } from "../worker/src/pricer/index.js";
 import { createPhoenixReader } from "../worker/src/phoenix/client.js";

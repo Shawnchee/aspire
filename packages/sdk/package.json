@@ -15,15 +15,15 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@bide/shared": "workspace:*",
+    "@aspire/shared": "workspace:*",
     "@solana/web3.js": "^1.98.0"
   },
   "peerDependenciesMeta": {
-    "@bide/shared": { "optional": true },
+    "@aspire/shared": { "optional": true },
     "@solana/web3.js": { "optional": true }
   },
   "devDependencies": {
-    "@bide/shared": "workspace:*",
+    "@aspire/shared": "workspace:*",
     "@solana/web3.js": "^1.98.0",
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",

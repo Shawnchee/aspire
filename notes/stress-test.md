@@ -53,7 +53,7 @@ Tests updated: keeper.test.ts (lead 180), robustness.test.ts, integration.test.t
   - the running process (started 11:36) is still the OLD code;
   - the files on disk in /opt/bide are the NEW code, owned by uid 501 (rsync -a preserved my local owner), mode-readable by bide.
   - **Any pm2 auto-restart will start the new code.** The new code is green (192/192 tests, tsc clean), so that's safe, but the user should
-    finish the deploy deliberately: `chown -R bide:bide /opt/bide && su - bide -c "cd /opt/bide && pnpm install --filter @bide/worker... --frozen-lockfile && pm2 restart bide-worker"`
+    finish the deploy deliberately: `chown -R bide:bide /opt/bide && su - bide -c "cd /opt/bide && pnpm install --filter @aspire/worker... --frozen-lockfile && pm2 restart bide-worker"`
     in a safe slot (not 7 Oct 07:20–08:40 UTC; for quick rounds, right after a :X1:10 window close).
 - Test 3 (restart mid-sampling) needs a pm2 restart → not run (it would also deploy).
 

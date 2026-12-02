@@ -1,7 +1,7 @@
 import { PublicKey } from "@solana/web3.js";
-import * as shared from "@bide/shared";
+import * as shared from "@aspire/shared";
 
-/** Default SOL strike tick: on-chain Asset.strike_tick wins (useStrikeTick); then @bide/shared; then $0.10. */
+/** Default SOL strike tick: on-chain Asset.strike_tick wins (useStrikeTick); then @aspire/shared; then $0.10. */
 function sharedTick(): bigint | null {
   const s = shared as unknown as Record<string, unknown>;
   const v = s.SOL_STRIKE_TICK ?? (s.STRIKE_TICKS as Record<string, unknown> | undefined)?.SOL;
@@ -12,7 +12,7 @@ function sharedTick(): bigint | null {
   }
 }
 
-// Mirrors BUILD §2 / §3.7. Switch to @bide/shared constants once the P lane publishes them.
+// Mirrors BUILD §2 / §3.7. Switch to @aspire/shared constants once the P lane publishes them.
 export const PROGRAM_ID = new PublicKey(
   process.env.NEXT_PUBLIC_PROGRAM_ID || "4bwTwLAZqPMLSbdvQQ9UrePJiRBUKgiA8TKV3ydo4tqe",
 );

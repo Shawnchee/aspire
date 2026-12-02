@@ -16,7 +16,7 @@ import {
   LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import { AccountLayout, ACCOUNT_SIZE, createSyncNativeInstruction } from "@solana/spl-token";
-import { PROGRAM_ID, TOKEN_PROGRAM_ID, ata, WSOL_MINT, USDC_MINT, BideClient, parseBideError } from "@bide/shared";
+import { PROGRAM_ID, TOKEN_PROGRAM_ID, ata, WSOL_MINT, USDC_MINT, BideClient, parseBideError } from "@aspire/shared";
 import { Connection } from "@solana/web3.js";
 
 const req = createRequire(createRequire(import.meta.url).resolve("litesvm"));

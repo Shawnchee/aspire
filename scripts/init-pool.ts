@@ -3,7 +3,7 @@
 // Caps (BUILD §3.2 Pool): max premium 1.5 % of notional per round, 40 USDC open notional, 50 % utilisation, 2 USDC premium per day.
 import { PublicKey, SystemProgram, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createSyncNativeInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
-import { PYTH_PUSH_FEEDS, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { PYTH_PUSH_FEEDS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { client, connection, exists, explorer, loadKeypair, send } from "./lib/chain.js";
 import { decodePriceUpdateV2 } from "./pyth/post.js";
 

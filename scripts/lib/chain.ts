@@ -4,7 +4,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { Connection, Keypair, TransactionInstruction, TransactionMessage, VersionedTransaction, AddressLookupTableAccount, PublicKey } from "@solana/web3.js";
-import { BideClient } from "@bide/shared";
+import { BideClient } from "@aspire/shared";
 import { makeRpcFetch } from "../../worker/src/chain/rpc.js";
 import { sendAndConfirm } from "../../worker/src/chain/send.js";
 

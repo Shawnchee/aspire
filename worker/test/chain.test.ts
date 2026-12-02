@@ -51,7 +51,7 @@ test("keypair parsing: JSON array and base58 (generated, not a real key)", () =>
 });
 
 test("worker PDAs match packages/shared (P lane source of truth)", async () => {
-  const S = await import("@bide/shared");
+  const S = await import("@aspire/shared");
   const P = pdas(S.PROGRAM_ID);
   const asset = S.assetPda(S.WSOL_MINT)[0];
   const owner = Keypair.generate().publicKey;
@@ -65,7 +65,7 @@ test("worker PDAs match packages/shared (P lane source of truth)", async () => {
   assert.equal(P.config().toBase58(), S.configPda()[0].toBase58());
 });
 test("schedule constants equal shared EPOCH_PARAMS; std quick-window checks agree", async () => {
-  const S = await import("@bide/shared");
+  const S = await import("@aspire/shared");
   const { KIND_PARAMS, nextQuickExpiry, windowStart } = await import("../src/keeper/schedule.js");
   assert.equal(KIND_PARAMS.Std.poolDelaySecs, S.EPOCH_PARAMS.Std.poolDelaySecs);
   assert.equal(KIND_PARAMS.Quick.graceSecs, S.EPOCH_PARAMS.Quick.graceSecs);
@@ -73,7 +73,7 @@ test("schedule constants equal shared EPOCH_PARAMS; std quick-window checks agre
   assert.equal(windowStart("Std", 1791576000), S.windowStart(1791576000, "Std"));
 });
 test("worker min-premium mirror agrees with shared math", async () => {
-  const S = await import("@bide/shared");
+  const S = await import("@aspire/shared");
   for (const [floor, notional, bps, secs] of [[170n, 22_000_000n, 10, 600], [168n, 22_000_000n, 10, 600], [500_000n, 113_000_000n, 10, 4 * 86400]] as const) {
     assert.equal(premiumMeetsUserMin(floor, 1000, notional, bps, secs), S.premiumMeetsMin(floor, 1000, notional, bps, secs), `${floor}`);
   }

@@ -5,7 +5,7 @@
 // These plans are labelled demo/test plans (owner = the demo wallet in WALLETS.md); they are not user activity.
 import { Connection, Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createCloseAccountInstruction, createSyncNativeInstruction } from "@solana/spl-token";
-import { ata, BIDE_ALT, BideClient, LEND_DUST_BUFFER, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, BIDE_ALT, BideClient, LEND_DUST_BUFFER, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import type { ChainSnapshot, PlanState } from "../chain/types.js";
 import { sendAndConfirm } from "../chain/send.js";
 import { logger } from "../log.js";

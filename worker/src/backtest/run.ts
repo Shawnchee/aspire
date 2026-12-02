@@ -1,5 +1,5 @@
 // CLI: backtest on Phoenix's real SOL hourly candles and hourly funding history. Read-only.
-// `pnpm --filter @bide/worker exec tsx src/backtest/run.ts [--json out.json]`
+// `pnpm --filter @aspire/worker exec tsx src/backtest/run.ts [--json out.json]`
 import { writeFileSync } from "node:fs";
 import { createPhoenixClient } from "@ellipsis-labs/rise";
 import { PHOENIX_API_URL } from "../phoenix/client.js";

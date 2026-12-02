@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createTransferInstruction } from "@solana/spl-token";
 import {
   ata, escrowPda, lendAuthPda, notionalFloor, ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, USDC_MINT, WSOL_MINT, LEND_MARKETS,
-} from "@bide/shared";
+} from "@aspire/shared";
 import { SystemProgram } from "@solana/web3.js";
 import { setupWorld, shiftPushFeed, SOL_FEED, World } from "./fixtures.js";
 import { createQuickBuyPlan, fundMaker, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
@@ -191,7 +191,7 @@ test("fix 5: Wheel close_plan in Accumulate must include the asset vault (no str
       ownerCollateral: ata(USDC_MINT, user.publicKey), vaultAsset: null, ownerAsset: null,
       tokenProgram: TOKEN_PROGRAM_ID, associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
     })
-    .remainingAccounts((await import("@bide/shared")).lendMarketMetas(LEND_MARKETS.USDC))
+    .remainingAccounts((await import("@aspire/shared")).lendMarketMetas(LEND_MARKETS.USDC))
     .instruction();
   env.expectFail([bad], [user], "InvalidAccount");
   env.send(await c.closePlan(user.publicKey, plan, env.decode<any>("plan", plan)), [user]);

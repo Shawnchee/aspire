@@ -1,7 +1,7 @@
 // Phase-1 first test: Jupiter Lend deposit / redeem from a PDA (lend_auth) via CPI, against the REAL devnet Lend binaries.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ata, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { setupWorld } from "./fixtures.js";
 
 test("Buy plan: USDC → Jupiter Lend deposit from lend_auth PDA, then close_plan redeems all", async () => {

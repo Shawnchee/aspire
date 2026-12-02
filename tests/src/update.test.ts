@@ -1,7 +1,7 @@
 // update_plan: size up → extra deposit; target down → withdraw excess; bounds re-validated.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ata, notionalCeil, USDC_MINT } from "@bide/shared";
+import { ata, notionalCeil, USDC_MINT } from "@aspire/shared";
 import { setupWorld } from "./fixtures.js";
 import { createQuickBuyPlan } from "./flows.js";
 

@@ -5,7 +5,7 @@
 // Sell on SOL: wraps size + LEND_DUST_BUFFER lamports into the owner's WSOL ATA in the same tx.
 import { SystemProgram } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createSyncNativeInstruction } from "@solana/spl-token";
-import { ata, BIDE_ALT, LEND_DUST_BUFFER, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, BIDE_ALT, LEND_DUST_BUFFER, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { client, connection, explorer, loadKeypair, send } from "../lib/chain.js";
 import { getLatestPrice, FEED_IDS } from "../../worker/src/pyth/hermes.js";
 import { readPushFeed, SOL_PUSH_FEED } from "../../worker/src/pyth/push-feed.js";

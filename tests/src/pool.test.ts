@@ -1,7 +1,7 @@
 // Backstop pool: deposits, pool_take_round after the pool window, exposure release on unwind, LP withdraw, Lend idle.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ata, escrowPda, USDC_MINT, WSOL_MINT, LEND_MARKETS } from "@bide/shared";
+import { ata, escrowPda, USDC_MINT, WSOL_MINT, LEND_MARKETS } from "@aspire/shared";
 import { setupWorld, shiftPushFeed, SOL_FEED } from "./fixtures.js";
 import { createQuickBuyPlan, openQuickEpoch, openRound, realSpotUsdc } from "./flows.js";
 

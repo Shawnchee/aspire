@@ -1,4 +1,4 @@
-// Manual live check: `pnpm --filter @bide/worker exec tsx src/pricer/live.ts`
+// Manual live check: `pnpm --filter @aspire/worker exec tsx src/pricer/live.ts`
 import { Pricer } from "./index.js";
 import { nextDailyExpiry, nextFridayExpiry, nextQuickExpiry } from "../keeper/schedule.js";
 

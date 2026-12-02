@@ -3,7 +3,7 @@ import { Keypair, PublicKey } from "@solana/web3.js";
 import {
   ata, epochPda, roundPda, minPremiumFloor, notionalFloor, nextQuickExpiry, EPOCH_PARAMS,
   PYTH_RECEIVER_PROGRAM_ID, USDC_MINT, WSOL_MINT, windowStart,
-} from "@bide/shared";
+} from "@aspire/shared";
 import { World, SOL_FEED, shiftPushFeed, readPriceUpdate, priceUpdateOffsets } from "./fixtures.js";
 
 /** Real SOL/USD price (USDC units) from the dumped push feed. */

@@ -16,4 +16,4 @@ cluster = "devnet"
 wallet = "keys/deployer.json"
 
 [scripts]
-test = "pnpm --filter @bide/tests test"
+test = "pnpm --filter @aspire/tests test"

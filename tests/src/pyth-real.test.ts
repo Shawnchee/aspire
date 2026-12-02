@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { ComputeBudgetProgram, Keypair } from "@solana/web3.js";
-import { epochPda, median, pythToUsdc, WSOL_MINT } from "@bide/shared";
+import { epochPda, median, pythToUsdc, WSOL_MINT } from "@aspire/shared";
 import { buildFullUpdate, decodePriceUpdateV2 } from "../../scripts/pyth/post.js";
 import { FIX } from "./harness.js";
 import { setupWorld } from "./fixtures.js";

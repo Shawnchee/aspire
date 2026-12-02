@@ -1,7 +1,7 @@
 // One-shot devnet setup: init_config (agent = keeper, fee 10% → demo-user) + add_asset SOL. Idempotent.
-// Usage: pnpm --filter @bide/scripts exec tsx init-devnet.ts
+// Usage: pnpm --filter @aspire/scripts exec tsx init-devnet.ts
 import { PublicKey } from "@solana/web3.js";
-import { assetPda, configPda, PYTH_FEED_IDS, PYTH_PUSH_FEEDS, WSOL_MINT } from "@bide/shared";
+import { assetPda, configPda, PYTH_FEED_IDS, PYTH_PUSH_FEEDS, WSOL_MINT } from "@aspire/shared";
 import { client, exists, explorer, loadKeypair, send } from "./lib/chain.js";
 
 const KEEPER = new PublicKey("CXeiLyivTuHns3tyhusJiLMudtzgbbxyAaNLGZjGuBPh");

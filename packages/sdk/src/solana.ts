@@ -1,6 +1,6 @@
-// Optional entry: `@aspire/sdk/solana`. Needs @solana/web3.js and @bide/shared (workspace).
+// Optional entry: `@aspire/sdk/solana`. Needs @solana/web3.js and @aspire/shared (workspace).
 // The core entry (`@aspire/sdk`) does not import this file and stays dependency-free.
-import { BideClient } from "@bide/shared";
+import { BideClient } from "@aspire/shared";
 import { Transaction, type Connection, type PublicKey } from "@solana/web3.js";
 
 /**

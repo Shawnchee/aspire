@@ -21,7 +21,7 @@ SSH: key-only (`PasswordAuthentication no` in `/etc/ssh/sshd_config`).
 ```bash
 git clone <repo> ~/bide && cd ~/bide          # or rsync the working tree (exclude keys/, .env*, node_modules/)
 pnpm install --frozen-lockfile
-pnpm --filter @bide/worker test                # must pass on the VM too
+pnpm --filter @aspire/worker test                # must pass on the VM too
 ```
 The worker reads the IDL from `packages/shared/src/idl/bide.json` — make sure it is present in the checkout.
 
@@ -84,6 +84,6 @@ Apply `supabase/migrations/*.sql` in order (`20261005150000_init`, `202610051600
 (the legacy telegram_links table is unused; no anon access); the worker writes with the service key.
 
 ## 7. Update / rollback
-As deployed: rsync the working tree to `/opt/bide` (exclude `keys/`, `.env*`, `node_modules/`), `pnpm install --frozen-lockfile`, `pnpm --filter @bide/worker test`, then `pm2 reload bide-worker` as user `bide`, outside the freeze windows above. (With a git checkout: `git pull` instead of rsync.)
-Laptop fallback: same code, `pnpm --filter @bide/worker start` with the root `.env` (keypair env vars may be `keys/*.json` paths locally).
+As deployed: rsync the working tree to `/opt/bide` (exclude `keys/`, `.env*`, `node_modules/`), `pnpm install --frozen-lockfile`, `pnpm --filter @aspire/worker test`, then `pm2 reload bide-worker` as user `bide`, outside the freeze windows above. (With a git checkout: `git pull` instead of rsync.)
+Laptop fallback: same code, `pnpm --filter @aspire/worker start` with the root `.env` (keypair env vars may be `keys/*.json` paths locally).
 Run only ONE keeper at a time (VM or laptop) — two keepers would race on the same transactions (harmless on-chain, but wastes fees and doubles desk runs).

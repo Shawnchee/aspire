@@ -31,7 +31,7 @@ Methods: `quote`, `risk`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `su
 
 ## Optional: `@aspire/sdk/solana`
 
-Builds an unsigned `take_round` transaction for Aspire's options program (a maker filling an auction round). Requires `@solana/web3.js` and the workspace package `@bide/shared`; the core entry never imports it.
+Builds an unsigned `take_round` transaction for Aspire's options program (a maker filling an auction round). Requires `@solana/web3.js` and the workspace package `@aspire/shared`; the core entry never imports it.
 
 ```ts
 import { takeRound } from "@aspire/sdk/solana";

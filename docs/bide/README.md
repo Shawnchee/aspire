@@ -230,7 +230,7 @@ pnpm install
 pnpm build:program                   # anchor build
 scripts/dump-fixtures.sh             # once: dump devnet programs and accounts for LiteSVM
 pnpm test:program                    # 43 LiteSVM tests
-pnpm --filter @bide/worker test      # 200+ worker tests
+pnpm --filter @aspire/worker test      # 200+ worker tests
 pnpm worker                          # all worker loops + HTTP on 127.0.0.1:8787
 pnpm app                             # Next.js on http://localhost:3000
 ```

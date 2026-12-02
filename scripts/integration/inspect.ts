@@ -1,7 +1,7 @@
 // Integration helper: plan + its rounds + an epoch + owner token balances; and per-tx token deltas (no secrets).
 // Usage: tsx integration/inspect.ts --plan <PK> [--epoch <PK>] [--tx <sig> ...]
 import { PublicKey } from "@solana/web3.js";
-import { ata, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { client, connection } from "../lib/chain.js";
 
 const args = process.argv.slice(2);

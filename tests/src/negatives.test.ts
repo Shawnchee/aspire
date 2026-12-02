@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Keypair } from "@solana/web3.js";
 import {
   ata, epochPda, minPremiumFloor, notionalFloor, nextStdExpiry, windowStart, PYTH_FEED_IDS, USDC_MINT, WSOL_MINT,
-} from "@bide/shared";
+} from "@aspire/shared";
 import { setupWorld, shiftPushFeed, SOL_FEED, World } from "./fixtures.js";
 import { cloneSample, createQuickBuyPlan, fundMaker, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
 
@@ -117,7 +117,7 @@ test("std epoch: schedule check, 08:00 UTC auction window, ≥12 h to expiry", a
   env.send([(await openRound(w, plan, epoch, expiry, { strike, size: 100_000_000n, auctionSecs: 60 })).ix], [agent]);
   // cancel it (owner) and try outside the window
   const r = env.decode<any>("plan", plan);
-  const { roundPda } = await import("@bide/shared");
+  const { roundPda } = await import("@aspire/shared");
   const round0 = roundPda(plan, 0)[0];
   env.send([await env.client.cancelRound(w.user.publicKey, round0, env.decode<any>("round", round0))], [w.user]);
   env.setTime(next0800 + 1900);

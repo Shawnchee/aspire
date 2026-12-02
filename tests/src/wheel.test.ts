@@ -1,7 +1,7 @@
 // Wheel: puts until filled → flip_plan → covered calls at the exit strike, same plan.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ata, lendAuthPda, lendAltAddresses, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, lendAuthPda, lendAltAddresses, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { setupWorld, World } from "./fixtures.js";
 import { fundMaker, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
 

@@ -11,7 +11,7 @@ import {
   TransactionMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
-import { parseBideError } from "@bide/shared";
+import { parseBideError } from "@aspire/shared";
 import { wrapSolIxs } from "./wrap";
 import { LEND_ALT } from "./env";
 import { LEND_CU_LIMIT, WSOL_MINT, type AssetInfo } from "./constants";

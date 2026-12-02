@@ -48,7 +48,7 @@ The worker ran against the real devnet pool and Phoenix's live SOL market:
 
 ### Backtest: hedged vs unhedged (Phoenix SOL history, 96 days)
 
-`pnpm --filter @bide/worker exec tsx src/backtest/run.ts` replays Phoenix's real SOL hourly candles (28 Aug to 1 Dec 2026). Each day at 08:00 UTC the pool buys a 1-day put and call, 2% out of the money, 1 SOL each. Premiums use an IV proxy: trailing 7-day realised vol × 1.1, because there is no historical implied vol. The hedge rebalances hourly in 0.01 SOL lots with a 0.05 SOL band, pays the 3.5 bps fee, and books Phoenix funding where history exists (168 hourly points; earlier hours count as 0).
+`pnpm --filter @aspire/worker exec tsx src/backtest/run.ts` replays Phoenix's real SOL hourly candles (28 Aug to 1 Dec 2026). Each day at 08:00 UTC the pool buys a 1-day put and call, 2% out of the money, 1 SOL each. Premiums use an IV proxy: trailing 7-day realised vol × 1.1, because there is no historical implied vol. The hedge rebalances hourly in 0.01 SOL lots with a 0.05 SOL band, pays the 3.5 bps fee, and books Phoenix funding where history exists (168 hourly points; earlier hours count as 0).
 
 | | Unhedged | Hedged |
 |---|---|---|
@@ -95,14 +95,14 @@ Ledger (worker/data + Supabase migration) → /v1 API → /hedge page · @aspire
 ```bash
 pnpm install
 cp .env.example .env            # devnet RPC, program id; keys in keys/ (see WALLETS.md)
-pnpm --filter @bide/worker dev  # worker + hedge keeper + /v1 API on :8787
-pnpm --filter @bide/app dev     # app; open /hedge (set WORKER_URL)
+pnpm --filter @aspire/worker dev  # worker + hedge keeper + /v1 API on :8787
+pnpm --filter @aspire/app dev     # app; open /hedge (set WORKER_URL)
 ```
 
 Read-only check from the command line:
 
 ```bash
-pnpm --filter @bide/worker exec tsx src/risk/live.ts   # devnet pool delta + Phoenix market + hedge target
+pnpm --filter @aspire/worker exec tsx src/risk/live.ts   # devnet pool delta + Phoenix market + hedge target
 curl localhost:8787/v1/hedge/status
 curl "localhost:8787/v1/quote?side=put&strike=68&size=0.2&expiry=<unix secs, a listed Friday 08:00 UTC>"
 ```
@@ -120,7 +120,7 @@ MCP (Claude Code): `claude mcp add aspire -e ASPIRE_API_URL=http://127.0.0.1:878
 
 Hedge config (env): `HEDGE_BAND_SOL` (0.05), `HEDGE_RATIO` (1), `HEDGE_MAX_NOTIONAL_USD` (capped at 100), `HEDGE_KILL_SWITCH=1` or the file `worker/data/KILL`, `HEDGE_ENABLED=0`.
 
-Tests: `pnpm --filter @bide/worker test` · `pnpm --filter @aspire/sdk test` · `pnpm --filter @aspire/mcp test`
+Tests: `pnpm --filter @aspire/worker test` · `pnpm --filter @aspire/sdk test` · `pnpm --filter @aspire/mcp test`
 
 ## What's new during the hackathon
 

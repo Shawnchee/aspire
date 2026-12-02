@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PublicKey } from "@solana/web3.js";
-import { ata, notionalFloor, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, notionalFloor, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { setupWorld, shiftPushFeed, SOL_FEED, World } from "./fixtures.js";
 import { createQuickBuyPlan, openQuickEpoch, openRound, realSpotUsdc, sampleQuickEpoch } from "./flows.js";
 

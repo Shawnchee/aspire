@@ -1,7 +1,7 @@
 // Create (or extend) the devnet address lookup table with every static account used by Bide's Lend CPIs.
 // Prints the ALT address; it is then hardcoded in packages/shared/src/constants.ts (BIDE_ALT).
 import { AddressLookupTableProgram, ComputeBudgetProgram, PublicKey } from "@solana/web3.js";
-import { lendAltAddresses, PROGRAM_ID, configPda, assetPda, WSOL_MINT, PYTH_PUSH_FEEDS, PYTH_RECEIVER_PROGRAM_ID } from "@bide/shared";
+import { lendAltAddresses, PROGRAM_ID, configPda, assetPda, WSOL_MINT, PYTH_PUSH_FEEDS, PYTH_RECEIVER_PROGRAM_ID } from "@aspire/shared";
 import { connection, explorer, loadKeypair, send } from "./lib/chain.js";
 
 async function main() {

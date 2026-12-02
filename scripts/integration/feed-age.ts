@@ -1,7 +1,7 @@
 // Integration helper: watch the asset's sponsored Pyth push feed (asset.spot_feed) and log every new publish_time with
 // the gap since the previous one. open_round / take_round fail with StalePrice when age > asset.max_spot_age_secs.
 // Usage: tsx integration/feed-age.ts [--mins 30]
-import { WSOL_MINT } from "@bide/shared";
+import { WSOL_MINT } from "@aspire/shared";
 import { client, connection } from "../lib/chain.js";
 import { decodePriceUpdateV2 } from "../pyth/post.js";
 const i = process.argv.indexOf("--mins"); const mins = i >= 0 ? Number(process.argv[i + 1]) : 30;

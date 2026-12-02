@@ -1,5 +1,5 @@
 // Read-only live check: devnet pool delta + Phoenix mainnet SOL market and hedge account. Sends nothing.
-// `pnpm --filter @bide/worker exec tsx src/risk/live.ts [hedgeAuthorityPubkey]`
+// `pnpm --filter @aspire/worker exec tsx src/risk/live.ts [hedgeAuthorityPubkey]`
 import { loadAnchorChain } from "../chain/anchor.js";
 import { priceOption } from "../pricer/consensus.js";
 import { fetchAllVenues } from "../pricer/venues/index.js";

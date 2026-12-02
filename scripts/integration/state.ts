@@ -1,6 +1,6 @@
 // Integration helper: balances of every Bide wallet + program state summary (no secrets).
 import { PublicKey, LAMPORTS_PER_SOL } from "@solana/web3.js";
-import { ata, USDC_MINT, WSOL_MINT } from "@bide/shared";
+import { ata, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { client, connection } from "../lib/chain.js";
 
 export const WALLETS: Record<string, PublicKey> = {
