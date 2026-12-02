@@ -88,3 +88,27 @@ test("invalid JSON on 200 is an error", async () => {
   const c = new AspireClient({ baseUrl: "http://w.test", fetch: fakeFetch(200, "<html>") });
   await assert.rejects(c.summary(), /invalid JSON/);
 });
+
+test("rfq POSTs a JSON body; acceptRfq POSTs to the quote; getRfq encodes the id", async () => {
+  const seen: { url: string; method?: string; body?: string; ct?: string }[] = [];
+  const f: FetchLike = async (url, init) => {
+    seen.push({ url, method: init?.method, body: init?.body, ct: init?.headers?.["content-type"] });
+    return new Response(JSON.stringify({ id: "q1", status: "live" }), { status: 200 });
+  };
+  const c = new AspireClient({ baseUrl: "http://w.test", fetch: f });
+  await c.rfq({ structure: "butterfly", type: "call", strikes: [68, 72, 76], expiry: 1796500000.7, size: 0.5 });
+  assert.equal(seen[0].url, "http://w.test/v1/rfq");
+  assert.equal(seen[0].method, "POST");
+  assert.equal(seen[0].ct, "application/json");
+  assert.deepEqual(JSON.parse(seen[0].body!), { structure: "butterfly", type: "call", strikes: [68, 72, 76], expiry: 1796500000, size: 0.5 });
+  await c.acceptRfq("q 1");
+  assert.deepEqual([seen[1].url, seen[1].method, seen[1].body], ["http://w.test/v1/rfq/q%201/accept", "POST", undefined]);
+  await c.getRfq("q1");
+  assert.deepEqual([seen[2].url, seen[2].method], ["http://w.test/v1/rfq/q1", "GET"]);
+  assert.throws(() => c.rfq({ structure: "vanilla", type: "put", strikes: [-1], expiry: 1, size: 1 }), /strikes/);
+});
+
+test("rfq surfaces the server's 409 reason for quote-only structures", async () => {
+  const c = new AspireClient({ baseUrl: "http://w.test", fetch: fakeFetch(409, { error: "not executable: quote and risk only" }) });
+  await assert.rejects(c.acceptRfq("q1"), (e: unknown) => e instanceof AspireApiError && e.status === 409 && /quote and risk only/.test(e.message));
+});

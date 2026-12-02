@@ -161,3 +161,66 @@ export interface Summary {
   /** unix ms */
   at: number;
 }
+
+// ---------------- RFQ ----------------
+export type RfqStructure = "vanilla" | "vertical" | "butterfly" | "condor" | "iron_condor";
+
+/** POST /v1/rfq body. Strikes ascending: vanilla 1, vertical 2, butterfly 3 (equal wings), condor / iron_condor 4. */
+export interface RfqParams {
+  structure: RfqStructure;
+  /** put or call; omit for iron_condor (puts below, calls above). */
+  type?: OptionSide;
+  strikes: number[];
+  /** unix secs */
+  expiry: number;
+  /** SOL per structure */
+  size: number;
+  /** buy = hold the legs as listed (debit spread, long fly/condor, credit iron condor); sell flips every leg. Default buy. */
+  direction?: "buy" | "sell";
+}
+
+export interface RfqLeg {
+  kind: OptionSide;
+  strike: number;
+  /** Signed contracts per structure (requester's side). */
+  qty: number;
+  side: "long" | "short";
+  iv: number;
+  fairIv: number;
+  premiumUsd: number;
+  deltaPerUnit: number;
+}
+
+/** A firm RFQ quote, honoured by Aspire's worker until `expiresAt` (30 s). */
+export interface RfqQuote {
+  id: string;
+  status: "live" | "expired" | "accepted";
+  /** unix ms */
+  quotedAt: number;
+  /** unix ms */
+  expiresAt: number;
+  acceptedAt: number | null;
+  request: Required<Omit<RfqParams, "type">> & { type?: OptionSide };
+  legs: RfqLeg[];
+  spot: number;
+  tYears: number;
+  /** Positive = requester pays; negative = requester receives a credit. */
+  netPremiumUsd: number;
+  fairNetPremiumUsd: number;
+  /** null = unbounded */
+  maxGainUsd: number | null;
+  maxLossUsd: number | null;
+  breakevens: number[];
+  requesterDeltaSol: number;
+  aspireDeltaChangeSol: number;
+  /** Phoenix SOL-PERP position that offsets Aspire's side (simulated at Phoenix mainnet prices). */
+  hedge: { perpSol: number; lots: number; notionalUsd: number; feeUsd: number; capped: boolean; mark: number };
+  /** Only a vanilla the requester sells can execute on-chain (devnet); everything else is quote and risk only. */
+  execution: { onchain: boolean; network: "devnet" | null; reason: string; pool?: { accepted: boolean; premiumUsd: number | null; reasons: string[] } };
+}
+
+/** POST /v1/rfq/:id/accept (only for on-chain-executable quotes). */
+export interface RfqAccept {
+  quote: RfqQuote;
+  next: { network: "devnet"; plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number }; note: string };
+}

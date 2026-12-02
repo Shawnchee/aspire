@@ -1,6 +1,6 @@
-import type { Fill, HedgeStatus, HistoryPoint, Quote, QuoteParams, Risk, Summary } from "./types.js";
+import type { Fill, HedgeStatus, HistoryPoint, Quote, QuoteParams, Risk, RfqAccept, RfqParams, RfqQuote, Summary } from "./types.js";
 
-export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
+export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; signal?: AbortSignal; body?: string }) => Promise<Response>;
 
 export interface AspireClientOptions {
   /** Worker base URL, e.g. http://127.0.0.1:8787 */
@@ -25,7 +25,7 @@ export class AspireApiError extends Error {
 const SIDES = new Set(["put", "call"]);
 
 /**
- * Client for the Aspire public API (read-only, no auth).
+ * Client for the Aspire public API (no auth; nothing here signs or sends a transaction).
  * Hedge data is SIMULATED at Phoenix mainnet live prices (`mode: "simulated"`); no mainnet transactions are sent.
  */
 export class AspireClient {
@@ -75,10 +75,33 @@ export class AspireClient {
     return this.get<Summary>("/v1/summary");
   }
 
-  private async get<T>(path: string): Promise<T> {
+  /** Firm RFQ quote for a vanilla, vertical, butterfly, condor or iron condor (live 30 s). Sends no transaction. */
+  rfq(p: RfqParams): Promise<RfqQuote> {
+    if (!Array.isArray(p.strikes) || p.strikes.some((k) => !Number.isFinite(k) || k <= 0)) throw new Error("rfq: strikes must be positive numbers");
+    if (!Number.isFinite(p.size) || p.size <= 0) throw new Error("rfq: size must be a positive number");
+    return this.send<RfqQuote>("POST", "/v1/rfq", { ...p, expiry: Math.trunc(p.expiry) });
+  }
+
+  /** Read an RFQ quote (status live / expired / accepted). */
+  getRfq(id: string): Promise<RfqQuote> {
+    return this.get<RfqQuote>(`/v1/rfq/${encodeURIComponent(id)}`);
+  }
+
+  /** Accept a live, on-chain-executable quote. Returns the devnet plan to create; signs nothing. */
+  acceptRfq(id: string): Promise<RfqAccept> {
+    return this.send<RfqAccept>("POST", `/v1/rfq/${encodeURIComponent(id)}/accept`);
+  }
+
+  private get<T>(path: string): Promise<T> {
+    return this.send<T>("GET", path);
+  }
+
+  private async send<T>(method: "GET" | "POST", path: string, payload?: unknown): Promise<T> {
     let res: Response;
     try {
-      res = await this.fetchImpl(this.baseUrl + path, { method: "GET", headers: { accept: "application/json" } });
+      const headers: Record<string, string> = { accept: "application/json" };
+      if (payload !== undefined) headers["content-type"] = "application/json";
+      res = await this.fetchImpl(this.baseUrl + path, { method, headers, body: payload === undefined ? undefined : JSON.stringify(payload) });
     } catch (e) {
       throw new AspireApiError(`Aspire API ${path}: network error: ${(e as Error).message}`, 0, path);
     }
