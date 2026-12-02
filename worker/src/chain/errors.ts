@@ -1,15 +1,15 @@
 // Anchor custom errors start at 6000; parseProgramError prefers names found in logs.
 // Source of truth: packages/shared (P lane) — includes additions beyond BUILD §3.4.
-import { BIDE_ERRORS } from "@aspire/shared";
-export { BIDE_ERRORS };
-export type BideErrorName = (typeof BIDE_ERRORS)[number];
+import { ASPIRE_ERRORS } from "@aspire/shared";
+export { ASPIRE_ERRORS };
+export type AspireErrorName = (typeof ASPIRE_ERRORS)[number];
 
 export interface ParsedError { code?: number; name?: string; message: string; logs?: string[]; retryable: boolean }
 
 const TRANSIENT = /(blockhash not found|block height exceeded|timed? ?out|429|too many requests|ECONNRESET|fetch failed|node is behind|socket hang up|503|502)/i;
 
 /** Extract an Anchor error code/name from a send error (SendTransactionError, AnchorError, plain Error). */
-export function parseProgramError(e: unknown, names: readonly string[] = BIDE_ERRORS): ParsedError {
+export function parseProgramError(e: unknown, names: readonly string[] = ASPIRE_ERRORS): ParsedError {
   const err = e as any;
   const logs: string[] | undefined = err?.logs ?? err?.transactionLogs ?? err?.simulationResponse?.logs;
   const message = String(err?.message ?? err);

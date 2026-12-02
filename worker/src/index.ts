@@ -1,9 +1,9 @@
-// bide-worker entrypoint: pricer, Jupiter reference, keeper, makers, mirror, HTTP.
+// aspire-worker entrypoint: pricer, Jupiter reference, keeper, makers, mirror, HTTP.
 import { serve } from "@hono/node-server";
 import { PublicKey } from "@solana/web3.js";
 import { cfg, envReport } from "./config.js";
 import { loadAnchorChain } from "./chain/anchor.js";
-import type { BideChain } from "./chain/client.js";
+import type { AspireChain } from "./chain/client.js";
 import { loadKeypair, loadMakerKeypairs } from "./chain/keypairs.js";
 import { SnapshotCache } from "./chain/snapshot-cache.js";
 import { initRepo } from "./db/index.js";
@@ -34,7 +34,7 @@ import { makeConnection } from "./chain/rpc.js";
 import { createPhoenixReader } from "./phoenix/client.js";
 
 const log = logger("main");
-log.info("starting bide-worker", { env: envReport(), rpc: new URL(cfg.rpcUrl).host });
+log.info("starting aspire-worker", { env: envReport(), rpc: new URL(cfg.rpcUrl).host });
 
 const repo = await initRepo();
 // Desk runs left `running` by the previous process (restart/redeploy) can never finish: mark them abandoned.
@@ -53,7 +53,7 @@ const pricer = new Pricer(["SOL"], Date.now, async (asset) => {
 });
 const jupiter = new JupiterReference(repo);
 const snapshots = new SnapshotCache(null);
-let chain: BideChain | null = null;
+let chain: AspireChain | null = null;
 let chainStatus = "not loaded";
 
 const deskTools = new WorkerDeskTools({ pricer, jupiter, chain: null, getSnapshot: () => snapshots.get().catch(() => snapshots.peek()) });

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useConnection } from "@solana/wallet-adapter-react";
-import { getBideClient, type BideProgramClient } from "@/lib/bide-client";
+import { getAspireClient, type AspireProgramClient } from "@/lib/bide-client";
 import { PROGRAM_ID } from "@/lib/constants";
 
-export type ProgramState = { status: "checking" } | { status: "missing" } | { status: "ready"; client: BideProgramClient };
+export type ProgramState = { status: "checking" } | { status: "missing" } | { status: "ready"; client: AspireProgramClient };
 
 /** Program client, gated on the Bide program actually being deployed on devnet. */
 export function useProgram(): ProgramState {
@@ -17,7 +17,7 @@ export function useProgram(): ProgramState {
       try {
         const info = await connection.getAccountInfo(PROGRAM_ID);
         if (!alive) return;
-        setState(info?.executable ? { status: "ready", client: getBideClient(connection)! } : { status: "missing" });
+        setState(info?.executable ? { status: "ready", client: getAspireClient(connection)! } : { status: "missing" });
       } catch {
         if (alive) setState((s) => (s.status === "ready" ? s : { status: "missing" }));
       }

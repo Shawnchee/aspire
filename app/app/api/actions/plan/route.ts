@@ -3,7 +3,7 @@ import { Connection, PublicKey } from "@solana/web3.js";
 import { ASSETS, PROGRAM_ID } from "@/lib/constants";
 import { buildDraft, DAY, fmtPrice, MIN_PAY_PRESETS, type Goal } from "@/lib/plan-math";
 import { buildCreatePlanTx, ProgramNotReadyError } from "@/lib/tx";
-import { getBideClient } from "@/lib/bide-client";
+import { getAspireClient } from "@/lib/bide-client";
 
 // Solana Action (Blink) for a prefilled plan — BUILD §8 Phase 7 #3.
 // GET  /api/actions/plan?side=buy&target=110&amount=20&days=30  → card
@@ -96,7 +96,7 @@ export const POST = async (req: Request) => {
   // Strike tick: on-chain Asset.strike_tick when it exists, else the default constant.
   let asset = ASSETS.SOL;
   try {
-    const t = await getBideClient(conn)?.fetchStrikeTick(conn, asset.mint);
+    const t = await getAspireClient(conn)?.fetchStrikeTick(conn, asset.mint);
     if (t && t > 0n) asset = { ...asset, strikeTick: t };
   } catch {
     /* program/asset not live yet — default tick */

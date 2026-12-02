@@ -16,7 +16,7 @@ import {
   LAMPORTS_PER_SOL,
 } from "@solana/web3.js";
 import { AccountLayout, ACCOUNT_SIZE, createSyncNativeInstruction } from "@solana/spl-token";
-import { PROGRAM_ID, TOKEN_PROGRAM_ID, ata, WSOL_MINT, USDC_MINT, BideClient, parseBideError } from "@aspire/shared";
+import { PROGRAM_ID, TOKEN_PROGRAM_ID, ata, WSOL_MINT, USDC_MINT, AspireClient, parseAspireError } from "@aspire/shared";
 import { Connection } from "@solana/web3.js";
 
 const req = createRequire(createRequire(import.meta.url).resolve("litesvm"));
@@ -30,7 +30,7 @@ export const addr = (pk: PublicKey) => pk.toBase58() as never;
 
 export class Env {
   svm: LiteSVM;
-  client: BideClient;
+  client: AspireClient;
   dumpedAt: number;
   constructor() {
     if (!existsSync(join(FIX, "programs"))) throw new Error("run scripts/dump-fixtures.sh first");
@@ -43,9 +43,9 @@ export class Env {
       const j = JSON.parse(readFileSync(join(FIX, "accounts", f), "utf8"));
       this.loadAccountJson(j);
     }
-    this.svm.addProgramFromFile(addr(PROGRAM_ID), process.env.BIDE_SO || join(ROOT, "target", "deploy", "bide.so"));
+    this.svm.addProgramFromFile(addr(PROGRAM_ID), process.env.ASPIRE_SO || join(ROOT, "target", "deploy", "bide.so"));
     this.dumpedAt = Number(readFileSync(join(FIX, "dumped_at"), "utf8").trim());
-    this.client = new BideClient(new Connection("http://127.0.0.1:1")); // only used to build instructions/decode
+    this.client = new AspireClient(new Connection("http://127.0.0.1:1")); // only used to build instructions/decode
     this.setTime(this.dumpedAt + 60);
   }
 
@@ -140,7 +140,7 @@ export class Env {
 
   alt: AddressLookupTableAccount | null = null;
 
-  /** Fixture ALT inside LiteSVM (same address set as the devnet BIDE_ALT); state serialized by hand. */
+  /** Fixture ALT inside LiteSVM (same address set as the devnet ASPIRE_ALT); state serialized by hand. */
   installAlt(addresses: PublicKey[]): AddressLookupTableAccount {
     const key = Keypair.generate().publicKey;
     const meta = Buffer.alloc(56);
@@ -178,22 +178,22 @@ export class Env {
     this.svm.expireBlockhash();
     if (res instanceof FailedTransactionMetadata) {
       const logs = res.meta().logs();
-      const e = new Error(`tx failed: ${String(res.err())}\n${logs.filter((l) => !/^Program (Tokenkeg|11111|ComputeBudget|AToken)|consumed|success$/.test(l)).slice(-25).join("\n")}`) as Error & { logs: string[]; bideError: string | null };
+      const e = new Error(`tx failed: ${String(res.err())}\n${logs.filter((l) => !/^Program (Tokenkeg|11111|ComputeBudget|AToken)|consumed|success$/.test(l)).slice(-25).join("\n")}`) as Error & { logs: string[]; aspireError: string | null };
       e.logs = logs;
-      e.bideError = parseBideError({ message: e.message, logs });
+      e.aspireError = parseAspireError({ message: e.message, logs });
       throw e;
     }
     return res;
   }
 
-  /** Expect a tx to fail with a given Bide error name (or any substring of the logs). */
+  /** Expect a tx to fail with a given Aspire error name (or any substring of the logs). */
   expectFail(ixs: TransactionInstruction[], signers: Keypair[], want: string, useAlt = false) {
     try {
       this.send(ixs, signers, useAlt);
     } catch (e) {
-      const err = e as Error & { bideError: string | null };
-      if (err.bideError === want || err.message.includes(want)) return err;
-      throw new Error(`expected ${want}, got ${err.bideError}: ${err.message.slice(0, 4000)}`);
+      const err = e as Error & { aspireError: string | null };
+      if (err.aspireError === want || err.message.includes(want)) return err;
+      throw new Error(`expected ${want}, got ${err.aspireError}: ${err.message.slice(0, 4000)}`);
     }
     throw new Error(`expected failure ${want}, but tx succeeded`);
   }

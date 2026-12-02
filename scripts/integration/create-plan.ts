@@ -5,7 +5,7 @@
 // Sell on SOL: wraps size + LEND_DUST_BUFFER lamports into the owner's WSOL ATA in the same tx.
 import { SystemProgram } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createSyncNativeInstruction } from "@solana/spl-token";
-import { ata, BIDE_ALT, LEND_DUST_BUFFER, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
+import { ata, ASPIRE_ALT, LEND_DUST_BUFFER, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { client, connection, explorer, loadKeypair, send } from "../lib/chain.js";
 import { getLatestPrice, FEED_IDS } from "../../worker/src/pyth/hermes.js";
 import { readPushFeed, SOL_PUSH_FEED } from "../../worker/src/pyth/push-feed.js";
@@ -49,7 +49,7 @@ async function main() {
       createSyncNativeInstruction(wsolAta),
     );
   }
-  const alt = (await connection.getAddressLookupTable(BIDE_ALT)).value!;
+  const alt = (await connection.getAddressLookupTable(ASPIRE_ALT)).value!;
   // keep the CU-limit ix first
   const sig = await send([ixs[0]!, ...pre, ...ixs.slice(1)], [owner], alt);
   console.log("create_plan", plan.toBase58(), explorer(sig));

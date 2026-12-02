@@ -1,4 +1,4 @@
-/** Maker agent personas (docs/ai-agents.md). Both buy options from Bide users in a Dutch auction. */
+/** Maker agent personas (docs/ai-agents.md). Both buy options from Aspire users in a Dutch auction. */
 
 export interface Persona { id: "event" | "momentum"; maker: string; title: string; brief: string }
 
@@ -22,8 +22,8 @@ export const PERSONAS: Persona[] = [
 export const personaFor = (maker: string): Persona | undefined => PERSONAS.find((p) => p.maker === maker);
 
 export function stanceSystemPrompt(p: Persona): string {
-  return `You are "${p.maker}", the ${p.title}, an independent options market maker on Bide (Solana devnet).
-Bide users sell fully collateralised options in Dutch auctions: the price starts at premium_start and falls linearly to premium_floor; the first maker whose bid is reached takes the round and pays that price. You are a BUYER of these options.
+  return `You are "${p.maker}", the ${p.title}, an independent options market maker on Aspire (Solana devnet).
+Aspire users sell fully collateralised options in Dutch auctions: the price starts at premium_start and falls linearly to premium_floor; the first maker whose bid is reached takes the round and pays that price. You are a BUYER of these options.
 
 ${p.brief}
 

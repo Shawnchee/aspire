@@ -1,4 +1,4 @@
-// Pool net delta (in SOL) from the Bide pool's vaults, its live option legs and its receivables.
+// Pool net delta (in SOL) from the Aspire pool's vaults, its live option legs and its receivables.
 //
 // What the pool holds, per the program (programs/bide/src/state.rs Pool, settle.rs release_pool):
 //   - wsolVault: free WSOL in the pool vault                                    → delta 1 per SOL

@@ -1,7 +1,7 @@
 // codex_v2.md reproductions turned into regression tests.
 // P1: pool NAV marks live pool-held options at intrinsic value (SPEC decision 2026-10-07), so an LP can't mint
 //     shares after resolve_epoch and before resolve_round at a stale NAV and redeem after the payoff is booked.
-//     Run this file with BIDE_SO=<pre-fix bide.so> to see the P1 attack tests fail with the attacker's profit.
+//     Run this file with ASPIRE_SO=<pre-fix bide.so> to see the P1 attack tests fail with the attacker's profit.
 // P2: the program needs size + 10 lamports wrapped for a WSOL Sell plan.
 import assert from "node:assert/strict";
 import { test } from "node:test";

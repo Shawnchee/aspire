@@ -1,4 +1,4 @@
-// Instruction builders for the Bide program (used by worker / app / scripts / tests).
+// Instruction builders for the Aspire program (used by worker / app / scripts / tests).
 // Every builder returns plain web3.js TransactionInstructions; callers add signers and send.
 import { BN, Program, type Provider } from "@anchor-lang/core";
 import {
@@ -11,7 +11,8 @@ import {
 } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import { IDL } from "./idl/idl.js";
-import type { Bide } from "./idl/bide.js";
+// The generated IDL type keeps the deployed program's crate name; alias it for TS use.
+import type { Bide as AspireIdl } from "./idl/bide.js";
 import {
   ASSOCIATED_TOKEN_PROGRAM_ID,
   LEND_LENDING_ADMIN,
@@ -70,11 +71,11 @@ const sideArg = (s: SideName) => ({ [s]: {} }) as never;
 const kindArg = (k: EpochKindName) => ({ [k]: {} }) as never;
 const bn = (x: bigint | number) => new BN(x.toString());
 
-export class BideClient {
-  readonly program: Program<Bide>;
+export class AspireClient {
+  readonly program: Program<AspireIdl>;
   constructor(readonly connection: Connection, programId?: PublicKey) {
     const idl = programId ? { ...IDL, address: programId.toBase58() } : IDL;
-    this.program = new Program<Bide>(idl as Bide, { connection } as unknown as Provider);
+    this.program = new Program<AspireIdl>(idl as AspireIdl, { connection } as unknown as Provider);
   }
   get programId() {
     return this.program.programId;

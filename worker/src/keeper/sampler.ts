@@ -3,7 +3,7 @@
 // Connection; it never awaits a chain read during a tick (the view refreshes in the background) and posts each
 // bucket at bucket_start + SAMPLE_POST_DELAY_SECS, concurrently, independent of the keeper.
 import { PublicKey, type Keypair } from "@solana/web3.js";
-import type { BideChain } from "../chain/client.js";
+import type { AspireChain } from "../chain/client.js";
 import { parseProgramError } from "../chain/errors.js";
 import type { AssetState, EpochState, RoundState } from "../chain/types.js";
 import { logger } from "../log.js";
@@ -55,7 +55,7 @@ export function dueSamples(v: SampleView, now: number, delay = SAMPLE_POST_DELAY
 }
 
 export interface SamplerDeps {
-  chain: BideChain;
+  chain: AspireChain;
   signer: Keypair;
   /** Hermes fetch (tests inject). */
   getUpdate?: typeof getPriceUpdateAt;

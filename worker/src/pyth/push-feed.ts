@@ -1,4 +1,4 @@
-// Spot from the on-chain Pyth push feed (the account Bide's open_round / take_round check). Used as the pricer's
+// Spot from the on-chain Pyth push feed (the account Aspire's open_round / take_round check). Used as the pricer's
 // fallback when Hermes is unavailable (e.g. API key not entitled). Read-only.
 import { PublicKey, type Connection } from "@solana/web3.js";
 import { decodePriceUpdateV2 } from "./post.js";

@@ -1,10 +1,10 @@
 // Devnet smoke test of the real Lend CPI: create a tiny Buy plan (deployer, ~1 USDC) then close it.
-import { ata, BIDE_ALT, USDC_MINT, WSOL_MINT, lendAuthPda, LEND_MARKETS } from "@aspire/shared";
+import { ata, ASPIRE_ALT, USDC_MINT, WSOL_MINT, lendAuthPda, LEND_MARKETS } from "@aspire/shared";
 import { client, connection, explorer, loadKeypair, send } from "./lib/chain.js";
 
 async function main() {
   const owner = loadKeypair("deployer");
-  const alt = (await connection.getAddressLookupTable(BIDE_ALT)).value!;
+  const alt = (await connection.getAddressLookupTable(ASPIRE_ALT)).value!;
   const nonce = BigInt(Date.now());
   const { ixs, plan } = await client.createPlan(owner.publicKey, WSOL_MINT, {
     nonce, side: "buy", quick: false, targetStrike: 100_000_000n, sizeTotal: 10_000_000n, // 0.01 SOL @ $100 = 1 USDC

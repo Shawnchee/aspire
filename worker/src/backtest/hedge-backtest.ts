@@ -1,4 +1,4 @@
-// Backtest: replay hourly SOL prices with a Bide-style round schedule, pool long the options, hedged vs unhedged.
+// Backtest: replay hourly SOL prices with a Aspire-style round schedule, pool long the options, hedged vs unhedged.
 // Pure function over candles; the CLI (run.ts) feeds it Phoenix's real SOL history.
 //
 // Model (stated in the output, not hidden):

@@ -31,7 +31,7 @@ export const HARD_MAX_NOTIONAL_USD = 100;
 export interface HedgeDeps {
   snapshot: () => Promise<Pick<ChainSnapshot, "now" | "rounds" | "epochs" | "pool"> | null>;
   phoenix: Pick<PhoenixReader, "markPrice" | "market">;
-  /** IV lookup at a given spot (Bide pricer venue consensus). */
+  /** IV lookup at a given spot (Aspire pricer venue consensus). */
   ivAt: (spot: number) => IvLookup;
   store: LedgerStore;
   killSwitch: () => boolean;

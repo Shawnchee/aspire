@@ -1,4 +1,4 @@
-// The worker's only door to the Bide program. Keeper/makers depend on this interface, never on Anchor.
+// The worker's only door to the Aspire program. Keeper/makers depend on this interface, never on Anchor.
 import type { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import type { EpochKind } from "../keeper/schedule.js";
 import type { ChainSnapshot } from "./types.js";
@@ -14,7 +14,7 @@ export interface OpenRoundArgs {
   epoch: PublicKey;
 }
 
-export interface BideChain {
+export interface AspireChain {
   readonly programId: PublicKey;
   readonly connection: Connection;
   /** Full state read used by keeper/makers/mirror each tick. */

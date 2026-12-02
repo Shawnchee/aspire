@@ -1,5 +1,5 @@
 // Regression tests for the Fable review fixes (2026-10-05). Each fails on the pre-fix build
-// (BIDE_SO=<pre-fix .so>) and passes on the fixed build.
+// (ASPIRE_SO=<pre-fix .so>) and passes on the fixed build.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTransferInstruction } from "@solana/spl-token";

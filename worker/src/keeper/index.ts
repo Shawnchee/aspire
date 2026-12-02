@@ -2,7 +2,7 @@
 // per-action error isolation and backoff. Desk proposals are submitted AS-IS (no pre-filtering).
 import { PublicKey, type Keypair } from "@solana/web3.js";
 import { parseProgramError } from "../chain/errors.js";
-import type { BideChain } from "../chain/client.js";
+import type { AspireChain } from "../chain/client.js";
 import { pdas } from "../chain/pdas.js";
 import type { SnapshotCache } from "../chain/snapshot-cache.js";
 import type { ChainSnapshot, PlanState } from "../chain/types.js";
@@ -24,7 +24,7 @@ class Hold extends Error {}
 const log = logger("keeper");
 
 export interface KeeperDeps {
-  chain: BideChain;
+  chain: AspireChain;
   snapshots: SnapshotCache;
   signer: Keypair; // KEEPER_KEYPAIR = Config.agent
   repo: Repo;

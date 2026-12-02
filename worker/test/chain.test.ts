@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PublicKey } from "@solana/web3.js";
 import { auctionPrice, medianSamples, notionalOf, premiumMeetsUserMin, takeDeadline } from "../src/chain/auction.js";
-import { parseProgramError, BIDE_ERRORS } from "../src/chain/errors.js";
+import { parseProgramError, ASPIRE_ERRORS } from "../src/chain/errors.js";
 import { pdas } from "../src/chain/pdas.js";
 import { parseKeypair } from "../src/chain/keypairs.js";
 import { Keypair } from "@solana/web3.js";
@@ -36,7 +36,7 @@ test("error parsing: Anchor log, hex code, transient", () => {
   const a = parseProgramError({ message: "x", logs: ["Program log: AnchorError ... Error Code: StrikeOutOfBounds. Error Number: 6008. Error Message: ..."] });
   assert.deepEqual([a.name, a.code, a.retryable], ["StrikeOutOfBounds", 6008, false]);
   const b = parseProgramError(new Error("failed to send transaction: custom program error: 0x1775"));
-  assert.equal(b.name, BIDE_ERRORS[5]);
+  assert.equal(b.name, ASPIRE_ERRORS[5]);
   assert.equal(parseProgramError(new Error("429 Too Many Requests")).retryable, true);
 });
 test("PDA seeds are deterministic and distinct per kind", () => {

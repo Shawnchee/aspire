@@ -2,7 +2,7 @@
 // Converts pricer JS numbers ↔ base-unit strings: strike/1e6 → $, size/10^dec → whole asset, expiry×1000 → ms,
 // premiums BigInt(Math.round(x)). Pricer failures become cells with `error`.
 import { randomUUID } from "node:crypto";
-import type { BideChain } from "./chain/client.js";
+import type { AspireChain } from "./chain/client.js";
 import type { ChainSnapshot, PlanState } from "./chain/types.js";
 import type { DeskTools, PlanView, PriceCell, EpochKind as DeskEpochKind } from "./desk/types.js";
 import type { JupiterReference } from "./jupiter/reference.js";
@@ -47,7 +47,7 @@ export interface DeskToolsDeps {
   jupiter: JupiterReference;
   /** Latest chain snapshot (null before the program is live). */
   getSnapshot: () => Promise<ChainSnapshot | null>;
-  chain: BideChain | null;
+  chain: AspireChain | null;
   feeBpsFallback?: number; // BUILD default 1000 when Config is unreadable (preview before deploy)
   now?: () => number; // ms
 }
@@ -77,7 +77,7 @@ export class WorkerDeskTools implements DeskTools {
   }
   private moveCache = new Map<string, { at: number; v: any }>();
   constructor(private d: DeskToolsDeps) {}
-  setChain(c: BideChain | null) { this.d.chain = c; }
+  setChain(c: AspireChain | null) { this.d.chain = c; }
 
   /** Register a draft for preview; returns a plan_id the desk can pass to get_plan. */
   registerDraft(draft: PlanDraft): string {

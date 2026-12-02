@@ -11,11 +11,11 @@ import {
   TransactionMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
-import { parseBideError } from "@aspire/shared";
+import { parseAspireError } from "@aspire/shared";
 import { wrapSolIxs } from "./wrap";
 import { LEND_ALT } from "./env";
 import { LEND_CU_LIMIT, WSOL_MINT, type AssetInfo } from "./constants";
-import { getBideClient, PROGRAM_NOT_READY, type DecodedRound } from "./bide-client";
+import { getAspireClient, PROGRAM_NOT_READY, type DecodedRound } from "./bide-client";
 import type { Draft } from "./plan-math";
 
 export class ProgramNotReadyError extends Error {
@@ -50,7 +50,7 @@ export async function buildCreatePlanTx(
   asset: AssetInfo,
   draft: Draft,
 ): Promise<VersionedTransaction> {
-  const client = getBideClient(conn);
+  const client = getAspireClient(conn);
   if (!client) throw new ProgramNotReadyError();
   const pre: TransactionInstruction[] = [];
   // Sell plans on SOL lock WSOL: wrap native SOL in the same transaction. create_plan pulls size + LEND_DUST_BUFFER
@@ -61,19 +61,19 @@ export async function buildCreatePlanTx(
 }
 
 export async function buildTakeRoundTx(conn: Connection, maker: PublicKey, round: DecodedRound) {
-  const client = getBideClient(conn);
+  const client = getAspireClient(conn);
   if (!client) throw new ProgramNotReadyError();
   return compileV0(conn, maker, await client.takeRoundIxs({ conn, maker, round }), { cuLimit: 200_000 });
 }
 
 export async function buildPausePlanTx(conn: Connection, owner: PublicKey, plan: PublicKey, paused: boolean) {
-  const client = getBideClient(conn);
+  const client = getAspireClient(conn);
   if (!client) throw new ProgramNotReadyError();
   return compileV0(conn, owner, [await client.pausePlanIx({ owner, plan, paused })]);
 }
 
 export async function buildClosePlanTx(conn: Connection, owner: PublicKey, plan: PublicKey) {
-  const client = getBideClient(conn);
+  const client = getAspireClient(conn);
   if (!client) throw new ProgramNotReadyError();
   return compileV0(conn, owner, await client.closePlanIxs({ conn, owner, plan }), { cuLimit: LEND_CU_LIMIT });
 }
@@ -83,7 +83,7 @@ export async function buildPoolTx(
   lp: PublicKey,
   action: { kind: "deposit"; mint: PublicKey; amount: bigint } | { kind: "withdraw"; shares: bigint },
 ) {
-  const client = getBideClient(conn);
+  const client = getAspireClient(conn);
   if (!client || !client.poolDepositIxs || !client.poolWithdrawIxs) throw new ProgramNotReadyError();
   const ixs =
     action.kind === "deposit"
@@ -105,7 +105,7 @@ export function explainTxError(e: unknown): { message: string; cancelled: boolea
   const splInsufficient = /Program (TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA|TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb) failed: custom program error: 0x1\b/.test(logs);
   if (/insufficient (funds|lamports)/i.test(logs) || splInsufficient)
     return { message: "Not enough balance in your wallet for this amount plus network fees.", cancelled: false };
-  const bideErr = parseBideError(e);
+  const aspireErr = parseAspireError(e);
   const named: Record<string, string> = {
     HorizonOutOfRange: "That deadline is outside the allowed range (1 day to 6 months).",
     AssetDisabled: "This asset is paused right now.",
@@ -118,9 +118,9 @@ export function explainTxError(e: unknown): { message: string; cancelled: boolea
     StalePrice: "The price feed is stale right now. Try again in a few minutes.",
     SettlementPending: "A settlement is still being paid out. Try again shortly.",
   };
-  if (bideErr === "NotImplemented") return { message: "This action ships in the next program upgrade. Nothing was sent.", cancelled: false };
-  if (bideErr && named[bideErr]) return { message: named[bideErr], cancelled: false };
+  if (aspireErr === "NotImplemented") return { message: "This action ships in the next program upgrade. Nothing was sent.", cancelled: false };
+  if (aspireErr && named[aspireErr]) return { message: named[aspireErr], cancelled: false };
   for (const [k, v] of Object.entries(named)) if (raw.includes(k)) return { message: v, cancelled: false };
-  if (bideErr) return { message: `The program rejected this (${bideErr}). Nothing was moved.`, cancelled: false };
+  if (aspireErr) return { message: `The program rejected this (${aspireErr}). Nothing was moved.`, cancelled: false };
   return { message: "The transaction failed. Nothing was charged except possibly the network fee.", cancelled: false };
 }

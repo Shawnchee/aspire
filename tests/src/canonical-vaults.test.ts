@@ -1,5 +1,5 @@
 // Regression tests for codex.md (canonical vault / destination binding) + z_review P-M3 / P-L2.
-// Attack model: anyone can create a NON-ATA token account whose token authority is a Bide PDA (no PDA signature
+// Attack model: anyone can create a NON-ATA token account whose token authority is a Aspire PDA (no PDA signature
 // needed) and pass it in place of the canonical vault. Every such substitution must fail with InvalidAccount, leaving
 // program state and the real balances untouched; the canonical (shared-client) path must still pass.
 import { test } from "node:test";
@@ -16,7 +16,7 @@ const POOL = { maxPremiumBpsOfNotional: 150, maxOpenNotional: 1_000_000_000n, ma
 const USDC_F = LEND_MARKETS.USDC.fTokenMint;
 const WSOL_F = LEND_MARKETS.WSOL.fTokenMint;
 
-/** Attacker creates a fresh (non-ATA) token account of `mint` with `authority` (a Bide PDA) as owner. Real txs. */
+/** Attacker creates a fresh (non-ATA) token account of `mint` with `authority` (a Aspire PDA) as owner. Real txs. */
 function fakeVault(w: World, mint: PublicKey, authority: PublicKey): PublicKey {
   const { env } = w;
   const attacker = env.newWallet(1);
@@ -33,7 +33,7 @@ function fakeVault(w: World, mint: PublicKey, authority: PublicKey): PublicKey {
   return acc.publicKey;
 }
 
-/** Replace `from` with `to` in the Bide instruction(s) only (pre-instructions like idempotent ATA creates untouched). */
+/** Replace `from` with `to` in the Aspire instruction(s) only (pre-instructions like idempotent ATA creates untouched). */
 function swap(ixs: TransactionInstruction[], from: PublicKey, to: PublicKey): TransactionInstruction[] {
   let n = 0;
   const out = ixs.map((ix) => {
@@ -45,7 +45,7 @@ function swap(ixs: TransactionInstruction[], from: PublicKey, to: PublicKey): Tr
     });
     return new TransactionInstruction({ programId: ix.programId, keys, data: ix.data });
   });
-  assert.ok(n > 0, `key ${from.toBase58()} not in the Bide instruction`);
+  assert.ok(n > 0, `key ${from.toBase58()} not in the Aspire instruction`);
   return out;
 }
 

@@ -1,4 +1,4 @@
-// Integration helper: balances of every Bide wallet + program state summary (no secrets).
+// Integration helper: balances of every Aspire wallet + program state summary (no secrets).
 import { PublicKey, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { ata, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import { client, connection } from "../lib/chain.js";

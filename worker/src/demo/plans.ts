@@ -5,7 +5,7 @@
 // These plans are labelled demo/test plans (owner = the demo wallet in WALLETS.md); they are not user activity.
 import { Connection, Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createCloseAccountInstruction, createSyncNativeInstruction } from "@solana/spl-token";
-import { ata, BIDE_ALT, BideClient, LEND_DUST_BUFFER, USDC_MINT, WSOL_MINT } from "@aspire/shared";
+import { ata, ASPIRE_ALT, AspireClient, LEND_DUST_BUFFER, USDC_MINT, WSOL_MINT } from "@aspire/shared";
 import type { ChainSnapshot, PlanState } from "../chain/types.js";
 import { sendAndConfirm } from "../chain/send.js";
 import { logger } from "../log.js";
@@ -46,10 +46,10 @@ export function planDemoActions(s: Pick<ChainSnapshot, "plans" | "assets">, owne
 }
 
 export class DemoPlans {
-  private client: BideClient;
+  private client: AspireClient;
   private lastCreate = new Map<string, number>();
   constructor(private connection: Connection, programId: PublicKey, private owner: Keypair, private spot: () => Promise<number | null>, private o: DemoPlanOpts = DEFAULT_DEMO_OPTS) {
-    this.client = new BideClient(connection, programId);
+    this.client = new AspireClient(connection, programId);
     log.info("demo plans on", { owner: owner.publicKey.toBase58(), sizeSol: Number(o.sizeLamports) / 1e9, horizonH: o.horizonSecs / 3600, driftBps: o.driftBps });
   }
 
@@ -72,7 +72,7 @@ export class DemoPlans {
     }
   }
 
-  private alt() { return this.connection.getAddressLookupTable(BIDE_ALT).then((r) => (r.value ? [r.value] : [])); }
+  private alt() { return this.connection.getAddressLookupTable(ASPIRE_ALT).then((r) => (r.value ? [r.value] : [])); }
 
   private async close(plan: PublicKey, reason: string) {
     const p = await this.client.fetchPlan(plan);

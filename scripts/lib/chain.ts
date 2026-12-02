@@ -4,7 +4,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import dotenv from "dotenv";
 import { Connection, Keypair, TransactionInstruction, TransactionMessage, VersionedTransaction, AddressLookupTableAccount, PublicKey } from "@solana/web3.js";
-import { BideClient } from "@aspire/shared";
+import { AspireClient } from "@aspire/shared";
 import { makeRpcFetch } from "../../worker/src/chain/rpc.js";
 import { sendAndConfirm } from "../../worker/src/chain/send.js";
 
@@ -19,7 +19,7 @@ export const connection = new Connection(RPC, {
   fetch: makeRpcFetch({ primary: RPC, fallback: RPC.includes("api.devnet.solana.com") ? undefined : "https://api.devnet.solana.com", timeoutMs: 15_000, label: "script" }) as never,
   disableRetryOnRateLimit: true,
 });
-export const client = new BideClient(connection);
+export const client = new AspireClient(connection);
 
 export function loadKeypair(name: string): Keypair {
   return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(join(ROOT, "keys", `${name}.json`), "utf8"))));

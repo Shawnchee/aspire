@@ -1,4 +1,4 @@
-// Bide on-chain contract constants (devnet). Mirrors programs/bide/src/constants.rs + BUILD §3.7.
+// Aspire on-chain contract constants (devnet). Mirrors programs/bide/src/constants.rs + BUILD §3.7.
 import { PublicKey } from "@solana/web3.js";
 
 export const PROGRAM_ID = new PublicKey("4bwTwLAZqPMLSbdvQQ9UrePJiRBUKgiA8TKV3ydo4tqe");
@@ -163,7 +163,7 @@ export const LEND_DUST_BUFFER = 10n; // extra base units deposited to Lend on cr
 export const LEND_MIN_REDEEM_VALUE = 1_000n; // positions below this are left as dust on close (Lend rejects near-zero ops)
 
 /** Devnet address lookup table (scripts/create-alt.ts): Lend market accounts (USDC+WSOL), programs, config, SOL asset, push feed. */
-export const BIDE_ALT = new PublicKey("CEqxacEbFQ2oCJNWtPqQwYBWiyrwsiTakMN786efPoaT");
+export const ASPIRE_ALT = new PublicKey("CEqxacEbFQ2oCJNWtPqQwYBWiyrwsiTakMN786efPoaT");
 
 /** open_round rejects rounds below this notional (RoundTooSmall). */
 export const MIN_ROUND_NOTIONAL = 1_000_000n;

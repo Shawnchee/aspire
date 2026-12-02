@@ -169,7 +169,7 @@ export function validateIntake(raw: z.infer<typeof intakeOutputSchema>, ctx: { s
 }
 
 export function intakeSystemPrompt(ctx: { spotUsd: number | null; nowIso: string; quickEnabled: boolean }): string {
-  return `You turn a Bide user's goal, written in their own words, into draft answers for Bide's plan form. Bide (Solana devnet) lets a user name a price to buy or sell SOL and get paid while waiting; the user reviews the form and signs it themselves.
+  return `You turn a Aspire user's goal, written in their own words, into draft answers for Aspire's plan form. Aspire (Solana devnet) lets a user name a price to buy or sell SOL and get paid while waiting; the user reviews the form and signs it themselves.
 
 Today: ${ctx.nowIso}. SOL is $${ctx.spotUsd?.toFixed(2) ?? "unknown"} (Pyth).
 
@@ -178,7 +178,7 @@ Form fields (use null when the user did not say and no safe default exists):
 - asset: "SOL" (the only asset).
 - quick: true only if the user wants a fast demo with 10-minute rounds${ctx.quickEnabled ? "" : " (currently disabled: use false)"}.
 - target_price_usd: the price to buy at (goal buy/both) or sell at (goal sell), in dollars, only if the user wrote a dollar price.
-- target_offset_pct: if the user gives the target as a percentage move from today's price instead ("if it dips ~2%", "10% above"), copy that percentage here, signed: negative = below today's price, positive = above (e.g. "dips 2%" → -2). Bide converts it to a dollar price; do not compute a dollar price yourself, leave target_price_usd null, and do not ask about the price.
+- target_offset_pct: if the user gives the target as a percentage move from today's price instead ("if it dips ~2%", "10% above"), copy that percentage here, signed: negative = below today's price, positive = above (e.g. "dips 2%" → -2). Aspire converts it to a dollar price; do not compute a dollar price yourself, leave target_price_usd null, and do not ask about the price.
 - exit_price_usd: only for goal "both": the later sell price in dollars.
 - amount and amount_unit: buying uses "USDC" (money set aside); selling uses "SOL".
 - horizon: "1w", "1m", "3m", or "date" (then deadline_date "YYYY-MM-DD"); quick plans use "q30m", "q1h", "q3h".

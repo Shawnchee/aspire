@@ -1,4 +1,4 @@
-// Black (r = 0) delta, built on the Bide pricer's normCdf so pricing and risk share one model.
+// Black (r = 0) delta, built on the Aspire pricer's normCdf so pricing and risk share one model.
 import { normCdf, type OptType } from "../pricer/bs.js";
 
 /** Delta per unit of underlying. T in years. At or past expiry (or zero vol) it is the intrinsic step: 1/0 call, -1/0 put. */

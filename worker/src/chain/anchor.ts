@@ -1,8 +1,8 @@
-// IDL-backed BideChain built on the P lane's BideClient (packages/shared). Reads normalise Anchor's decoded
+// IDL-backed AspireChain built on the P lane's AspireClient (packages/shared). Reads normalise Anchor's decoded
 // accounts into chain/types.ts; writes use shared builders (pool_take_round / flip_plan built here from the IDL
 // because the shared client has no builder for them yet — account layouts are frozen in the IDL).
 import {
-  BideClient, IDL, assetPda, ata, configPda, epochPda, escrowPda, lendAuthPda, lendMarketForMint, lendMarketMetas, poolPda,
+  AspireClient, IDL, assetPda, ata, configPda, epochPda, escrowPda, lendAuthPda, lendMarketForMint, lendMarketMetas, poolPda,
   USDC_MINT, WSOL_MINT, LEND_MARKETS, TOKEN_PROGRAM_ID, ASSOCIATED_TOKEN_PROGRAM_ID, cuLimitIx,
 } from "@aspire/shared";
 import {
@@ -15,7 +15,7 @@ import { FEED_IDS } from "../pyth/hermes.js";
 import { buildFullUpdate, decodePriceUpdateV2, sendTx } from "../pyth/post.js";
 import { makeConnection, withTimeout } from "./rpc.js";
 import { sendAndConfirm } from "./send.js";
-import { ChainNotReady, type BideChain, type OpenRoundArgs } from "./client.js";
+import { ChainNotReady, type AspireChain, type OpenRoundArgs } from "./client.js";
 import type { AssetState, ChainSnapshot, ConfigState, EpochState, PlanState, PoolState, RoundState } from "./types.js";
 
 // ---------- normalisation helpers ----------
@@ -58,21 +58,21 @@ export function normEpoch(pubkey: PublicKey, a: any): EpochState {
   };
 }
 
-export async function loadAnchorChain(label = "chain"): Promise<BideChain> {
+export async function loadAnchorChain(label = "chain"): Promise<AspireChain> {
   if (!cfg.programId) throw new ChainNotReady("PROGRAM_ID EMPTY");
   const programId = new PublicKey(cfg.programId);
   const connection = makeConnection(label);
   if (!(await connection.getAccountInfo(programId))) throw new ChainNotReady(`program ${cfg.programId} not deployed on this cluster`);
   if (!(await connection.getAccountInfo(configPda(programId)[0]))) throw new ChainNotReady("Config not initialised (init_config)");
   void IDL;
-  return new AnchorBideChain(connection, new BideClient(connection, programId));
+  return new AnchorAspireChain(connection, new AspireClient(connection, programId));
 }
 
-class AnchorBideChain implements BideChain {
+class AnchorAspireChain implements AspireChain {
   readonly programId: PublicKey;
   private program: any;
   private assetCache = new Map<string, { state: AssetState; raw: any }>();
-  constructor(readonly connection: Connection, private client: BideClient) { this.programId = client.programId; this.program = client.program; }
+  constructor(readonly connection: Connection, private client: AspireClient) { this.programId = client.programId; this.program = client.program; }
 
   /** Hard cap on a full snapshot (each RPC call is already bounded by the fetch timeout; this bounds the sum). */
   snapshot(): Promise<ChainSnapshot> { return withTimeout(this.snapshotInner(), 30_000, "snapshot"); }

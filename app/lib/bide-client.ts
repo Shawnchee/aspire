@@ -1,9 +1,9 @@
-// The ONLY place the app touches the Bide program interface. Wraps the P lane's BideClient
+// The ONLY place the app touches the Bide program interface. Wraps the P lane's AspireClient
 // (@aspire/shared) behind a small app-facing interface so pages never import Anchor directly.
 
 import { PublicKey, type Connection, type TransactionInstruction } from "@solana/web3.js";
 import bs58 from "bs58";
-import { BideClient, IDL, ROUND_STATUS_OFFSET, assetPda, type PlanAccount, type RoundAccount } from "@aspire/shared";
+import { AspireClient, IDL, ROUND_STATUS_OFFSET, assetPda, type PlanAccount, type RoundAccount } from "@aspire/shared";
 import { PROGRAM_ID, WSOL_MINT } from "./constants";
 import { wrapSolIxs } from "./wrap";
 import type { AssetInfo } from "./constants";
@@ -104,7 +104,7 @@ export interface DecodedPool {
   reservedWsol: number;
 }
 
-export interface BideProgramClient {
+export interface AspireProgramClient {
   /** create_plan (+ any Lend remaining accounts). Compute budget / WSOL wrap are added by lib/tx.ts. */
   createPlanIxs(p: { conn: Connection; owner: PublicKey; asset: AssetInfo; args: CreatePlanArgs }): Promise<TransactionInstruction[]>;
   takeRoundIxs(p: { conn: Connection; maker: PublicKey; round: DecodedRound }): Promise<TransactionInstruction[]>;
@@ -122,7 +122,7 @@ export interface BideProgramClient {
   fetchPool(conn: Connection): Promise<DecodedPool | null>;
 }
 
-let cached: { conn: Connection; client: BideProgramClient } | null = null;
+let cached: { conn: Connection; client: AspireProgramClient } | null = null;
 
 const pk = (v: PublicKey | null | undefined) => (v ? v.toBase58() : null);
 const big = (v: { toString(): string } | null | undefined) => BigInt(v ? v.toString() : "0");
@@ -174,11 +174,11 @@ function toPlan(pubkey: PublicKey, p: PlanAccount): DecodedPlan {
   };
 }
 
-function makeClient(conn: Connection): BideProgramClient {
-  const bide = new BideClient(conn, PROGRAM_ID);
+function makeClient(conn: Connection): AspireProgramClient {
+  const aspire = new AspireClient(conn, PROGRAM_ID);
   return {
     async createPlanIxs({ owner, asset, args }) {
-      const { ixs } = await bide.createPlan(owner, asset.mint, {
+      const { ixs } = await aspire.createPlan(owner, asset.mint, {
         nonce: args.nonce,
         side: args.side,
         quick: args.quick,
@@ -197,20 +197,20 @@ function makeClient(conn: Connection): BideProgramClient {
     },
     async takeRoundIxs({ maker, round }) {
       const roundPk = new PublicKey(round.pubkey);
-      const r = await bide.fetchRound(roundPk);
-      const [p, cfg] = await Promise.all([bide.fetchPlan(r.plan), bide.fetchConfig()]);
-      const a = await bide.fetchAsset(p.assetMint);
-      const ixs = [...(await bide.takeRound(maker, roundPk, r, p, a, cfg.feeRecipient))];
+      const r = await aspire.fetchRound(roundPk);
+      const [p, cfg] = await Promise.all([aspire.fetchPlan(r.plan), aspire.fetchConfig()]);
+      const a = await aspire.fetchAsset(p.assetMint);
+      const ixs = [...(await aspire.takeRound(maker, roundPk, r, p, a, cfg.feeRecipient))];
       // Put rounds escrow the asset; for SOL the maker needs WSOL — wrap exactly `size` in the same tx.
       if ("put" in r.kind && a.mint.equals(WSOL_MINT)) ixs.unshift(...wrapSolIxs(maker, big(r.size)));
       return ixs;
     },
     async pausePlanIx({ owner, plan, paused }) {
-      return bide.pausePlan(owner, plan, paused);
+      return aspire.pausePlan(owner, plan, paused);
     },
     async closePlanIxs({ owner, plan }) {
-      const p = await bide.fetchPlan(plan);
-      return bide.closePlan(owner, plan, p, false);
+      const p = await aspire.fetchPlan(plan);
+      return aspire.closePlan(owner, plan, p, false);
     },
     // Pool handlers ship in a later program upgrade (notes/program.md) — no builders yet.
     async fetchAuctionRounds(c) {
@@ -223,23 +223,23 @@ function makeClient(conn: Connection): BideProgramClient {
           { memcmp: { offset: ROUND_STATUS_OFFSET, bytes: bs58.encode(Uint8Array.from([0])) } },
         ],
       });
-      return rows.map((r) => toRound(r.pubkey, bide.program.coder.accounts.decode<RoundAccount>("round", r.account.data)));
+      return rows.map((r) => toRound(r.pubkey, aspire.program.coder.accounts.decode<RoundAccount>("round", r.account.data)));
     },
     async fetchPlan(_c, plan) {
-      const p = await bide.program.account.plan.fetchNullable(plan);
+      const p = await aspire.program.account.plan.fetchNullable(plan);
       return p ? toPlan(plan, p) : null;
     },
     async fetchStrikeTick(_c, mint) {
-      const a = await bide.program.account.asset.fetchNullable(assetPda(mint, PROGRAM_ID)[0]);
+      const a = await aspire.program.account.asset.fetchNullable(assetPda(mint, PROGRAM_ID)[0]);
       return a ? big(a.strikeTick) : null;
     },
     async fetchFeeBps() {
-      const cfg = await bide.fetchConfig();
+      const cfg = await aspire.fetchConfig();
       return cfg.feeBps;
     },
     async fetchPool(c) {
-      const a = bide.poolAccounts();
-      const p = await bide.program.account.pool.fetchNullable(a.pool);
+      const a = aspire.poolAccounts();
+      const p = await aspire.program.account.pool.fetchNullable(a.pool);
       if (!p) return null;
       const bal = async (ata: PublicKey) => {
         try {
@@ -271,7 +271,7 @@ function makeClient(conn: Connection): BideProgramClient {
 }
 
 /** Program client bound to the given connection (cached). */
-export function getBideClient(conn?: Connection): BideProgramClient | null {
+export function getAspireClient(conn?: Connection): AspireProgramClient | null {
   if (!conn) return cached?.client ?? null;
   if (!cached || cached.conn !== conn) cached = { conn, client: makeClient(conn) };
   return cached.client;

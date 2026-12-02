@@ -1,4 +1,4 @@
-// Pool quote: what the Bide pool would pay to buy (take) an option now, and the delta it would add.
+// Pool quote: what the Aspire pool would pay to buy (take) an option now, and the delta it would add.
 // Mirrors the on-chain pool_take_round checks (programs/bide/src/instructions/round.rs) so `accepted` matches what the
 // program would allow. Pure: pricing and state are injected.
 import type { PoolState } from "../chain/types.js";

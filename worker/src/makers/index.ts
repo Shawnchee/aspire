@@ -3,7 +3,7 @@
 // (own vol tilt + fresh random spread). Take when auction_price(now) ≤ bid. Every bid is stored in maker_bids.
 import { PublicKey, type Keypair } from "@solana/web3.js";
 import { blackPrice } from "../pricer/bs.js";
-import type { BideChain } from "../chain/client.js";
+import type { AspireChain } from "../chain/client.js";
 import { parseProgramError } from "../chain/errors.js";
 import { takeDeadline } from "../chain/auction.js";
 import type { SnapshotCache } from "../chain/snapshot-cache.js";
@@ -90,7 +90,7 @@ export class Makers {
   private persisting = new Map<string, Promise<void>>();
   private repo?: Repo;
   private agents: MakerAgents | null;
-  constructor(private chain: BideChain, private snapshots: SnapshotCache, private pricer: Pricer, keys: { name: string; kp: Keypair }[], private usdcMint: PublicKey, opts: MakersOptions = {}) {
+  constructor(private chain: AspireChain, private snapshots: SnapshotCache, private pricer: Pricer, keys: { name: string; kp: Keypair }[], private usdcMint: PublicKey, opts: MakersOptions = {}) {
     this.bots = keys.map((k, i) => ({ profile: { ...(DEFAULT_PROFILES[i] ?? DEFAULT_PROFILES[0]!), name: k.name }, kp: k.kp, invAt: 0 }));
     this.repo = opts.repo;
     this.agents = opts.agents ?? null;

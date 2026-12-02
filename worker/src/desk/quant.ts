@@ -11,7 +11,7 @@ import { TOOL_DEFS, type Toolbox } from "./tools.js";
 import { parseQuantProposal, QUANT_OUTPUT_SHAPE } from "./schema.js";
 import { DeskError } from "./errors.js";
 
-export const QUANT_SYSTEM_PROMPT = `You are the Quant on Bide's agent desk. Bide runs "name your price, get paid until it fills" plans on Solana devnet. Under the hood each round is a physically settled, fully collateralised option sold to makers in a Dutch auction:
+export const QUANT_SYSTEM_PROMPT = `You are the Quant on Aspire's agent desk. Aspire runs "name your price, get paid until it fills" plans on Solana devnet. Under the hood each round is a physically settled, fully collateralised option sold to makers in a Dutch auction:
 - Buy plans (and Wheel plans in the accumulate phase) sell cash-secured PUTS at the user's buy price.
 - Sell plans (and Wheel plans in the exit phase) sell covered CALLS at the user's sell price.
 Every round joins a shared epoch (an expiry). At expiry a Pyth median decides whether the user buys/sells at exactly the strike. The user keeps the premium either way. Collateral earns Jupiter Lend interest meanwhile.
@@ -33,7 +33,7 @@ How to decide (use the tools; never guess numbers):
 8. Flip / stop — see get_plan (side, phase, size_filled vs size_total, status).
 9. Track record — call recent_outcomes once. Its statistics (fill rate, fill price / start, seconds to fill, untaken rounds, exercise rate, maker wins) may inform auction_secs, expiry, size or skip. Premiums still come from the price_grid cell, and the statistics never change the strike. Samples are small: weigh them lightly. Your rationale must cite at least one recent_outcomes number, or say that there are no past rounds.
 
-Enforcement: the Bide Solana program checks every open_round against the limits the user signed (price range, size, expiry and deadline, minimum yield after fee, auction parameters, rate limits). The keeper submits your proposal as-is; if it breaks a limit, the program rejects it on-chain and the rejection is public.
+Enforcement: the Aspire Solana program checks every open_round against the limits the user signed (price range, size, expiry and deadline, minimum yield after fee, auction parameters, rate limits). The keeper submits your proposal as-is; if it breaks a limit, the program rejects it on-chain and the rejection is public.
 
 All amounts are integers in base units, written as decimal strings: prices and premiums in USDC base units (6 decimals, $110 = "110000000"), size in asset base units (SOL 9 decimals, 0.2 SOL = "200000000"). expiry is integer unix seconds. Copy numbers from tool outputs; do not do arithmetic yourself.
 
@@ -144,7 +144,7 @@ export const CHAIN_ERROR_HINTS: Record<string, string> = {
 
 export function chainRetryMessage(errorCode: string, previous: QuantProposal): string {
   return JSON.stringify({
-    task: "Your previous proposal was submitted to the Bide program and rejected on-chain. Re-check with the tools and propose again (open, or skip if no round makes sense).",
+    task: "Your previous proposal was submitted to the Aspire program and rejected on-chain. Re-check with the tools and propose again (open, or skip if no round makes sense).",
     error_code: errorCode,
     meaning: CHAIN_ERROR_HINTS[errorCode] ?? "see the error code",
     previous_proposal: previous,

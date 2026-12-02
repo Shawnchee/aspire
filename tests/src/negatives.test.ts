@@ -1,4 +1,4 @@
-// Every bound the program enforces (BUILD §8 Phase 1 negatives). Each test asserts the exact Bide error.
+// Every bound the program enforces (BUILD §8 Phase 1 negatives). Each test asserts the exact Aspire error.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Keypair } from "@solana/web3.js";

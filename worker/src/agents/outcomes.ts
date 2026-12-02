@@ -88,5 +88,5 @@ export function outcomeStats(rows: RoundRow[], makerNames: Record<string, string
 export const OUTCOMES_GUIDANCE = {
   may_inform: ["auction_secs", "expiry choice", "round size (ladder)", "skip"],
   never_changes: ["the user's signed limits (price range, size, deadline, minimum yield)", "the strike", "the premiums (they come from the price grid)", "settlement"],
-  caveat: "Small samples. Quick rounds are mostly taken by Bide's own maker bots, so fill statistics partly reflect their strategies. Treat as weak evidence.",
+  caveat: "Small samples. Quick rounds are mostly taken by Aspire's own maker bots, so fill statistics partly reflect their strategies. Treat as weak evidence.",
 };

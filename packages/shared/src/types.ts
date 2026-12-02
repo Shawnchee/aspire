@@ -1,23 +1,24 @@
 // TS mirrors of the on-chain accounts, enums, args, events, errors — derived from the generated IDL
 // so they can never drift. Anchor TS decodes enums as `{ buy: {} }` objects; helpers below convert.
 import type { IdlAccounts, IdlTypes, IdlEvents } from "@anchor-lang/core";
-import type { Bide } from "./idl/bide.js";
+// The generated IDL type keeps the deployed program's crate name; alias it for TS use.
+import type { Bide as AspireIdl } from "./idl/bide.js";
 
-export type { Bide };
-export type ConfigAccount = IdlAccounts<Bide>["config"];
-export type AssetAccount = IdlAccounts<Bide>["asset"];
-export type PlanAccount = IdlAccounts<Bide>["plan"];
-export type RoundAccount = IdlAccounts<Bide>["round"];
-export type EpochAccount = IdlAccounts<Bide>["epoch"];
-export type PoolAccount = IdlAccounts<Bide>["pool"];
+export type { AspireIdl };
+export type ConfigAccount = IdlAccounts<AspireIdl>["config"];
+export type AssetAccount = IdlAccounts<AspireIdl>["asset"];
+export type PlanAccount = IdlAccounts<AspireIdl>["plan"];
+export type RoundAccount = IdlAccounts<AspireIdl>["round"];
+export type EpochAccount = IdlAccounts<AspireIdl>["epoch"];
+export type PoolAccount = IdlAccounts<AspireIdl>["pool"];
 
-export type CreatePlanArgs = IdlTypes<Bide>["createPlanArgs"];
-export type OpenRoundArgs = IdlTypes<Bide>["openRoundArgs"];
-export type UpdatePlanArgs = IdlTypes<Bide>["updatePlanArgs"];
-export type AssetParams = IdlTypes<Bide>["assetParams"];
-export type PoolParams = IdlTypes<Bide>["poolParams"];
+export type CreatePlanArgs = IdlTypes<AspireIdl>["createPlanArgs"];
+export type OpenRoundArgs = IdlTypes<AspireIdl>["openRoundArgs"];
+export type UpdatePlanArgs = IdlTypes<AspireIdl>["updatePlanArgs"];
+export type AssetParams = IdlTypes<AspireIdl>["assetParams"];
+export type PoolParams = IdlTypes<AspireIdl>["poolParams"];
 
-export type BideEvents = IdlEvents<Bide>;
+export type AspireEvents = IdlEvents<AspireIdl>;
 
 // ---- enums (variant order == on-chain u8 discriminant) ----
 export const SIDES = ["buy", "sell", "wheel"] as const;
@@ -53,7 +54,7 @@ export const ROUND_PLAN_OFFSET = 8;
 export const PLAN_OWNER_OFFSET = 8;
 
 // ---- errors (BUILD §3.4 + additions), code = 6000 + index ----
-export const BIDE_ERRORS = [
+export const ASPIRE_ERRORS = [
   "EpochNotOpen", "OutsideAuctionWindow", "EpochNotResolved", "GraceNotElapsed", "PlanNotExpired", "Paused",
   "PlanPaused", "AssetDisabled", "StrikeOutOfBounds", "StrikeOffTick", "SizeTooLarge", "ExpiryOutOfBounds",
   "RateLimited", "PremiumBelowUserMin", "AuctionParamsInvalid", "ActiveRoundExists", "WrongStatus", "AuctionOver",
@@ -64,19 +65,19 @@ export const BIDE_ERRORS = [
   "NotWheelPlan", "WrongPhase", "InvalidAccount", "InvalidLendAccounts", "NotFullyVerified", "InvalidPlanParams",
   "NotImplemented", "RoundTooSmall",
 ] as const;
-export type BideErrorName = (typeof BIDE_ERRORS)[number];
-export const BIDE_ERROR_BASE = 6000;
-export function bideErrorName(code: number): BideErrorName | null {
-  const i = code - BIDE_ERROR_BASE;
-  return i >= 0 && i < BIDE_ERRORS.length ? BIDE_ERRORS[i] : null;
+export type AspireErrorName = (typeof ASPIRE_ERRORS)[number];
+export const ASPIRE_ERROR_BASE = 6000;
+export function aspireErrorName(code: number): AspireErrorName | null {
+  const i = code - ASPIRE_ERROR_BASE;
+  return i >= 0 && i < ASPIRE_ERRORS.length ? ASPIRE_ERRORS[i] : null;
 }
-/** Extract a Bide error name from logs / an error message ("custom program error: 0x1770"). */
-export function parseBideError(err: unknown): BideErrorName | null {
+/** Extract a Aspire error name from logs / an error message ("custom program error: 0x1770"). */
+export function parseAspireError(err: unknown): AspireErrorName | null {
   const s = String((err as { message?: string })?.message ?? err) + " " + ((err as { logs?: string[] })?.logs ?? []).join("\n");
   const m = s.match(/Error Code: (\w+)/);
-  if (m && (BIDE_ERRORS as readonly string[]).includes(m[1])) return m[1] as BideErrorName;
+  if (m && (ASPIRE_ERRORS as readonly string[]).includes(m[1])) return m[1] as AspireErrorName;
   const h = s.match(/custom program error: 0x([0-9a-fA-F]+)/);
-  if (h) return bideErrorName(parseInt(h[1], 16));
+  if (h) return aspireErrorName(parseInt(h[1], 16));
   return null;
 }
 
