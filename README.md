@@ -2,16 +2,16 @@
 
 **Options don't exist on Solana because nobody can hedge them. Aspire takes the other side of options, hedges every one with a SOL perp priced on Phoenix, and lets any app or agent get a quote with one call.**
 
-Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026) on top of Bide, our earlier options protocol. Judges: everything since tag [`pre-perps-hackathon`](https://github.com/Shawnchee/aspire/compare/main...phoenix-hedge) is hackathon work. The full list is in [What's new](#whats-new-during-the-hackathon).
+Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026) as Aspire's own options infrastructure. The on-chain options program underneath was built before the hackathon (disclosed per the rules). Judges: everything since tag [`pre-perps-hackathon`](https://github.com/Shawnchee/aspire/compare/main...phoenix-hedge) is hackathon work. The full list is in [What's new](#whats-new-during-the-hackathon).
 
-> **Network split, stated plainly.** Options live on **Solana devnet** (the Bide program). The hedge is sized from that real devnet pool, but its fills are **simulated at Phoenix mainnet live prices**: the live mark price, Phoenix's 3.5 bps taker fee, and Phoenix's real hourly funding. **Aspire sends no mainnet transactions.** Phoenix only runs on mainnet and is gated, and we chose not to put real money behind an unaudited devnet pool. Every API response and UI panel carries `mode: "simulated"`.
+> **Network split, stated plainly.** Options live on **Solana devnet** (Aspire's options program). The hedge is sized from that real devnet pool, but its fills are **simulated at Phoenix mainnet live prices**: the live mark price, Phoenix's 3.5 bps taker fee, and Phoenix's real hourly funding. **Aspire sends no mainnet transactions.** Phoenix only runs on mainnet and is gated, and we chose not to put real money behind an unaudited devnet pool. Every API response and UI panel carries `mode: "simulated"`.
 
 ## What it does
 
-1. **Users sell options to the pool.** Bide's pool buys puts and calls from users (`pool_take_round`), so it is long options.
+1. **Users sell options to the pool.** Aspire's options pool buys puts and calls from users (`pool_take_round`), so it is long options.
 2. **The risk engine measures the pool's SOL exposure** every 5 s:
    `delta = free WSOL + Σ live puts × size × (1 + Δput) + Σ live calls × size × Δcall + WSOL owed from exercised calls`
-   It uses Black deltas with implied vol from Bide's 4-venue consensus (Deribit, OKX, Bybit, Binance).
+   It uses Black deltas with implied vol from Aspire's 4-venue consensus (Deribit, OKX, Bybit, Binance).
 3. **The hedge keeper holds the opposite SOL-PERP position**, sized in Phoenix lots (0.01 SOL). It rebalances only when the gap is more than 0.05 SOL. A hard $100 notional cap is set in code. It halts when the Phoenix price or the devnet snapshot is stale, or the risk inputs are incomplete. A kill switch flattens the position.
 4. **The ledger records every fill and funding accrual.** It reports P&L by component: pool price P&L (unhedged), hedge price P&L, funding and fees, plus hedged vs unhedged totals. When hedging loses, it says so.
 5. **Infrastructure for other apps and agents:**
@@ -65,7 +65,7 @@ The worker ran against the real devnet pool and Phoenix's live SOL market:
 ## Architecture
 
 ```
-User sells a put/call round on Bide (devnet)
+User sells a put/call round to the Aspire pool (devnet)
         │ pool_take_round: pool pays the premium and is now LONG the option
         ▼
 Risk engine (worker/src/risk, every 5 s): pool delta from vaults + live legs + receivables
@@ -88,7 +88,7 @@ Ledger (worker/data + Supabase migration) → /v1 API → /hedge page · @aspire
 | MCP server | `packages/mcp/` |
 | `/hedge` page and proxy | `app/app/hedge/`, `app/components/hedge/`, `app/app/api/aspire/` |
 | Hedge ledger tables | `supabase/migrations/20261202120000_aspire_hedge.sql` |
-| Bide (base protocol) | `programs/bide/`, the rest of `worker/`, `app/` · see [`docs/bide/README.md`](docs/bide/README.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Options program and pool (pre-hackathon) | `programs/bide/`, the rest of `worker/`, `app/` · see [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 
 ## Run it
 
@@ -130,6 +130,6 @@ See [`docs/perps-hackathon/WHATS_NEW.md`](docs/perps-hackathon/WHATS_NEW.md) and
 
 - **Simulated hedge.** No Phoenix transactions, so fills assume the mark price with no slippage. That is reasonable at about $25–100 against Phoenix's SOL book, but it is still an assumption. Going live means registering a Phoenix account and swapping the simulated broker for Rise SDK order instructions; the keeper, caps and ledger stay the same.
 - **Pool P&L is a delta approximation:** Σ pool delta × Δprice per 5 s tick. It ignores gamma within a tick and premium decay. Premiums paid are shown separately.
-- **Settlement depends on Pyth Hermes.** Bide samples epochs from Hermes, so rounds can't settle while our Hermes key is not entitled. Opening and taking rounds use the on-chain push feed and still work.
+- **Settlement depends on Pyth Hermes.** The options program samples epochs from Hermes, so rounds can't settle while our Hermes key is not entitled. Opening and taking rounds use the on-chain push feed and still work.
 - **Devnet, unaudited, test tokens.** The pool is small (about 43 USDC + 0.35 SOL), with on-chain caps of 40 USDC open notional and 2 USDC premium per day.
 - **The keeper runs an off-chain Phoenix account.** On-chain ownership (a program-owned hedge account) is post-hackathon work.

@@ -1,6 +1,6 @@
 # @aspire/sdk
 
-TypeScript client for the Aspire public API: what Bide's devnet options pool would pay for an option, the pool's net delta, and the status of its SOL-PERP hedge. Zero runtime dependencies (uses global `fetch`, Node 18+ or any browser).
+TypeScript client for the Aspire public API: what Aspire's devnet options pool would pay for an option, the pool's net delta, and the status of its SOL-PERP hedge. Zero runtime dependencies (uses global `fetch`, Node 18+ or any browser).
 
 > **The hedge is simulated.** The keeper sizes a real hedge from the real devnet pool, but fills are simulated at **Phoenix mainnet live prices** (mark, 3.5 bps taker fee, real funding). No mainnet transactions. Every hedge response carries `mode: "simulated"` and `venue: "phoenix-mainnet-prices"`; show that label in any UI.
 
@@ -31,7 +31,7 @@ Methods: `quote`, `risk`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `su
 
 ## Optional: `@aspire/sdk/solana`
 
-Builds an unsigned Bide `take_round` transaction (a maker filling an auction round). Requires `@solana/web3.js` and the workspace package `@bide/shared`; the core entry never imports it.
+Builds an unsigned `take_round` transaction for Aspire's options program (a maker filling an auction round). Requires `@solana/web3.js` and the workspace package `@bide/shared`; the core entry never imports it.
 
 ```ts
 import { takeRound } from "@aspire/sdk/solana";

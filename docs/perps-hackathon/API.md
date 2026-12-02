@@ -57,7 +57,7 @@ What the pool would pay to take (buy) this option now, and the delta it adds. `s
   "accepted": true, "reasons": [], "quotedAt": 1796210000000
 }
 ```
-- `premiumUsd` = min(Bide pricer bid premium, pool cap `max_premium_bps_of_notional` × notional). `accepted` false (with `reasons`) if the pool can't take it (open-notional cap, utilisation, spend window, paused, no IV).
+- `premiumUsd` = min(Aspire pricer bid premium, pool cap `max_premium_bps_of_notional` × notional). `accepted` false (with `reasons`) if the pool can't take it (open-notional cap, utilisation, spend window, paused, no IV).
 - `poolDeltaChangeSol`: put → size × (1 + Δput) (escrowed WSOL + long put); call → size × Δcall.
 
 ## GET /v1/summary

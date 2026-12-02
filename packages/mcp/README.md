@@ -1,6 +1,6 @@
 # @aspire/mcp
 
-Read-only stdio MCP server for Aspire, built on `@aspire/sdk`. Lets any agent quote an option against Bide's devnet pool, read pool risk and read hedge status. **No tool sends a transaction.**
+Read-only stdio MCP server for Aspire, built on `@aspire/sdk`. Lets any agent quote an option against Aspire's devnet options pool, read pool risk and read hedge status. **No tool sends a transaction.**
 
 > **The hedge is simulated** at Phoenix mainnet live prices (`mode: "simulated"`, `venue: "phoenix-mainnet-prices"`). No mainnet transactions. Every number comes from deterministic rules (Black-Scholes pricer, pool caps, band rebalancing), never from an LLM; the model only reads them.
 
