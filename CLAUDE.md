@@ -12,10 +12,10 @@ Submissions close **Tue 8 Dec 2026, 4:00 pm ET** (21:00 UTC; Wed 5 am MYT).
 
 ## Rules
 - **Only work after tag `pre-perps-hackathon` (`664074d`) is scored.** Build new modules (`worker/src/risk/`, `worker/src/phoenix/`, the hedge keeper, the SDK, the MCP server). Don't rewrite Bide. Keep a running "what's new" list for the README.
-- **Real money:** ask the user before any mainnet transaction that moves funds (register, deposit, first order, raising caps). Hard caps live in code: max hedge notional $100, kill switch, dry-run by default.
+- **No mainnet transactions, ever** (user decision 2026-12-02). The Phoenix hedge is **simulated**: real sizing from the devnet pool, fills at Phoenix mainnet live mark + taker fee + real funding. Label it `mode: "simulated"` everywhere. Caps stay in code: max hedge notional $100, kill switch.
 - **No LLM in sizing or pricing.** AI is only for the MCP tools and plain-English risk summaries.
 - **Honesty:** never fake data or tx links. If hedged loses to unhedged, show it. Mark anything unverified.
-- **Commits:** small and scoped by subsystem (`feat(risk): …`, `feat(hedge): …`). **No Claude co-author trailer.** Don't push (no remote yet).
+- **Commits:** small and scoped by subsystem (`feat(risk): …`, `feat(hedge): …`). **No Claude attribution of any kind** in commits or PRs (no Co-Authored-By, no "Generated with"). Remote: private `github.com/Shawnchee/aspire`; `main` = baseline tag, work on `phoenix-hedge`.
 - Keep chat replies short. Lead with blockers.
 
 ## Facts checked on Day 0 (2026-12-02)

@@ -70,6 +70,7 @@ Ledger → Supabase → /hedge page + MCP + API
 | Hedge size | **1:1 with devnet pool delta**, capped (e.g. max $100 notional) | Real money stays small. If Phoenix's minimum size is above the pool's delta, scale by a fixed, labelled factor |
 | AI | **Interface only.** MCP tools plus plain-English risk summaries | Rules size the hedge. The LLM never sets sizes or prices (same rule as Bide) |
 | Repo | Branch now, own repo before submission | Keeps history, so the diff from the tag is clear |
+| **Hedge execution (2 Dec, supersedes "real but small on mainnet")** | **Simulated fills at Phoenix mainnet live prices** (mark, 3.5 bps taker fee, real hourly funding). No mainnet transactions | User decision: no mainnet. Phoenix is mainnet-only and gated. Sizing, bands, caps and ledger are real; only the fill is simulated. Labelled `simulated` in API, UI and README |
 
 ## 7. Requirements
 
@@ -80,7 +81,7 @@ Ledger → Supabase → /hedge page + MCP + API
 4. **Ledger:** every hedge fill and funding payment stored. P&L per round and cumulative, against an unhedged baseline.
 5. **`/hedge` page:** pool delta, hedge position, net delta over time, P&L breakdown, Phoenix tx links (mainnet) next to Bide tx links (devnet).
 6. **Quote API:** `GET /v1/quote?side=put&strike=&size=&expiry=` returns the price the pool would pay and its delta. SDK wraps it plus `take_round`.
-7. **Real run:** at least 3 rounds taken by the pool and hedged on Phoenix mainnet, with tx links in the README.
+7. ~~**Real run:** at least 3 rounds taken by the pool and hedged on Phoenix mainnet, with tx links in the README.~~ **Now:** at least 3 rounds taken by the pool on devnet (tx links) and hedged in the simulator at live Phoenix prices, with the fill log in the README.
 
 ### Should
 8. MCP server exposing quote, risk and hedge status.
