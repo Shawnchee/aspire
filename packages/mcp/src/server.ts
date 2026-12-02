@@ -44,7 +44,7 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
     {
       title: "Aspire option quote",
       description:
-        "Quote the premium Aspire's options pool (Bide, Solana devnet) would pay to buy a SOL put or call now, whether it would accept it, " +
+        "Quote the premium Aspire's options pool (Solana devnet) would pay to buy a SOL put or call now, whether it would accept it, " +
         "and the delta it adds to the pool and the hedge. " + NOTE,
       inputSchema: {
         side: z.enum(["put", "call"]).describe("Option side"),
