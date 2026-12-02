@@ -71,6 +71,7 @@ Ledger → Supabase → /hedge page + MCP + API
 | AI | **Interface only.** MCP tools plus plain-English risk summaries | Rules size the hedge. The LLM never sets sizes or prices (same rule as the options program) |
 | Repo | Branch now, own repo before submission | Keeps history, so the diff from the tag is clear |
 | **Hedge execution (2 Dec, supersedes "real but small on mainnet")** | **Simulated fills at Phoenix mainnet live prices** (mark, 3.5 bps taker fee, real hourly funding). No mainnet transactions | User decision: no mainnet. Phoenix is mainnet-only and gated. Sizing, bands, caps and ledger are real; only the fill is simulated. Labelled `simulated` in API, UI and README |
+| **Round desk (2 Dec)** | **Fixed rules, no LLM** (`worker/src/desk/rules.ts`). `DESK_MODE=llm` restores the pre-hackathon agent desk | Matches the rule "no LLM in sizing or pricing": the agent desk chose round size and expiry. Also no Z.ai cost |
 
 ## 7. Requirements
 
