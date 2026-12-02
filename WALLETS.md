@@ -35,3 +35,9 @@ USDC = Circle devnet USDC. Plan collateral sits in plan vaults as jlUSDC / jlWSO
 - [ ] Vercel project — app **not deployed yet**
 - [x] Cloudflare Workers AI token (scoped to Workers AI only); Clef answering live
 - [x] ECS VM set up: pm2 (user `bide`, systemd `pm2-bide`), env file `/etc/bide/worker.env` (chmod 600). Caddy **not** in use: 80/443 are taken by another service, so the worker has no public HTTPS route yet
+
+## Aspire mainnet hedge wallet (MAINNET, real funds)
+
+| Role | Public key | Key file | Notes |
+|---|---|---|---|
+| hedge (Phoenix trader authority) | `5NfaYEhuGnoJuAGWFcYBNzFimPJyK8nYdSxYpFMWqRrL` | `keys/hedge-mainnet.json` | Created 2026-12-02. The only key that touches mainnet. Unfunded. Phoenix: not whitelisted, trader state `uninitialized` (checked 2026-12-02). Fund with ~$30–50 USDC (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) + ~0.05 SOL only after the access question is settled |

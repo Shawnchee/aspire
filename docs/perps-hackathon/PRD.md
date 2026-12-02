@@ -105,6 +105,19 @@ Ledger → Supabase → /hedge page + MCP + API
 
 Clash: Reverie's DLMM ownership test is also on 3–4 Dec. Decide which slips.
 
+### Progress log
+
+**Day 0–1 (Wed 2 Dec)**
+- Done: gates checked (results below); `CLAUDE.md` retargeted; old docs marked Bide history; mainnet hedge wallet created (`5Nfa…qRrL`, unfunded); risk engine + tests (Day 1 work, pulled forward); read-only Phoenix client and live check script.
+- Gate results:
+  - SOL-PERP exists (`SOL`, 0.01 SOL lots ≈ $0.72, taker 3.5 bps, hourly funding, 25x). Fits a $20–100 hedge with no scale factor.
+  - Rise SDK covers register, deposit, market order and reads from Node with a plain keypair (docs; reads verified live). It uses `@solana/kit`, not web3.js v1.
+  - **Blocked: Phoenix access.** Exchange `gated: true`; hedge wallet not whitelisted; the hackathon offers no codes. A no-code register path exists, but whether that account can trade is unverified. After register, `account().canPlaceMarketOrder` answers it without trading.
+  - **Blocked: Bide settlement.** The Pyth Hermes key is no longer entitled to the SOL feed (403), so epochs can't be sampled and the pricer has no spot. On-chain push feed is fresh, so open/take still pass their spot check. Supabase project doesn't resolve (paused or deleted).
+  - Hackathon rules: extending a project is allowed; only hackathon work is scored; say what's new. Start date not published.
+- Slipped: devnet keeper run (open/take a round) — waits on the Hermes fix.
+
+
 ## 9. Day-0 gates (stop or change plan if any fail)
 
 1. **Phoenix access:** can our wallet register and trade, or is it waitlisted (the docs have an invite-status endpoint)?
