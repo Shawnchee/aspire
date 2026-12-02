@@ -1,4 +1,4 @@
-# Deploying bide-worker to the ECS VM (Malaysia, 8 GB)
+# Deploying the Aspire worker (pm2 process `bide-worker`) to the ECS VM (Malaysia, 8 GB)
 
 One Node process (pricer, makers + AI maker stances, keeper + AI desk, sampler, mirror, intake, HTTP) under pm2.
 
