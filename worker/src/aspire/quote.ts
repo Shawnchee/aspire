@@ -57,7 +57,9 @@ export function quotePool(req: QuoteRequest, d: QuoteDeps): QuoteResponse {
   const notionalUsd = req.strike * req.size;
   const bidUsd = r.bidPremium / 1e6;
   const deltaPerUnit = blackDelta(req.side, d.spot, req.strike, tYears, r.fairIv);
-  const poolDeltaChangeSol = req.side === "put" ? req.size * (1 + deltaPerUnit) : req.size * deltaPerUnit;
+  // The put escrow moves WSOL the pool already holds (free vault → escrow), so it adds no delta: the change is the long
+  // option alone. Calls escrow USDC. Either way: size × Δ.
+  const poolDeltaChangeSol = req.size * deltaPerUnit;
   let premiumUsd = bidUsd, capUsd: number | null = null, capped = false;
 
   const p = d.pool;

@@ -22,12 +22,12 @@ test("parseQuoteRequest validates", () => {
   assert.match(parseQuoteRequest({ side: "call", strike: "-1", size: "1", expiry: "1" }) as string, /strike/);
 });
 
-test("accepted put within caps: premium = bid, delta = size × (1 + Δput)", () => {
+test("accepted put within caps: premium = bid, pool delta change = size × Δput (escrow is the pool's own WSOL)", () => {
   const q = quotePool(req, { spot: 72, nowSecs: NOW, pool: pool(), price: priced(0.1) });
   assert.equal(q.accepted, true, q.reasons.join());
   assert.equal(q.premiumUsd, 0.1);
   assert.ok(q.deltaPerUnit! < 0 && q.deltaPerUnit! > -0.5);
-  assert.ok(Math.abs(q.poolDeltaChangeSol! - 0.3 * (1 + q.deltaPerUnit!)) < 1e-12);
+  assert.ok(Math.abs(q.poolDeltaChangeSol! - 0.3 * q.deltaPerUnit!) < 1e-12);
   assert.equal(q.hedgeChangeSol, -q.poolDeltaChangeSol!);
 });
 
