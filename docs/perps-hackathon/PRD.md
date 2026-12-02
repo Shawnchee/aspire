@@ -140,3 +140,8 @@ Clash: Reverie's DLMM ownership test is also on 3–4 Dec. Decide which slips.
 ## 11. Pitch
 
 "Options don't exist on Solana because nobody can hedge them. Aspire takes the other side of options, hedges every one on Phoenix, and lets any app or agent get a quote with one call."
+
+**Day 1–4 work, pulled into Wed 2 Dec (afternoon)**
+- Done: decision to simulate the hedge (no mainnet). Built the hedge keeper and simulated broker, ledger, `/v1` API (risk, hedge, quote, summary), `@aspire/sdk`, `@aspire/mcp`, `/hedge` page, Supabase migration, backtest, README. Private repo `github.com/Shawnchee/aspire`. 233 worker + 7 SDK + 5 MCP tests pass. Live run: the keeper hedged the real devnet pool delta (0.3476 SOL → 35 lots at $72.41).
+- Blocked: devnet rounds taken by the pool (Must 7). The devnet Pyth push feed was 16 min stale, the program needs ≤ 300 s, and the Hermes key is not entitled, so we can't refresh the feed. The AI desk also vetoed one proposal on wording (Bide guardrail). Fix: a Pyth API key (free trial at app.pyth.com) lets the keeper refresh the feed and settle epochs.
+- Not built: Supabase mirror of the ledger (project offline; file store in use). Phoenix Flight registration (stretch, needs mainnet).
