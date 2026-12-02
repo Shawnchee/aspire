@@ -106,19 +106,17 @@ The worker runs against the real devnet pool and Phoenix's live SOL market. Valu
 
 ### Backtest: hedged vs unhedged (Phoenix SOL history, 96 days)
 
-`pnpm --filter @aspire/worker exec tsx src/backtest/run.ts` replays Phoenix's real SOL hourly candles (28 Aug to 1 Dec 2026). Each day at 08:00 UTC the pool buys a 1-day put and call, 2% out of the money, 1 SOL each. Premiums use an IV proxy: trailing 7-day realised vol × 1.1, because there is no historical implied vol. The hedge rebalances hourly in 0.01 SOL lots with a 0.05 SOL band, pays the 3.5 bps fee, and books Phoenix funding where history exists (168 hourly points; earlier hours count as 0).
+`pnpm --filter @aspire/worker exec tsx src/backtest/sweep.ts` replays Phoenix's real SOL hourly candles (28 Aug to 1 Dec 2026) over a grid of 18 hedge configurations. Each day at 08:00 UTC the pool buys a 1-day put and call, 2% out of the money, 1 SOL each. Premiums use an IV proxy: trailing 7-day realised vol × a multiplier (0.9, 1.0 or 1.1), because there is no historical implied vol. The hedge rebalances hourly in 0.01 SOL lots, pays the 3.5 bps fee, and books Phoenix funding for all 2,304 backtest hours. Fills are simulated (`mode: "simulated"`).
 
-| | Unhedged | Hedged |
-|---|---|---|
-| Premium paid | −$113.71 | −$113.71 |
-| Option payoff | +$74.10 | +$74.10 |
-| Hedge price P&L | | +$2.37 |
-| Funding | | +$0.97 |
-| Fees (1,350 trades) | | −$7.34 |
-| **Total** | **−$39.61** | **−$43.62** |
-| Daily P&L std-dev | $1.17 | **$0.66** |
+| Config | Unhedged | Hedged | Hedging net | Fees | Variance reduction |
+|---|---|---|---|---|---|
+| **Default**: IV 1.1×, band 0.05, ratio 1 | −$39.61 | −$44.64 | −$5.02 | −$7.34 | 69% |
+| IV 1.0×, band 0.05, ratio 1 | −$20.17 | −$25.68 | −$5.51 | −$7.55 | 71% |
+| IV 0.9×, band 0.05, ratio 1 | −$1.52 | −$7.14 | −$5.62 | −$7.74 | 73% |
+| IV 1.1×, band 0.05, ratio 0.5 (half hedge) | −$39.61 | −$41.67 | −$2.06 | −$3.17 | 51% |
+| Best variance reduction per $: IV 0.9×, band 0.2, ratio 0.5 (fragile, see report) | −$1.52 | −$1.79 | −$0.27 | −$1.90 | 44% |
 
-**Hedging lost more than not hedging here, by $4.01 ($43.62 against $39.61). It cut daily swings by 44%.** The pool paid 67% implied vol, but SOL realised only 57%. A long-option book loses in that market whether or not it hedges. The extra cost was mostly fees. That is the long-gamma trade-off described above, and this run shows it rather than hiding it. Raw output: [`docs/perps-hackathon/backtest.json`](docs/perps-hackathon/backtest.json).
+**Hedging lost money in 16 of the 18 configurations, mostly through fees, while cutting daily P&L variance by 38% to 73%.** In the default row it cost $5.02 on top of a $39.61 loss; the unhedged loss comes from paying 67% IV against 57% realised, and the IV multiplier moves the result by about $38, far more than any hedge setting. The two configurations that made money did so on hedge price luck, not an edge. That is the long-gamma trade-off described above, and the sweep shows it rather than hiding it. Full report with every row, a chart and the limits: [`docs/perps-hackathon/BACKTEST.md`](docs/perps-hackathon/BACKTEST.md). Raw data: [`backtest-sweep.json`](docs/perps-hackathon/backtest-sweep.json).
 
 ## Architecture
 
