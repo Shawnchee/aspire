@@ -23,3 +23,6 @@ tests/fixtures/
 .vercel
 .env*
 !.env.example
+
+# Aspire hedge ledger / kill-switch file (local state)
+worker/data/

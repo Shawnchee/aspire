@@ -28,6 +28,7 @@ import { topUpWsol } from "./makers/wsol.js";
 import { Pricer } from "./pricer/index.js";
 import { DemoPlans } from "./demo/plans.js";
 import { FEED_IDS, getLatestPrice } from "./pyth/hermes.js";
+import { startHedge } from "./hedge/run.js";
 
 const log = logger("main");
 log.info("starting bide-worker", { env: envReport(), rpc: new URL(cfg.rpcUrl).host });
@@ -148,6 +149,9 @@ const intake = agentCfg.intakeEnabled
   ? new IntakeService({ repo, transport: llmQueue.wrap(zai, PRIORITY.intake), model: agentCfg.model, timeoutMs: agentCfg.intakeTimeoutMs, maxPerMinute: agentCfg.intakeMaxPerMinute, quickEnabled: cfg.quickPlansEnabled, spot: () => pricer.get("SOL")?.spot?.price ?? null, admit: () => publicGate.tryEnter() })
   : null;
 const app = buildApp({ pricer, repo, desk, previewDesk, gate: publicGate, limits: { ...httpLimits, intakePerMinute: agentCfg.intakeMaxPerMinute }, deskTools, intake, loopStats: () => sched.stats(), status: () => ({ chain: chainStatus, agents: { makerLlm: agentCfg.makerLlm, intake: !!intake, llmQueue: llmQueue.stats, publicGate: publicGate.load } }) });
+// Aspire: hedge keeper (simulated fills at Phoenix mainnet prices) + public read-only API under /v1.
+const hedge = startHedge({ sched, snapshots, pricer });
+app.route("/v1", hedge.routes);
 serve({ fetch: app.fetch, port: cfg.port, hostname: process.env.HOST ?? "127.0.0.1" }, (i) => log.info("http listening", { port: i.port }));
 
 // Host-suspension detector: on a laptop, sleep freezes every timer (run #2 saw a 5-min clamshell sleep mid-loop).
