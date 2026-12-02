@@ -5,6 +5,7 @@
     "ivMult": 1.1,
     "ivFloor": 0.3,
     "band": 0.05,
+    "hedgeRatio": 1,
     "lot": 0.01,
     "takerFee": 0.00035
   },
@@ -21,9 +22,9 @@
       "payoffUsd": 0.44819999999999993,
       "unhedgedUsd": -2.052658860229627,
       "hedgePriceUsd": 0.04659999999999853,
-      "fundingUsd": 0,
+      "fundingUsd": -0.017439583154,
       "feesUsd": -0.07287483,
-      "hedgedUsd": -2.0789336902296287
+      "hedgedUsd": -2.096373273383629
     },
     {
       "day": "2026-08-29",
@@ -35,9 +36,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.8390666527939032,
       "hedgePriceUsd": 0.17830000000000237,
-      "fundingUsd": 0,
+      "fundingUsd": 0.018775863137,
       "feesUsd": -0.040451635,
-      "hedgedUsd": -1.7012182877939008
+      "hedgedUsd": -1.6824424246569007
     },
     {
       "day": "2026-08-30",
@@ -49,9 +50,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.5899658202725782,
       "hedgePriceUsd": 1.1222000000000028,
-      "fundingUsd": 0,
+      "fundingUsd": -0.006078708445000005,
       "feesUsd": -0.10849174,
-      "hedgedUsd": -0.5762575602725755
+      "hedgedUsd": -0.5823362687175755
     },
     {
       "day": "2026-08-31",
@@ -63,9 +64,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.6279842432605491,
       "hedgePriceUsd": 0.6506999999999994,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0033194756250000007,
       "feesUsd": -0.060879455,
-      "hedgedUsd": -1.0381636982605498
+      "hedgedUsd": -1.0348442226355496
     },
     {
       "day": "2026-09-01",
@@ -77,9 +78,9 @@
       "payoffUsd": 1.066599999999994,
       "unhedgedUsd": -0.3111664075708518,
       "hedgePriceUsd": -0.5728999999999996,
-      "fundingUsd": 0,
+      "fundingUsd": -0.016040815037,
       "feesUsd": -0.07343178500000001,
-      "hedgedUsd": -0.9574981925708514
+      "hedgedUsd": -0.9735390076078515
     },
     {
       "day": "2026-09-02",
@@ -91,9 +92,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.280431773247635,
       "hedgePriceUsd": 0.5317000000000045,
-      "fundingUsd": 0,
+      "fundingUsd": 0.008332049467999997,
       "feesUsd": -0.08879328500000001,
-      "hedgedUsd": -0.8375250582476305
+      "hedgedUsd": -0.8291930087796304
     },
     {
       "day": "2026-09-03",
@@ -105,9 +106,9 @@
       "payoffUsd": 1.7262000000000057,
       "unhedgedUsd": 0.7718561544333582,
       "hedgePriceUsd": -0.4188000000000036,
-      "fundingUsd": 0,
+      "fundingUsd": 0.029151684222000002,
       "feesUsd": -0.08722448000000001,
-      "hedgedUsd": 0.2658316744333546
+      "hedgedUsd": 0.2949833586553546
     },
     {
       "day": "2026-09-04",
@@ -119,9 +120,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.0349477741319149,
       "hedgePriceUsd": 0.6222000000000036,
-      "fundingUsd": 0,
+      "fundingUsd": -0.033019956448,
       "feesUsd": -0.062112679999999997,
-      "hedgedUsd": -0.4748604541319112
+      "hedgedUsd": -0.5078804105799112
     },
     {
       "day": "2026-09-05",
@@ -133,9 +134,9 @@
       "payoffUsd": 0.527000000000001,
       "unhedgedUsd": -0.5114874575189887,
       "hedgePriceUsd": 0.04359999999999789,
-      "fundingUsd": 0,
+      "fundingUsd": 0.013107370904,
       "feesUsd": -0.09600892000000001,
-      "hedgedUsd": -0.5638963775189909
+      "hedgedUsd": -0.5507890066149909
     },
     {
       "day": "2026-09-06",
@@ -147,9 +148,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.134089427258239,
       "hedgePriceUsd": 0.7120999999999991,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0064961719489999995,
       "feesUsd": -0.062295345,
-      "hedgedUsd": -0.48428477225823985
+      "hedgedUsd": -0.47778860030923986
     },
     {
       "day": "2026-09-07",
@@ -161,9 +162,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.028375879141418,
       "hedgePriceUsd": 0.34440000000000587,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0050296668519999995,
       "feesUsd": -0.08138990999999998,
-      "hedgedUsd": -0.7653657891414121
+      "hedgedUsd": -0.7703954559934121
     },
     {
       "day": "2026-09-08",
@@ -175,9 +176,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.9807096373520281,
       "hedgePriceUsd": 0.14440000000000372,
-      "fundingUsd": 0,
+      "fundingUsd": 0.006908303090000001,
       "feesUsd": -0.06770889999999999,
-      "hedgedUsd": -0.9040185373520243
+      "hedgedUsd": -0.8971102342620243
     },
     {
       "day": "2026-09-09",
@@ -189,9 +190,9 @@
       "payoffUsd": 1.5623999999999967,
       "unhedgedUsd": 0.5785729166707654,
       "hedgePriceUsd": -0.7507000000000048,
-      "fundingUsd": 0,
+      "fundingUsd": -0.026520904663000007,
       "feesUsd": -0.10865865499999999,
-      "hedgedUsd": -0.2807857383292394
+      "hedgedUsd": -0.3073066429922394
     },
     {
       "day": "2026-09-10",
@@ -203,9 +204,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.9634331011708142,
       "hedgePriceUsd": 0.5822000000000018,
-      "fundingUsd": 0,
+      "fundingUsd": -0.023012629723000007,
       "feesUsd": -0.05849718,
-      "hedgedUsd": -0.4397302811708123
+      "hedgedUsd": -0.4627429108938123
     },
     {
       "day": "2026-09-11",
@@ -217,9 +218,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.8070627485221458,
       "hedgePriceUsd": 1.8004999999999962,
-      "fundingUsd": 0,
+      "fundingUsd": 0.030114848655999994,
       "feesUsd": -0.11382192499999999,
-      "hedgedUsd": 0.8796153264778505
+      "hedgedUsd": 0.9097301751338503
     },
     {
       "day": "2026-09-12",
@@ -231,9 +232,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.106600847044998,
       "hedgePriceUsd": 0.0738000000000004,
-      "fundingUsd": 0,
+      "fundingUsd": -0.00007911703099999986,
       "feesUsd": -0.02209606,
-      "hedgedUsd": -1.0548969070449976
+      "hedgedUsd": -1.0549760240759976
     },
     {
       "day": "2026-09-13",
@@ -245,9 +246,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.9918247813073364,
       "hedgePriceUsd": 0.4439000000000024,
-      "fundingUsd": 0,
+      "fundingUsd": 0.012817362177,
       "feesUsd": -0.07394110500000001,
-      "hedgedUsd": -0.6218658863073341
+      "hedgedUsd": -0.6090485241303341
     },
     {
       "day": "2026-09-14",
@@ -259,9 +260,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.9987379586520007,
       "hedgePriceUsd": 0.4039999999999983,
-      "fundingUsd": 0,
+      "fundingUsd": 0.01760079132399999,
       "feesUsd": -0.058901220000000004,
-      "hedgedUsd": -0.6536391786520023
+      "hedgedUsd": -0.6360383873280023
     },
     {
       "day": "2026-09-15",
@@ -273,9 +274,9 @@
       "payoffUsd": 1.6451999999999884,
       "unhedgedUsd": 0.6860528164667521,
       "hedgePriceUsd": -0.22609999999999847,
-      "fundingUsd": 0,
+      "fundingUsd": -0.024522156043000003,
       "feesUsd": -0.10913346500000001,
-      "hedgedUsd": 0.3508193514667536
+      "hedgedUsd": 0.32629719542375357
     },
     {
       "day": "2026-09-16",
@@ -287,9 +288,9 @@
       "payoffUsd": 1.358399999999989,
       "unhedgedUsd": 0.3121799295177716,
       "hedgePriceUsd": -0.810999999999997,
-      "fundingUsd": 0,
+      "fundingUsd": 0.017412187657000002,
       "feesUsd": -0.10275475,
-      "hedgedUsd": -0.6015748204822253
+      "hedgedUsd": -0.5841626328252254
     },
     {
       "day": "2026-09-17",
@@ -301,9 +302,9 @@
       "payoffUsd": 3.9924000000000035,
       "unhedgedUsd": 2.944915608134142,
       "hedgePriceUsd": -3.138099999999997,
-      "fundingUsd": 0,
+      "fundingUsd": 0.023322798613000004,
       "feesUsd": -0.090240185,
-      "hedgedUsd": -0.28342457686585487
+      "hedgedUsd": -0.26010177825285485
     },
     {
       "day": "2026-09-18",
@@ -315,9 +316,9 @@
       "payoffUsd": 3.842399999999998,
       "unhedgedUsd": 2.7178047938200507,
       "hedgePriceUsd": -1.785099999999992,
-      "fundingUsd": 0,
+      "fundingUsd": 0.073979673981,
       "feesUsd": -0.084641165,
-      "hedgedUsd": 0.8480636288200588
+      "hedgedUsd": 0.9220433028010587
     },
     {
       "day": "2026-09-19",
@@ -329,9 +330,9 @@
       "payoffUsd": 1.8930000000000007,
       "unhedgedUsd": 0.8129084254590389,
       "hedgePriceUsd": -0.911800000000001,
-      "fundingUsd": 0,
+      "fundingUsd": -0.027300811160999996,
       "feesUsd": -0.09699473,
-      "hedgedUsd": -0.1958863045409622
+      "hedgedUsd": -0.2231871157019622
     },
     {
       "day": "2026-09-20",
@@ -343,9 +344,9 @@
       "payoffUsd": 5.095799999999997,
       "unhedgedUsd": 3.9252551548812598,
       "hedgePriceUsd": -4.012099999999999,
-      "fundingUsd": 0,
+      "fundingUsd": 0.037239693623999995,
       "feesUsd": -0.11857170499999999,
-      "hedgedUsd": -0.20541655011873955
+      "hedgedUsd": -0.16817685649473957
     },
     {
       "day": "2026-09-21",
@@ -357,9 +358,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.4505694049858064,
       "hedgePriceUsd": 0.5571999999999947,
-      "fundingUsd": 0,
+      "fundingUsd": 0.019445156679000004,
       "feesUsd": -0.07239533000000001,
-      "hedgedUsd": -0.9657647349858117
+      "hedgedUsd": -0.9463195783068117
     },
     {
       "day": "2026-09-22",
@@ -371,9 +372,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.5068197195057067,
       "hedgePriceUsd": 0.5615,
-      "fundingUsd": 0,
+      "fundingUsd": 0.006468915981000002,
       "feesUsd": -0.071943795,
-      "hedgedUsd": -1.0172635145057067
+      "hedgedUsd": -1.0107945985247067
     },
     {
       "day": "2026-09-23",
@@ -385,9 +386,9 @@
       "payoffUsd": 0.8914000000000044,
       "unhedgedUsd": -0.45375901670775676,
       "hedgePriceUsd": 0.20769999999999939,
-      "fundingUsd": 0,
+      "fundingUsd": -0.023175417542000004,
       "feesUsd": -0.09263677500000002,
-      "hedgedUsd": -0.3386957917077574
+      "hedgedUsd": -0.36187120924975735
     },
     {
       "day": "2026-09-24",
@@ -399,9 +400,9 @@
       "payoffUsd": 0.9361999999999995,
       "unhedgedUsd": -0.43265879306654753,
       "hedgePriceUsd": -0.2544999999999959,
-      "fundingUsd": 0,
+      "fundingUsd": 0.027170579914000004,
       "feesUsd": -0.07891516500000001,
-      "hedgedUsd": -0.7660739580665434
+      "hedgedUsd": -0.7389033781525436
     },
     {
       "day": "2026-09-25",
@@ -413,9 +414,9 @@
       "payoffUsd": 0.9617999999999967,
       "unhedgedUsd": -0.43058890432808283,
       "hedgePriceUsd": 0.025400000000005418,
-      "fundingUsd": 0,
+      "fundingUsd": 0.025939785673000006,
       "feesUsd": -0.10804192000000001,
-      "hedgedUsd": -0.5132308243280774
+      "hedgedUsd": -0.48729103865507745
     },
     {
       "day": "2026-09-26",
@@ -427,9 +428,9 @@
       "payoffUsd": 0.9856000000000051,
       "unhedgedUsd": -0.251708332851468,
       "hedgePriceUsd": 0.4073000000000011,
-      "fundingUsd": 0,
+      "fundingUsd": -0.00012658441399999963,
       "feesUsd": -0.14585189499999998,
-      "hedgedUsd": 0.009739772148533138
+      "hedgedUsd": 0.009613187734533152
     },
     {
       "day": "2026-09-27",
@@ -441,9 +442,9 @@
       "payoffUsd": 3.2776000000000067,
       "unhedgedUsd": 2.0006335443166208,
       "hedgePriceUsd": -2.2067000000000005,
-      "fundingUsd": 0,
+      "fundingUsd": -0.016621167618,
       "feesUsd": -0.11913695499999999,
-      "hedgedUsd": -0.32520341068337977
+      "hedgedUsd": -0.3418245783013798
     },
     {
       "day": "2026-09-28",
@@ -455,9 +456,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.0281878873280625,
       "hedgePriceUsd": 1.4408000000000007,
-      "fundingUsd": 0,
+      "fundingUsd": 0.004788581787999991,
       "feesUsd": -0.11530581999999999,
-      "hedgedUsd": 0.2973062926719382
+      "hedgedUsd": 0.3020948744599382
     },
     {
       "day": "2026-09-29",
@@ -469,9 +470,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.1637332878814348,
       "hedgePriceUsd": 0.9316000000000005,
-      "fundingUsd": 0,
+      "fundingUsd": 0.004159065366999997,
       "feesUsd": -0.08091502999999999,
-      "hedgedUsd": -0.3130483178814343
+      "hedgedUsd": -0.3088892525144343
     },
     {
       "day": "2026-09-30",
@@ -483,9 +484,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.2220714044273109,
       "hedgePriceUsd": 1.896999999999997,
-      "fundingUsd": 0,
+      "fundingUsd": 0.012508276488999995,
       "feesUsd": -0.10945382000000001,
-      "hedgedUsd": 0.565474775572686
+      "hedgedUsd": 0.577983052061686
     },
     {
       "day": "2026-10-01",
@@ -497,9 +498,9 @@
       "payoffUsd": 1.679799999999986,
       "unhedgedUsd": 0.2930835244611387,
       "hedgePriceUsd": -0.6726999999999959,
-      "fundingUsd": 0,
+      "fundingUsd": 0.005421938941,
       "feesUsd": -0.124075035,
-      "hedgedUsd": -0.5036915105388571
+      "hedgedUsd": -0.4982695715978571
     },
     {
       "day": "2026-10-02",
@@ -511,9 +512,9 @@
       "payoffUsd": 0.2890000000000015,
       "unhedgedUsd": -1.1951023874547246,
       "hedgePriceUsd": -0.001200000000003594,
-      "fundingUsd": 0,
+      "fundingUsd": -0.00560473899,
       "feesUsd": -0.07868238,
-      "hedgedUsd": -1.2749847674547283
+      "hedgedUsd": -1.2805895064447284
     },
     {
       "day": "2026-10-03",
@@ -525,9 +526,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.3713850490370447,
       "hedgePriceUsd": -0.22770000000000223,
-      "fundingUsd": 0,
+      "fundingUsd": 0.003948672007,
       "feesUsd": -0.025332404999999995,
-      "hedgedUsd": -1.6244174540370468
+      "hedgedUsd": -1.6204687820300467
     },
     {
       "day": "2026-10-04",
@@ -539,9 +540,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.2030360574272478,
       "hedgePriceUsd": 0.29259999999999986,
-      "fundingUsd": 0,
+      "fundingUsd": 0.00008860554799999992,
       "feesUsd": -0.035647149999999996,
-      "hedgedUsd": -0.9460832074272479
+      "hedgedUsd": -0.9459946018792479
     },
     {
       "day": "2026-10-05",
@@ -553,9 +554,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.1078584903306528,
       "hedgePriceUsd": 0.2523000000000013,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0038352815520000007,
       "feesUsd": -0.042945315,
-      "hedgedUsd": -0.8985038053306514
+      "hedgedUsd": -0.9023390868826514
     },
     {
       "day": "2026-10-06",
@@ -567,9 +568,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.9004625711505163,
       "hedgePriceUsd": 0.3435000000000006,
-      "fundingUsd": 0,
+      "fundingUsd": -0.004993523299,
       "feesUsd": -0.081217255,
-      "hedgedUsd": -0.6381798261505157
+      "hedgedUsd": -0.6431733494495158
     },
     {
       "day": "2026-10-07",
@@ -581,9 +582,9 @@
       "payoffUsd": 0.9339999999999975,
       "unhedgedUsd": 0.1015051288140505,
       "hedgePriceUsd": -0.5831999999999996,
-      "fundingUsd": 0,
+      "fundingUsd": -0.040660266219000006,
       "feesUsd": -0.11581478999999999,
-      "hedgedUsd": -0.5975096611859491
+      "hedgedUsd": -0.638169927404949
     },
     {
       "day": "2026-10-08",
@@ -595,9 +596,9 @@
       "payoffUsd": 1.960000000000008,
       "unhedgedUsd": 1.4343431253567864,
       "hedgePriceUsd": -0.08530000000000776,
-      "fundingUsd": 0,
+      "fundingUsd": -0.062240701802000004,
       "feesUsd": -0.088619545,
-      "hedgedUsd": 1.2604235803567787
+      "hedgedUsd": 1.1981828785547788
     },
     {
       "day": "2026-10-09",
@@ -609,9 +610,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.8175094625864077,
       "hedgePriceUsd": 0.6896999999999985,
-      "fundingUsd": 0,
+      "fundingUsd": -0.014561007713,
       "feesUsd": -0.068520865,
-      "hedgedUsd": -0.19633032758640911
+      "hedgedUsd": -0.21089133529940912
     },
     {
       "day": "2026-10-10",
@@ -623,9 +624,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.8371991817950715,
       "hedgePriceUsd": 0.20459999999999826,
-      "fundingUsd": 0,
+      "fundingUsd": 0.00030909422099999987,
       "feesUsd": -0.03155593,
-      "hedgedUsd": -0.6641551117950732
+      "hedgedUsd": -0.6638460175740732
     },
     {
       "day": "2026-10-11",
@@ -637,9 +638,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.8550202050709821,
       "hedgePriceUsd": 0.7031,
-      "fundingUsd": 0,
+      "fundingUsd": 0.028574602192,
       "feesUsd": -0.09716493500000001,
-      "hedgedUsd": -0.24908514007098215
+      "hedgedUsd": -0.22051053787898214
     },
     {
       "day": "2026-10-12",
@@ -651,9 +652,9 @@
       "payoffUsd": 1.823999999999998,
       "unhedgedUsd": 0.8358812755130387,
       "hedgePriceUsd": -0.6117000000000019,
-      "fundingUsd": 0,
+      "fundingUsd": -0.05012285593900001,
       "feesUsd": -0.08775406500000002,
-      "hedgedUsd": 0.13642721051303677
+      "hedgedUsd": 0.08630435457403676
     },
     {
       "day": "2026-10-13",
@@ -665,9 +666,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.3498588623106293,
       "hedgePriceUsd": 0.3714000000000025,
-      "fundingUsd": 0,
+      "fundingUsd": -0.004322739045000001,
       "feesUsd": -0.05106045000000001,
-      "hedgedUsd": -1.0295193123106268
+      "hedgedUsd": -1.0338420513556268
     },
     {
       "day": "2026-10-14",
@@ -679,9 +680,9 @@
       "payoffUsd": 1.6077999999999975,
       "unhedgedUsd": 0.3010696777047386,
       "hedgePriceUsd": -0.06780000000000252,
-      "fundingUsd": 0,
+      "fundingUsd": -0.023011525995000004,
       "feesUsd": -0.11428662,
-      "hedgedUsd": 0.11898305770473605
+      "hedgedUsd": 0.09597153170973605
     },
     {
       "day": "2026-10-15",
@@ -693,9 +694,9 @@
       "payoffUsd": 1.4728000000000065,
       "unhedgedUsd": 0.00640194540609329,
       "hedgePriceUsd": -0.13949999999999968,
-      "fundingUsd": 0,
+      "fundingUsd": 0.01164989233,
       "feesUsd": -0.102806655,
-      "hedgedUsd": -0.2359047095939064
+      "hedgedUsd": -0.2242548172639064
     },
     {
       "day": "2026-10-16",
@@ -707,9 +708,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.3612102955326364,
       "hedgePriceUsd": 0.4923999999999974,
-      "fundingUsd": 0,
+      "fundingUsd": -0.016079989638999995,
       "feesUsd": -0.06601468999999999,
-      "hedgedUsd": -0.9348249855326389
+      "hedgedUsd": -0.950904975171639
     },
     {
       "day": "2026-10-17",
@@ -721,9 +722,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.3393568743967634,
       "hedgePriceUsd": 0.47569999999999546,
-      "fundingUsd": 0,
+      "fundingUsd": -0.013695848118999997,
       "feesUsd": -0.079694055,
-      "hedgedUsd": -0.943350929396768
+      "hedgedUsd": -0.957046777515768
     },
     {
       "day": "2026-10-18",
@@ -735,9 +736,9 @@
       "payoffUsd": 0.4151999999999987,
       "unhedgedUsd": -0.9797109937805679,
       "hedgePriceUsd": 0.3147999999999974,
-      "fundingUsd": 0,
+      "fundingUsd": 0.002362990917,
       "feesUsd": -0.09601221000000001,
-      "hedgedUsd": -0.7609232037805705
+      "hedgedUsd": -0.7585602128635706
     },
     {
       "day": "2026-10-19",
@@ -749,9 +750,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.460039942389912,
       "hedgePriceUsd": 0.16879999999999926,
-      "fundingUsd": 0,
+      "fundingUsd": -0.008774483523999997,
       "feesUsd": -0.04763836,
-      "hedgedUsd": -1.338878302389913
+      "hedgedUsd": -1.347652785913913
     },
     {
       "day": "2026-10-20",
@@ -763,9 +764,9 @@
       "payoffUsd": 0.37599999999999056,
       "unhedgedUsd": -0.7008335351260229,
       "hedgePriceUsd": 0.6477000000000045,
-      "fundingUsd": 0,
+      "fundingUsd": 0.017092731934000002,
       "feesUsd": -0.107421685,
-      "hedgedUsd": -0.16055522012601836
+      "hedgedUsd": -0.14346248819201837
     },
     {
       "day": "2026-10-21",
@@ -777,9 +778,9 @@
       "payoffUsd": 0.6467999999999989,
       "unhedgedUsd": -0.6228877357685221,
       "hedgePriceUsd": -0.36180000000000034,
-      "fundingUsd": 0,
+      "fundingUsd": -0.004720066337000001,
       "feesUsd": -0.07494801999999999,
-      "hedgedUsd": -1.0596357557685223
+      "hedgedUsd": -1.0643558221055223
     },
     {
       "day": "2026-10-22",
@@ -791,9 +792,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.030881497095276,
       "hedgePriceUsd": 0.3203000000000023,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0034562404450000006,
       "feesUsd": -0.050339905000000004,
-      "hedgedUsd": -0.7609214020952737
+      "hedgedUsd": -0.7574651616502737
     },
     {
       "day": "2026-10-23",
@@ -805,9 +806,9 @@
       "payoffUsd": 0.6159999999999997,
       "unhedgedUsd": -0.20607000541928855,
       "hedgePriceUsd": -0.3724000000000054,
-      "fundingUsd": 0,
+      "fundingUsd": -0.010647977067000002,
       "feesUsd": -0.09638041,
-      "hedgedUsd": -0.6748504154192939
+      "hedgedUsd": -0.685498392486294
     },
     {
       "day": "2026-10-24",
@@ -819,9 +820,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.7657232941340553,
       "hedgePriceUsd": 0.5019000000000011,
-      "fundingUsd": 0,
+      "fundingUsd": 0.003350339583,
       "feesUsd": -0.048126085,
-      "hedgedUsd": -0.31194937913405413
+      "hedgedUsd": -0.3085990395510541
     },
     {
       "day": "2026-10-25",
@@ -833,9 +834,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.7401399014858541,
       "hedgePriceUsd": 0.3546999999999993,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0007277047979999998,
       "feesUsd": -0.05102954500000001,
-      "hedgedUsd": -0.4364694464858548
+      "hedgedUsd": -0.4357417416878548
     },
     {
       "day": "2026-10-26",
@@ -847,9 +848,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.6320515114463703,
       "hedgePriceUsd": 0.5087000000000057,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0010641481009999998,
       "feesUsd": -0.066450405,
-      "hedgedUsd": -0.18980191644636457
+      "hedgedUsd": -0.1908660645473646
     },
     {
       "day": "2026-10-27",
@@ -861,9 +862,9 @@
       "payoffUsd": 0.6099999999999994,
       "unhedgedUsd": -0.053269197918101696,
       "hedgePriceUsd": -0.6233999999999997,
-      "fundingUsd": 0,
+      "fundingUsd": 0.008905809814999999,
       "feesUsd": -0.07269605,
-      "hedgedUsd": -0.7493652479181014
+      "hedgedUsd": -0.7404594381031014
     },
     {
       "day": "2026-10-28",
@@ -875,9 +876,9 @@
       "payoffUsd": 0.3078000000000003,
       "unhedgedUsd": -0.16371754845122055,
       "hedgePriceUsd": 0.5553000000000002,
-      "fundingUsd": 0,
+      "fundingUsd": -0.009448107134000001,
       "feesUsd": -0.12280432499999999,
-      "hedgedUsd": 0.2687781265487797
+      "hedgedUsd": 0.2593300194147797
     },
     {
       "day": "2026-10-29",
@@ -889,9 +890,9 @@
       "payoffUsd": 0.8650000000000091,
       "unhedgedUsd": 0.3299860396064531,
       "hedgePriceUsd": 1.9174999999999909,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0005608852880000017,
       "feesUsd": -0.15961585500000003,
-      "hedgedUsd": 2.0878701846064436
+      "hedgedUsd": 2.0873092993184437
     },
     {
       "day": "2026-10-30",
@@ -903,9 +904,9 @@
       "payoffUsd": 0.11239999999999384,
       "unhedgedUsd": -0.9412918597903186,
       "hedgePriceUsd": 0.3183999999999995,
-      "fundingUsd": 0,
+      "fundingUsd": -0.012315278031999999,
       "feesUsd": -0.07909334999999999,
-      "hedgedUsd": -0.701985209790319
+      "hedgedUsd": -0.7143004878223189
     },
     {
       "day": "2026-10-31",
@@ -917,9 +918,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.0866175467694603,
       "hedgePriceUsd": 0.06769999999999882,
-      "fundingUsd": 0,
+      "fundingUsd": 0.004134312019,
       "feesUsd": -0.020761895,
-      "hedgedUsd": -1.0396794417694615
+      "hedgedUsd": -1.0355451297504614
     },
     {
       "day": "2026-11-01",
@@ -931,9 +932,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.0164350365162491,
       "hedgePriceUsd": 0.32580000000000187,
-      "fundingUsd": 0,
+      "fundingUsd": -0.006742150386999999,
       "feesUsd": -0.06228943,
-      "hedgedUsd": -0.7529244665162472
+      "hedgedUsd": -0.7596666169032472
     },
     {
       "day": "2026-11-02",
@@ -945,9 +946,9 @@
       "payoffUsd": 0.8070000000000022,
       "unhedgedUsd": -0.19608125612866445,
       "hedgePriceUsd": -0.2724999999999948,
-      "fundingUsd": 0,
+      "fundingUsd": -0.015384190206999998,
       "feesUsd": -0.07935735499999999,
-      "hedgedUsd": -0.5479386111286593
+      "hedgedUsd": -0.5633228013356593
     },
     {
       "day": "2026-11-03",
@@ -959,9 +960,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.979106798613337,
       "hedgePriceUsd": 0.537800000000001,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0056199959859999996,
       "feesUsd": -0.058940490000000005,
-      "hedgedUsd": -0.500247288613336
+      "hedgedUsd": -0.494627292627336
     },
     {
       "day": "2026-11-04",
@@ -973,9 +974,9 @@
       "payoffUsd": 1.664599999999993,
       "unhedgedUsd": 0.6214720970001508,
       "hedgePriceUsd": -0.2659999999999966,
-      "fundingUsd": 0,
+      "fundingUsd": 0.013561255658000003,
       "feesUsd": -0.1085084,
-      "hedgedUsd": 0.24696369700015425
+      "hedgedUsd": 0.26052495265815423
     },
     {
       "day": "2026-11-05",
@@ -987,9 +988,9 @@
       "payoffUsd": 5.293999999999997,
       "unhedgedUsd": 4.09109618986643,
       "hedgePriceUsd": -3.269800000000005,
-      "fundingUsd": 0,
+      "fundingUsd": -0.019258842102,
       "feesUsd": -0.060708479999999995,
-      "hedgedUsd": 0.7605877098664255
+      "hedgedUsd": 0.7413288677644255
     },
     {
       "day": "2026-11-06",
@@ -1001,9 +1002,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.946215986355174,
       "hedgePriceUsd": 0.1635999999999991,
-      "fundingUsd": 0,
+      "fundingUsd": 0.004624431566000001,
       "feesUsd": -0.03604202,
-      "hedgedUsd": -0.8186580063551749
+      "hedgedUsd": -0.8140335747891749
     },
     {
       "day": "2026-11-07",
@@ -1015,9 +1016,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.8804134402880841,
       "hedgePriceUsd": 0.0992,
-      "fundingUsd": 0,
+      "fundingUsd": -0.004335433385000001,
       "feesUsd": -0.03507707,
-      "hedgedUsd": -0.8162905102880842
+      "hedgedUsd": -0.8206259436730842
     },
     {
       "day": "2026-11-08",
@@ -1029,9 +1030,9 @@
       "payoffUsd": 0.5635999999999939,
       "unhedgedUsd": -0.3178652549730714,
       "hedgePriceUsd": 1.3258000000000036,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0075098972420000005,
       "feesUsd": -0.10807138999999999,
-      "hedgedUsd": 0.8998633550269323
+      "hedgedUsd": 0.8923534577849322
     },
     {
       "day": "2026-11-09",
@@ -1043,9 +1044,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.1256511570482104,
       "hedgePriceUsd": 0.30320000000000075,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0022254403049999996,
       "feesUsd": -0.05155598000000001,
-      "hedgedUsd": -0.8740071370482096
+      "hedgedUsd": -0.8762325773532097
     },
     {
       "day": "2026-11-10",
@@ -1057,9 +1058,9 @@
       "payoffUsd": 1.2316000000000003,
       "unhedgedUsd": 0.13826042188372156,
       "hedgePriceUsd": -0.06349999999999739,
-      "fundingUsd": 0,
+      "fundingUsd": -0.013304472707000001,
       "feesUsd": -0.079205945,
-      "hedgedUsd": -0.004445523116275829
+      "hedgedUsd": -0.017749995823275827
     },
     {
       "day": "2026-11-11",
@@ -1071,9 +1072,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.161679319919667,
       "hedgePriceUsd": 0.568200000000001,
-      "fundingUsd": 0,
+      "fundingUsd": 0.005857057950999999,
       "feesUsd": -0.04993177,
-      "hedgedUsd": -0.6434110899196661
+      "hedgedUsd": -0.6375540319686661
     },
     {
       "day": "2026-11-12",
@@ -1085,9 +1086,9 @@
       "payoffUsd": 1.5705999999999989,
       "unhedgedUsd": 0.5416778193325591,
       "hedgePriceUsd": -0.7437000000000046,
-      "fundingUsd": 0,
+      "fundingUsd": -0.008582496358,
       "feesUsd": -0.06921253499999999,
-      "hedgedUsd": -0.2712347156674455
+      "hedgedUsd": -0.2798172120254455
     },
     {
       "day": "2026-11-13",
@@ -1099,9 +1100,9 @@
       "payoffUsd": 2.9251999999999896,
       "unhedgedUsd": 2.0340392578929922,
       "hedgePriceUsd": -1.739300000000001,
-      "fundingUsd": 0,
+      "fundingUsd": -0.0013907610749999998,
       "feesUsd": -0.09760082499999999,
-      "hedgedUsd": 0.19713843289299127
+      "hedgedUsd": 0.19574767181799124
     },
     {
       "day": "2026-11-14",
@@ -1113,9 +1114,9 @@
       "payoffUsd": 2.6156000000000006,
       "unhedgedUsd": 1.6356465189194047,
       "hedgePriceUsd": -1.1564000000000083,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0005377633320000004,
       "feesUsd": -0.06607797000000001,
-      "hedgedUsd": 0.41316854891939636
+      "hedgedUsd": 0.4137063122513964
     },
     {
       "day": "2026-11-15",
@@ -1127,9 +1128,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.4847324974438934,
       "hedgePriceUsd": 0.8679999999999968,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0034195284629999997,
       "feesUsd": -0.055310290000000005,
-      "hedgedUsd": -0.6720427874438966
+      "hedgedUsd": -0.6686232589808966
     },
     {
       "day": "2026-11-16",
@@ -1141,9 +1142,9 @@
       "payoffUsd": 0.12279999999999802,
       "unhedgedUsd": -1.262718577534109,
       "hedgePriceUsd": 0.5105999999999979,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0023673312529999997,
       "feesUsd": -0.07610442,
-      "hedgedUsd": -0.8282229975341111
+      "hedgedUsd": -0.825855666281111
     },
     {
       "day": "2026-11-17",
@@ -1155,9 +1156,9 @@
       "payoffUsd": 0.9119999999999919,
       "unhedgedUsd": -0.5870949891999082,
       "hedgePriceUsd": 0.18909999999999055,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0077042111690000005,
       "feesUsd": -0.090134065,
-      "hedgedUsd": -0.48812905419991764
+      "hedgedUsd": -0.48042484303091765
     },
     {
       "day": "2026-11-18",
@@ -1169,9 +1170,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.565448358827549,
       "hedgePriceUsd": 0.8798000000000009,
-      "fundingUsd": 0,
+      "fundingUsd": -0.004350849299000001,
       "feesUsd": -0.060999750000000005,
-      "hedgedUsd": -0.7466481088275481
+      "hedgedUsd": -0.750998958126548
     },
     {
       "day": "2026-11-19",
@@ -1183,9 +1184,9 @@
       "payoffUsd": 0.5788000000000011,
       "unhedgedUsd": -1.030934793323425,
       "hedgePriceUsd": 0.4388999999999973,
-      "fundingUsd": 0,
+      "fundingUsd": -0.006145650109999999,
       "feesUsd": -0.08011489499999999,
-      "hedgedUsd": -0.6721496883234277
+      "hedgedUsd": -0.6782953384334277
     },
     {
       "day": "2026-11-20",
@@ -1197,9 +1198,9 @@
       "payoffUsd": 3.7801999999999936,
       "unhedgedUsd": 2.208179598731057,
       "hedgePriceUsd": -1.542099999999994,
-      "fundingUsd": 0,
+      "fundingUsd": 0.0033407258410000002,
       "feesUsd": -0.06573640499999998,
-      "hedgedUsd": 0.600343193731063
+      "hedgedUsd": 0.603683919572063
     },
     {
       "day": "2026-11-21",
@@ -1211,9 +1212,9 @@
       "payoffUsd": 1.2547999999999888,
       "unhedgedUsd": -0.5854198009921241,
       "hedgePriceUsd": -0.2902999999999993,
-      "fundingUsd": 0,
+      "fundingUsd": -0.007504168961,
       "feesUsd": -0.043845095,
-      "hedgedUsd": -0.9195648959921234
+      "hedgedUsd": -0.9270690649531235
     },
     {
       "day": "2026-11-22",
@@ -1225,9 +1226,9 @@
       "payoffUsd": 1.1728000000000094,
       "unhedgedUsd": -0.35732696837474975,
       "hedgePriceUsd": -0.7584000000000038,
-      "fundingUsd": 0,
+      "fundingUsd": 0.005264274383,
       "feesUsd": -0.055642300000000006,
-      "hedgedUsd": -1.1713692683747536
+      "hedgedUsd": -1.1661049939917536
     },
     {
       "day": "2026-11-23",
@@ -1239,9 +1240,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.5376310260234796,
       "hedgePriceUsd": 2.2784000000000018,
-      "fundingUsd": 0,
+      "fundingUsd": 0.004155886345000002,
       "feesUsd": -0.06805421,
-      "hedgedUsd": 0.6727147639765222
+      "hedgedUsd": 0.6768706503215222
     },
     {
       "day": "2026-11-24",
@@ -1253,9 +1254,9 @@
       "payoffUsd": 1.6176000000000101,
       "unhedgedUsd": -0.18586694232722678,
       "hedgePriceUsd": -0.7003000000000026,
-      "fundingUsd": 0,
+      "fundingUsd": 0.00011178211500000013,
       "feesUsd": -0.07136342500000001,
-      "hedgedUsd": -0.9575303673272294
+      "hedgedUsd": -0.9574185852122294
     },
     {
       "day": "2026-11-25",
@@ -1267,9 +1268,9 @@
       "payoffUsd": 1.6184000000000083,
       "unhedgedUsd": -0.07529675283765869,
       "hedgePriceUsd": -0.5985,
-      "fundingUsd": 0.07976239653520499,
+      "fundingUsd": 0.0014968613360000001,
       "feesUsd": -0.060245324999999995,
-      "hedgedUsd": -0.6542796813024537
+      "hedgedUsd": -0.7325452165016587
     },
     {
       "day": "2026-11-26",
@@ -1281,9 +1282,9 @@
       "payoffUsd": 0.8487999999999971,
       "unhedgedUsd": -0.9249990875301748,
       "hedgePriceUsd": -0.5314999999999996,
-      "fundingUsd": 0.24152965112189828,
+      "fundingUsd": 0.002415553403,
       "feesUsd": -0.057831095,
-      "hedgedUsd": -1.2728005314082762
+      "hedgedUsd": -1.5119146291271746
     },
     {
       "day": "2026-11-27",
@@ -1295,9 +1296,9 @@
       "payoffUsd": 0.8933999999999997,
       "unhedgedUsd": -0.8464399774267264,
       "hedgePriceUsd": 0.11569999999999606,
-      "fundingUsd": -0.31714944437381176,
+      "fundingUsd": -0.003171530202,
       "feesUsd": -0.061480195,
-      "hedgedUsd": -1.109369616800542
+      "hedgedUsd": -0.7953917026287304
     },
     {
       "day": "2026-11-28",
@@ -1309,9 +1310,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -1.267669695786001,
       "hedgePriceUsd": 0.16840000000000144,
-      "fundingUsd": -0.10405964535874464,
+      "fundingUsd": -0.001040656511,
       "feesUsd": -0.023170839999999998,
-      "hedgedUsd": -1.226500181144744
+      "hedgedUsd": -1.1234811922969994
     },
     {
       "day": "2026-11-29",
@@ -1323,9 +1324,9 @@
       "payoffUsd": 0.45479999999999166,
       "unhedgedUsd": -0.7291399291826899,
       "hedgePriceUsd": 0.37050000000000016,
-      "fundingUsd": 0.8200643436164782,
+      "fundingUsd": 0.008201000647,
       "feesUsd": -0.069458725,
-      "hedgedUsd": 0.39196568943378846
+      "hedgedUsd": -0.4198976535356897
     },
     {
       "day": "2026-11-30",
@@ -1337,9 +1338,9 @@
       "payoffUsd": 0.24780000000001223,
       "unhedgedUsd": -1.0200351342343161,
       "hedgePriceUsd": 0.38899999999999824,
-      "fundingUsd": 0.2606891397480105,
+      "fundingUsd": 0.002607001332,
       "feesUsd": -0.07443807,
-      "hedgedUsd": -0.44478406448630736
+      "hedgedUsd": -0.7028662029023179
     },
     {
       "day": "2026-12-01",
@@ -1351,9 +1352,9 @@
       "payoffUsd": 0,
       "unhedgedUsd": -0.9306287771482076,
       "hedgePriceUsd": 0.3704999999999994,
-      "fundingUsd": -0.015663350694662934,
+      "fundingUsd": -0.000156792664,
       "feesUsd": -0.048046914999999996,
-      "hedgedUsd": -0.6238390428428712
+      "hedgedUsd": -0.6083324848122083
     }
   ],
   "totals": {
@@ -1361,13 +1362,17 @@
     "payoffUsd": 74.10119999999995,
     "unhedgedUsd": -39.61188372107117,
     "hedgePriceUsd": 2.3658999999999812,
-    "fundingUsd": 0.9651730905943726,
+    "fundingUsd": -0.04636404159300006,
     "feesUsd": -7.343577535,
-    "hedgedUsd": -43.62438816547683,
+    "hedgedUsd": -44.63592529766418,
     "avgIv": 0.6702649912111572,
     "avgRealisedVol": 0.5678031407500265,
     "trades": 1350
   },
-  "fundingPoints": 168,
-  "source": "Phoenix SOL 1h candles (mark close) + funding overview"
+  "fundingPoints": 2501,
+  "source": "Phoenix SOL 1h candles (mark close) + funding rate history",
+  "fundingWindow": {
+    "first": "2026-08-20T12:00:00.000Z",
+    "last": "2026-12-02T16:00:00.000Z"
+  }
 }

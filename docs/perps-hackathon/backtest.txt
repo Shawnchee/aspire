@@ -1,6 +1,6 @@
-SOL hourly candles from Phoenix: 2500 (2026-08-28 → 2026-12-01, 96 days); funding points: 168
+SOL hourly candles from Phoenix: 2500 (2026-08-28 → 2026-12-01, 96 days); funding points: 2501 (2026-08-20T12:00:00.000Z → 2026-12-02T16:00:00.000Z)
 Daily: pool buys a 1-day 2% OTM put + call, 1 SOL each; IV proxy = 7d realised × 1.1
 avg IV paid 67.0% · avg realised (day) 56.8% · hedge trades 1350
 premium paid −$113.71 · option payoff $74.10 · UNHEDGED −$39.61
-hedge price $2.37 · funding $0.97 · fees −$7.34 · HEDGED −$43.62
-daily P&L std-dev: unhedged $1.17 · hedged $0.66
+hedge price $2.37 · funding −$0.05 · fees −$7.34 · HEDGED −$44.64
+daily P&L std-dev: unhedged $1.17 · hedged $0.65
