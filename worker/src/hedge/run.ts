@@ -13,6 +13,7 @@ import { aspireRoutes } from "../http/aspire.js";
 import { HedgeKeeper } from "./keeper.js";
 import { FileLedgerStore } from "./ledger.js";
 import { logger } from "../log.js";
+import { nextFridayExpiry } from "../keeper/schedule.js";
 
 const log = logger("hedge");
 const dataDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data");
@@ -30,9 +31,19 @@ export function startHedge(o: { sched: Scheduler; snapshots: SnapshotCache; pric
     keeper = new HedgeKeeper({
       snapshot: () => o.snapshots.get(),
       phoenix,
+      // IV for a live leg: the venue consensus at its strike/expiry; if the venues don't list it (short-dated or far
+      // OTM), the at-the-money IV at that expiry, then at the next Friday. Delta needs a vol, not a tradeable quote.
       ivAt: (spot) => (kind, strike, expiry) => {
-        const r = price(kind, strike, expiry * 1000, 1, expiry - Date.now() / 1000 < 3600, spot);
-        return r.ok ? r.fairIv : undefined;
+        const quick = expiry - Date.now() / 1000 < 3600;
+        const tries: [number, number][] = [[strike, expiry], [Math.round(spot), expiry], [Math.round(spot), nextFridayExpiry(Math.floor(Date.now() / 1000))]];
+        for (const [k, e] of tries) {
+          const r = price(kind, k, e * 1000, 1, quick, spot);
+          if (r.ok) {
+            if (k !== strike || e !== expiry) log.debug("iv fallback", { kind, strike, expiry, used: { strike: k, expiry: e } });
+            return r.fairIv;
+          }
+        }
+        return undefined;
       },
       store: new FileLedgerStore(process.env.HEDGE_LEDGER_FILE ?? path.join(dataDir, "hedge-ledger.json")),
       killSwitch: () => process.env.HEDGE_KILL_SWITCH === "1" || existsSync(path.join(dataDir, "KILL")),
