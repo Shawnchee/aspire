@@ -15,6 +15,7 @@ import { MakerAgents } from "./agents/maker/service.js";
 import { makerPnl } from "./agents/outcomes.js";
 import { IntakeService } from "./agents/intake.js";
 import { WorkerDeskTools } from "./desk-tools.js";
+import { createRulesDesk } from "./desk/rules.js";
 import { buildApp } from "./http/server.js";
 import { JupiterReference } from "./jupiter/reference.js";
 import { Keeper } from "./keeper/index.js";
@@ -70,10 +71,16 @@ let makerNames: Record<string, string> = {};
 deskTools.setOutcomeSource(repo, () => makerNames);
 let desk: Desk | null = null;
 let previewDesk: Desk | null = null;
-try {
-  desk = createDeskFromEnv(deskTools, process.env, deskCfg, (t) => llmQueue.wrap(t, PRIORITY.desk));
-  previewDesk = createDeskFromEnv(deskTools, process.env, deskCfg, (t) => llmQueue.wrap(t, PRIORITY.preview));
-} catch (e) { log.warn("desk unavailable", { err: (e as Error).message }); }
+// Round desk: fixed rules by default (no LLM in sizing or pricing). DESK_MODE=llm restores the pre-hackathon agent desk.
+if (process.env.DESK_MODE === "llm") {
+  try {
+    desk = createDeskFromEnv(deskTools, process.env, deskCfg, (t) => llmQueue.wrap(t, PRIORITY.desk));
+    previewDesk = createDeskFromEnv(deskTools, process.env, deskCfg, (t) => llmQueue.wrap(t, PRIORITY.preview));
+  } catch (e) { log.warn("desk unavailable", { err: (e as Error).message }); }
+} else {
+  desk = createRulesDesk(deskTools);
+  previewDesk = createRulesDesk(deskTools);
+}
 
 const sched = new Scheduler();
 
@@ -122,7 +129,7 @@ async function tryStartChain() {
     sched.add("keeper", 3_000, () => keeper.tick());
     const sampler = new Sampler({ chain: samplerChain, signer: keeperKp });
     sched.add("sampler", 1_000, async () => { await sampler.tick(); }, { watchdogMs: 10_000, maxBackoffMs: 2_000 });
-    log.info("keeper on", { agent: keeperKp.publicKey.toBase58(), desk: !!desk, sampler: true });
+    log.info("keeper on", { agent: keeperKp.publicKey.toBase58(), desk: desk ? (process.env.DESK_MODE === "llm" ? "llm" : "rules") : "off", sampler: true });
   } else log.warn("keeper off", { enableKeeper: cfg.enableKeeper, KEEPER_KEYPAIR: keeperKp ? "SET" : "EMPTY" });
   const makerKeys = loadMakerKeypairs();
   if (cfg.enableMakers && makerKeys.length) {
