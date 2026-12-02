@@ -1,3 +1,5 @@
+> **Bide history.** This file describes the earlier TOKEN2049 entry (Bide). It is not the current plan. For Aspire, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
+
 # BUILD — Bide build spec (phase by phase)
 
 > Execution plan for the 36h build. `SPEC.md` is the *why*; this file is the *what, exactly*.

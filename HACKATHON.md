@@ -1,3 +1,5 @@
+> **Bide history.** This file describes the earlier TOKEN2049 entry (Bide). It is not the current plan. For Aspire, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
+
 # TOKEN2049 Origins Hackathon — Rules, Tracks & Judging
 
 > Source of truth for what we're building against. Re-read before every major decision.

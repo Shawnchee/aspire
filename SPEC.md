@@ -1,3 +1,5 @@
+> **Bide history.** This file describes the earlier TOKEN2049 entry (Bide). It is not the current plan. For Aspire, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
+
 # SPEC — Bide: name your price, get paid until it fills (Solana)
 
 > Living doc. Check every decision against `HACKATHON.md` (judging weights).
