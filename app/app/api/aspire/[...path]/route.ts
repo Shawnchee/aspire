@@ -2,8 +2,8 @@ import { WorkerError, workerFetch } from "@/lib/server/worker";
 
 export const dynamic = "force-dynamic";
 
-// Read-only proxy to the worker's public Aspire API (docs/perps-hackathon/API.md). Only the routes and query params
-// listed here are forwarded; anything else is a 404 / dropped.
+// Proxy to the worker's public Aspire API (docs/perps-hackathon/API.md). Only the routes and query params listed here are
+// forwarded; anything else is a 404 / dropped. POST is limited to the RFQ routes, with the body rebuilt from known fields.
 
 const posNum = (v: string | null) => {
   const n = Number(v);
@@ -31,8 +31,48 @@ const ROUTES: Record<string, { path: string; params?: Record<string, (v: string 
   },
 };
 
+const RFQ_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+async function forward(path: string, init: RequestInit = {}) {
+  try {
+    const res = await workerFetch(path, { timeoutMs: 8000, ...init });
+    const body = await res.json().catch(() => null);
+    if (res.ok && body !== null) return Response.json(body, { headers: { "Cache-Control": "no-store" } });
+    // 4xx from the worker are the caller's to see (bad params, expired or quote-only RFQ); anything else is unavailability.
+    if (res.status >= 400 && res.status < 500) return Response.json(body ?? { error: "bad request" }, { status: res.status });
+    const msg = body && typeof body === "object" && "error" in body ? String((body as { error: unknown }).error) : "bad worker response";
+    return Response.json({ error: msg }, { status: 503 });
+  } catch (e) {
+    return Response.json({ error: e instanceof WorkerError ? e.message : "worker unreachable" }, { status: 503 });
+  }
+}
+
+/** Rebuild an RFQ body from known fields only (the worker validates the values). */
+function rfqBody(b: unknown): string | null {
+  if (!b || typeof b !== "object") return null;
+  const o = b as Record<string, unknown>;
+  const strikes = Array.isArray(o.strikes) ? o.strikes.slice(0, 4).map(Number) : null;
+  if (!strikes) return null;
+  return JSON.stringify({
+    structure: String(o.structure ?? ""), type: o.type === "put" || o.type === "call" ? o.type : undefined, strikes,
+    expiry: Number(o.expiry), size: Number(o.size), direction: o.direction === "sell" ? "sell" : "buy",
+  });
+}
+
+export async function POST(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
+  const { path } = await ctx.params;
+  if (path.length === 1 && path[0] === "rfq") {
+    const body = rfqBody(await req.json().catch(() => null));
+    if (!body) return Response.json({ error: "body must be a JSON object with strikes" }, { status: 400 });
+    return forward("/v1/rfq", { method: "POST", body, headers: { "content-type": "application/json" } });
+  }
+  if (path.length === 3 && path[0] === "rfq" && RFQ_ID.test(path[1]) && path[2] === "accept") return forward(`/v1/rfq/${path[1]}/accept`, { method: "POST" });
+  return Response.json({ error: "not found" }, { status: 404 });
+}
+
 export async function GET(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
+  if (path.length === 2 && path[0] === "rfq" && RFQ_ID.test(path[1])) return forward(`/v1/rfq/${path[1]}`);
   const key = path.join("/");
   const route = Object.hasOwn(ROUTES, key) ? ROUTES[key] : undefined;
   if (!route) return Response.json({ error: "not found" }, { status: 404 });
