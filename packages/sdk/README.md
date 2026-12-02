@@ -29,6 +29,14 @@ try { await aspire.fills(20); } catch (e) { if (e instanceof AspireApiError) con
 
 Methods: `quote`, `risk`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `summary`. Errors throw `AspireApiError` with `status` (0 = network error), `path` and the server's `error` string.
 
+### RFQ (option structures)
+```ts
+const q = await aspire.rfq({ structure: "butterfly", type: "call", strikes: [68, 72, 76], expiry, size: 0.5 });
+q.netPremiumUsd; q.maxLossUsd; q.breakevens; q.hedge.perpSol; q.execution.onchain; // firm until q.expiresAt (30 s)
+if (q.execution.onchain) await aspire.acceptRfq(q.id); // returns the devnet plan to create; signs nothing
+```
+Only a vanilla the requester sells executes on-chain (devnet). Spreads, butterflies and condors are quote and risk only.
+
 ## Optional: `@aspire/sdk/solana`
 
 Builds an unsigned `take_round` transaction for Aspire's options program (a maker filling an auction round). Requires `@solana/web3.js` and the workspace package `@aspire/shared`; the core entry never imports it.

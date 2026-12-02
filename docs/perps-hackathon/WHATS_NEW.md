@@ -14,4 +14,8 @@ Running list for the README. Everything here was built during the hackathon (fro
 | 2 Dec | `@aspire/sdk` (client + `takeRound` tx builder) | `packages/sdk/` | Done, tests |
 | 2 Dec | `@aspire/mcp` (get_quote, pool_risk, hedge_status, risk_summary) | `packages/mcp/` | Done, tests |
 | 2 Dec | `/hedge` page + `/api/aspire` proxy | `app/app/hedge/`, `app/components/hedge/`, `app/app/api/aspire/` | Done (tsc + lint) |
+| 2 Dec | RFQ for option structures (vanilla, vertical, butterfly, condor, iron condor): firm 30 s quotes with per-leg ask/bid IV pricing, net premium, max gain/loss, breakevens, delta and the Phoenix perp hedge; accept flow for the on-chain path | `worker/src/rfq/`, `POST /v1/rfq` | Done, tests. Only a vanilla the requester sells executes on-chain (devnet); the rest is quote and risk only |
+| 2 Dec | RFQ in `@aspire/sdk` (`rfq`, `getRfq`, `acceptRfq`) and `@aspire/mcp` (`request_rfq`) | `packages/` | Done, tests |
+| 2 Dec | Rules desk replaces the LLM desk for opening rounds (no LLM in sizing or pricing) | `worker/src/desk/rules.ts` | Done, tests |
+| 2 Dec | Keeper skips desk runs and `open_round` while the Pyth push feed is too old to last through a pool take | `worker/src/keeper/index.ts` | Done |
 | 2 Dec | Pricer spot fallback: Phoenix oracle, then on-chain Pyth push feed, when Hermes refuses | `worker/src/index.ts`, `worker/src/pyth/push-feed.ts` | Done |

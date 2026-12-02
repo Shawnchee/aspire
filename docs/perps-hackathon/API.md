@@ -53,15 +53,52 @@ What the pool would pay to take (buy) this option now, and the delta it adds. `s
 {
   "side": "put", "strike": 70, "size": 0.5, "expiry": 1796500000, "spot": 72.37, "iv": 0.62, "tYears": 0.009,
   "fairPremiumUsd": 0.41, "premiumUsd": 0.35, "capUsd": 0.525, "capped": false,
-  "deltaPerUnit": -0.31, "poolDeltaChangeSol": 0.345, "hedgeChangeSol": -0.345,
+  "deltaPerUnit": -0.31, "poolDeltaChangeSol": -0.155, "hedgeChangeSol": 0.155,
   "accepted": true, "reasons": [], "quotedAt": 1796210000000
 }
 ```
 - `premiumUsd` = min(Aspire pricer bid premium, pool cap `max_premium_bps_of_notional` × notional). `accepted` false (with `reasons`) if the pool can't take it (open-notional cap, utilisation, spend window, paused, no IV).
-- `poolDeltaChangeSol`: put → size × (1 + Δput) (escrowed WSOL + long put); call → size × Δcall.
+- `poolDeltaChangeSol` = size × Δ for both sides. A put escrows WSOL the pool already holds (free vault → escrow), so only the long option changes its delta. (The pool's total delta in `/v1/risk` still counts each live put as size × (1 + Δput): escrow plus option.)
+
+## POST /v1/rfq
+Firm quote for a SOL option structure, honoured by Aspire's worker for 30 s. Sends no transaction.
+```json
+{ "structure": "butterfly", "type": "call", "strikes": [68, 72, 76], "expiry": 1796500000, "size": 0.5, "direction": "buy" }
+```
+| `structure` | strikes (ascending) | legs for `direction: "buy"` |
+|---|---|---|
+| `vanilla` | 1 | +1 K1 |
+| `vertical` | 2 | call: +K1 −K2 (bull call); put: −K1 +K2 (bear put). Debit spread |
+| `butterfly` | 3, equal wings | +K1 −2 K2 +K3 |
+| `condor` | 4 | +K1 −K2 −K3 +K4 (one type) |
+| `iron_condor` | 4 (`type` omitted) | +put K1 −put K2 −call K3 +call K4. A credit |
+
+`direction: "sell"` flips every leg. Response (stored quote):
+```json
+{
+  "id": "6f1c…", "status": "live", "quotedAt": 1796…, "expiresAt": 1796…, "acceptedAt": null,
+  "request": { … }, "spot": 72.1, "tYears": 0.019,
+  "legs": [{ "kind": "call", "strike": 68, "qty": 1, "side": "long", "iv": 0.66, "fairIv": 0.6, "premiumUsd": 2.31, "deltaPerUnit": 0.78 }, …],
+  "netPremiumUsd": 0.42, "fairNetPremiumUsd": 0.30, "maxGainUsd": 1.58, "maxLossUsd": 0.42, "breakevens": [68.84, 75.16],
+  "requesterDeltaSol": 0.01, "aspireDeltaChangeSol": -0.01,
+  "hedge": { "perpSol": 0.01, "lots": 1, "notionalUsd": 0.72, "feeUsd": 0.0003, "capped": false, "mark": 72.1 },
+  "execution": { "onchain": false, "network": null, "reason": "quote and risk only: …" }
+}
+```
+- Pricing, per leg (Black, r = 0): the requester's long legs at **ask IV = fair + (fair − bid)**, short legs at the pricer's **bid IV**. `netPremiumUsd` > 0 means the requester pays; < 0 is a credit.
+- `maxGainUsd` / `maxLossUsd` are requester P&L at expiry net of premium; `null` = unbounded.
+- `hedge`: the Phoenix SOL-PERP position that offsets Aspire's side (0.01 SOL lots, 3.5 bps taker fee, $100 cap). Simulated, like the keeper.
+- `execution.onchain` is true only for a `vanilla` the requester **sells** that the pool would take now (devnet). Aspire's options program lets the pool buy single puts and calls only, so other structures are quote and risk only.
+- `422` if the pricer can't price a leg or the expiry has passed.
+
+## GET /v1/rfq/:id
+The stored quote; `status` is `live`, `expired` (after 30 s) or `accepted`.
+
+## POST /v1/rfq/:id/accept
+For a live quote with `execution.onchain: true`: marks it accepted and returns the devnet plan to create, `{ "quote": …, "next": { "network": "devnet", "plan": { "side": "buy", "strike": 70, "size": 0.1, "expiry": 1796… }, "note": "…" } }`. The requester signs the plan; the round auction sets the final on-chain premium. `409` for quote-only structures or an already accepted quote, `410` when expired, `404` unknown id.
 
 ## GET /v1/summary
 Plain-English risk summary built from the numbers above (deterministic template; no LLM sets anything). `{ "text": "…", "at": 1796… }`
 
 ## Errors
-`400 { "error": "…" }` on bad params; `503 { "error": "…" }` if the chain/Phoenix read failed.
+`400 { "error": "…" }` on bad params (GET query or POST body); `503 { "error": "…" }` if the chain/Phoenix read failed.

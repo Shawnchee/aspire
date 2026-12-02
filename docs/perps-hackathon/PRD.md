@@ -89,6 +89,9 @@ Ledger → Supabase → /hedge page + MCP + API
 9. Plain-English risk summary on `/hedge` (LLM reads numbers only).
 10. Backtest: replay SOL hourly history with Aspire's round schedule, hedged vs unhedged.
 
+### Added 2 Dec (user decision)
+11. **RFQ for option structures:** vanilla, vertical spread, butterfly, condor, iron condor. Firm 30 s quotes (per-leg pricing, net premium, max gain/loss, breakevens, delta, Phoenix hedge) in the API, SDK and MCP. On-chain execution only for a vanilla the requester sells; multi-leg settlement would need program changes (stretch: vertical spread).
+
 ### Won't (this hackathon)
 - Cash-settled options and stock/gold underlyings (the next step: the keeper is already generic).
 - Mainnet options program, PDA-owned Phoenix account, Flight fees (stretch only).

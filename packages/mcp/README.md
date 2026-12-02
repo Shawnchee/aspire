@@ -9,6 +9,7 @@ Read-only stdio MCP server for Aspire, built on `@aspire/sdk`. Lets any agent qu
 | Tool | Args | Returns |
 |---|---|---|
 | `get_quote` | `side` (`put`/`call`), `strike` (USD), `size` (SOL), `expiry_unix_secs` | one-line summary + `/v1/quote` JSON |
+| `request_rfq` | `structure` (`vanilla`/`vertical`/`butterfly`/`condor`/`iron_condor`), `type`, `strikes`, `expiry_unix_secs`, `size`, `direction` | firm 30 s quote: legs, net premium, max gain/loss, breakevens, delta, Phoenix hedge; says if it is quote-only. Signs nothing |
 | `pool_risk` | none | one-line summary + `/v1/risk` JSON |
 | `hedge_status` | none | `[SIMULATED …]` summary + `/v1/hedge/status` JSON |
 | `risk_summary` | none | `/v1/summary` text |
