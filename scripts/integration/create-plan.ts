@@ -8,6 +8,7 @@ import { createAssociatedTokenAccountIdempotentInstruction, createSyncNativeInst
 import { ata, BIDE_ALT, LEND_DUST_BUFFER, lendAuthPda, LEND_MARKETS, USDC_MINT, WSOL_MINT } from "@bide/shared";
 import { client, connection, explorer, loadKeypair, send } from "../lib/chain.js";
 import { getLatestPrice, FEED_IDS } from "../../worker/src/pyth/hermes.js";
+import { readPushFeed, SOL_PUSH_FEED } from "../../worker/src/pyth/push-feed.js";
 
 const arg = (n: string, d?: string) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : d; };
 
@@ -17,7 +18,8 @@ async function main() {
   const quick = !process.argv.includes("--std");
   const asset = await client.fetchAsset(WSOL_MINT);
   const tick = BigInt(asset.strikeTick.toString());
-  const spot = (await getLatestPrice(FEED_IDS.SOL)).price;
+  // Hermes first; the on-chain push feed if Hermes refuses (key not entitled).
+  const spot = (await getLatestPrice(FEED_IDS.SOL).catch(() => readPushFeed(connection, SOL_PUSH_FEED)))!.price;
   const spotU = BigInt(Math.round(spot * 1e6));
   let strike: bigint;
   if (arg("strike")) strike = BigInt(Math.round(Number(arg("strike")) * 1e6));
