@@ -1,10 +1,16 @@
 # Aspire
 
-**Options don't exist on Solana because nobody can hedge them. Aspire takes the other side of options, hedges every one with a SOL perp priced on Phoenix, and lets any app or agent get a quote with one call.**
+**Options RFQ and self-hedging infrastructure for Solana apps and agents. Ask for a quote on a vanilla, spread, butterfly or condor. Aspire's pool takes the other side and hedges its delta with SOL-PERP priced on Phoenix.**
 
-Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026) as Aspire's own options infrastructure. The on-chain options program underneath was built before the hackathon (disclosed per the rules). Judges: everything since tag [`pre-perps-hackathon`](https://github.com/Shawnchee/aspire/compare/main...phoenix-hedge) is hackathon work. The full list is in [What's new](#whats-new-during-the-hackathon).
+Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026). Options had no counterparty on Solana because nobody could hedge them. Aspire is that counterparty, with the hedge built in, behind one API, an SDK and an MCP server.
 
-> **Network split, stated plainly.** Options live on **Solana devnet** (Aspire's options program). The hedge is sized from that real devnet pool, but its fills are **simulated at Phoenix mainnet live prices**: the live mark price, Phoenix's 3.5 bps taker fee, and Phoenix's real hourly funding. **Aspire sends no mainnet transactions.** Phoenix only runs on mainnet and is gated, and we chose not to put real money behind an unaudited devnet pool. Every API response and UI panel carries `mode: "simulated"`.
+> **Network split, stated plainly.**
+> - Options live on **Solana devnet**.
+> - The hedge is sized from the real devnet pool. Its fills are **SIMULATED at Phoenix mainnet live prices**: the live mark, Phoenix's 3.5 bps taker fee and Phoenix's real hourly funding.
+> - **Aspire sends no mainnet transactions.** Phoenix runs only on mainnet and is gated, and we won't put real money behind an unaudited devnet pool.
+> - Every API response and UI panel carries `mode: "simulated"`.
+
+**Disclosure.** Aspire's on-chain options program was built before the hackathon (tag [`pre-perps-hackathon`](https://github.com/Shawnchee/aspire/compare/main...phoenix-hedge)). Everything since is hackathon work: `git diff pre-perps-hackathon..HEAD`. See [What's new](#whats-new-during-the-hackathon).
 
 ## What it does
 
@@ -15,10 +21,11 @@ Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026) as As
 3. **The hedge keeper holds the opposite SOL-PERP position**, sized in Phoenix lots (0.01 SOL). It rebalances only when the gap is more than 0.05 SOL. A hard $100 notional cap is set in code. It halts when the Phoenix price or the devnet snapshot is stale, or the risk inputs are incomplete. A kill switch flattens the position.
 4. **The ledger records every fill and funding accrual.** It reports P&L by component: pool price P&L (unhedged), hedge price P&L, funding and fees, plus hedged vs unhedged totals. When hedging loses, it says so.
 5. **Infrastructure for other apps and agents:**
-   - **Quote API**: what the pool would pay for an option, checked against the same caps the program enforces.
+   - **Quote API**: what the pool would pay for an option, checked against the same caps the program enforces, plus `POST /v1/rfq` for structures.
    - **TypeScript SDK**: `@aspire/sdk`.
-   - **MCP server**: `@aspire/mcp`, with the tools `get_quote`, `pool_risk`, `hedge_status` and `risk_summary`.
+   - **MCP server**: `@aspire/mcp`, with the tools `get_quote`, `request_rfq`, `pool_risk`, `hedge_status` and `risk_summary`.
 6. **`/hedge` page**: live pool delta, hedge, net delta, both P&L curves, fills, the option book and a quote widget.
+7. **`/rfq` page**: build a structure, get a firm quote, see the payoff chart, Aspire's side and the equivalent API call.
 
 **No LLM sizes or prices anything.** The risk summary comes from a fixed template over the numbers, and the MCP tools only read.
 
@@ -30,21 +37,72 @@ The pool is long options, so it is long gamma. Hedging delta turns it into a pur
 
 The dashboard shows each component separately rather than one blended number.
 
+## RFQ: quote any structure
+
+Ask for a structure. Aspire prices every leg, works out its own delta and the Phoenix perp that would hedge it, and returns one quote.
+
+| Structure | Strikes | Legs (direction `buy`) |
+|---|---|---|
+| `vanilla` | 1 | +1 K1 |
+| `vertical` | 2 | call: +K1 −K2. Put: −K1 +K2 |
+| `butterfly` | 3, equal wings | +K1 −2 K2 +K3 |
+| `condor` | 4 | +K1 −K2 −K3 +K4 |
+| `iron_condor` | 4 | +put K1 −put K2 −call K3 +call K4 (a credit) |
+
+A quote returns:
+- per-leg IV and premium (requester's long legs at ask IV, short legs at bid IV);
+- net premium, max gain, max loss and breakevens;
+- Aspire's delta change and the simulated Phoenix hedge (lots, notional, fee);
+- `execution`: whether it can settle on-chain, and why not if it can't;
+- `expiresAt`: the quote is firm for 30 s.
+
+**What is real and what is not:**
+- **Only a vanilla the requester sells executes on-chain (devnet).** Aspire's options program lets the pool buy single puts and calls. Every other structure is **quote and risk only**.
+- **"Firm" is honoured by Aspire's worker. The program does not enforce it.**
+- The hedge in the quote is simulated, as above.
+
+Example, read from the running worker on 2 Dec 2026 (16:27 UTC), a long butterfly 70/72/74 calls, 0.5 SOL, expiry Fri 11 Dec 08:00 UTC, spot $72.10:
+
+| Field | Value |
+|---|---|
+| Net premium (requester pays) | $0.2349 (fair value $0.1448) |
+| Max gain / max loss | $0.77 / $0.23 |
+| Breakevens | $70.47 and $73.53 |
+| Aspire delta change | +0.00044 SOL |
+| Phoenix hedge | 0 lots: the delta is far below one 0.01 SOL lot |
+| `execution.onchain` | `false`: quote and risk only |
+
+A one-structure quote is too small to move a hedge. The hedge only changes when the pool's total delta crosses the 0.05 SOL band.
+
+```ts
+import { AspireClient } from "@aspire/sdk";
+const aspire = new AspireClient({ baseUrl: "http://127.0.0.1:8787" });
+const q = await aspire.rfq({ structure: "butterfly", type: "call", strikes: [70, 72, 74], expiry, size: 0.5 });
+console.log(q.netPremiumUsd, q.maxLossUsd, q.breakevens, q.hedge.lots, q.execution.onchain);
+```
+
+MCP: the `request_rfq` tool takes the same fields. Ask Claude "quote me a 70/72/74 call butterfly for Friday" and it calls it. Contract: [`docs/perps-hackathon/API.md`](docs/perps-hackathon/API.md).
+
 ## Real run
 
-### Live run (2 Dec 2026)
+### Live run (read from the local worker, 2 Dec 2026, 16:27 UTC)
 
-The worker ran against the real devnet pool and Phoenix's live SOL market:
+The worker runs against the real devnet pool and Phoenix's live SOL market. Values below came from `/v1/hedge/status`, `/v1/risk` and `/v1/hedge/fills`.
 
 | What | Value |
 |---|---|
-| Pool delta (devnet) | +0.3476 SOL (≈ $25.17), all free WSOL, no live options |
-| Hedge target | −0.3476 SOL → **35 lots** of 0.01 SOL |
-| Simulated fill | sell 0.35 SOL-PERP at **$72.41** (Phoenix mark), fee $0.0089 |
-| Net delta after | −0.0024 SOL |
-| Phoenix funding | +11.0 % a year, so a short hedge is paid |
+| Pool delta (devnet) | +0.3476 SOL (≈ $25.06), all free WSOL, no live options |
+| Hedge target | −0.3476 SOL, held as **35 lots** (−0.35 SOL) |
+| Simulated fill (1 so far) | sell 0.35 SOL-PERP at **$72.41**, fee $0.0089 |
+| Phoenix mark / funding | $72.09 · +10.9 % a year, so a short hedge is paid |
+| Net delta | −0.0024 SOL |
+| Unhedged P&L | −$0.1112 (pool price move) |
+| Hedge: price / funding / fees | +$0.1120 / +$0.0009 / −$0.0089 |
+| **Hedged P&L** | **−$0.0072** |
+| Halted / kill switch | no / off |
+| Devnet rounds taken by the pool | **None yet. Pending.** |
 
-**Not done yet: devnet rounds taken by the pool.** Opening and taking a round needs the devnet Pyth push feed to be under 300 s old. On 2 Dec it was 16 minutes stale, and our Hermes key is not entitled to the SOL feed, so we couldn't refresh it ourselves. Plan [`8iTH1vjt…`](https://explorer.solana.com/address/8iTH1vjtBehJfxGZQs4UZhcWeFouFo3a7ipnxBwVCs9x?cluster=devnet) is live and waiting. This table will gain round rows with tx links once the feed is fresh again.
+**Pending: devnet rounds taken by the pool.** Opening and taking a round needs the devnet Pyth push feed to be under 300 s old. It updates about hourly, so there are gaps. Our Hermes key is not entitled to the SOL feed, so we can't refresh it ourselves. Plan [`8iTH1vjt…`](https://explorer.solana.com/address/8iTH1vjtBehJfxGZQs4UZhcWeFouFo3a7ipnxBwVCs9x?cluster=devnet) is live and waiting. We will add round rows with tx links only once a real round happens. Until then there are none, and the hedge above is sized from free WSOL alone.
 
 ### Backtest: hedged vs unhedged (Phoenix SOL history, 96 days)
 
@@ -60,7 +118,7 @@ The worker ran against the real devnet pool and Phoenix's live SOL market:
 | **Total** | **−$39.61** | **−$43.62** |
 | Daily P&L std-dev | $1.17 | **$0.66** |
 
-**Reading it honestly:** the pool paid 67% implied vol, but SOL realised only 57%. A long-option book loses in that market whether or not it hedges. Hedging cut daily swings by 44% but cost $4 more in total, mostly fees. That is the long-gamma trade-off described above, and this run shows it rather than hiding it. Raw output: [`docs/perps-hackathon/backtest.json`](docs/perps-hackathon/backtest.json).
+**Hedging lost more than not hedging here, by $4.01 ($43.62 against $39.61). It cut daily swings by 44%.** The pool paid 67% implied vol, but SOL realised only 57%. A long-option book loses in that market whether or not it hedges. The extra cost was mostly fees. That is the long-gamma trade-off described above, and this run shows it rather than hiding it. Raw output: [`docs/perps-hackathon/backtest.json`](docs/perps-hackathon/backtest.json).
 
 ## Architecture
 
@@ -83,6 +141,8 @@ Ledger (worker/data + Supabase migration) → /v1 API → /hedge page · @aspire
 | Phoenix client (read-only, `@ellipsis-labs/rise`) | `worker/src/phoenix/client.ts` |
 | Simulated broker, keeper, ledger | `worker/src/hedge/` |
 | Quote and summary | `worker/src/aspire/` |
+| RFQ (structures, pricing, hedge) | `worker/src/rfq/` |
+| `/rfq` page | `app/app/rfq/` |
 | Public API (`/v1`) | `worker/src/http/aspire.ts` · contract in [`docs/perps-hackathon/API.md`](docs/perps-hackathon/API.md) |
 | SDK | `packages/sdk/` |
 | MCP server | `packages/mcp/` |
@@ -95,8 +155,8 @@ Ledger (worker/data + Supabase migration) → /v1 API → /hedge page · @aspire
 ```bash
 pnpm install
 cp .env.example .env            # devnet RPC, program id; keys in keys/ (see WALLETS.md)
-pnpm --filter @aspire/worker dev  # worker + hedge keeper + /v1 API on :8787
-pnpm --filter @aspire/app dev     # app; open /hedge (set WORKER_URL)
+pnpm --filter @aspire/worker dev  # worker + hedge keeper + /v1 API on :8787 (PORT=8799 to change)
+cd app && WORKER_URL=http://localhost:8787 npx next dev --webpack -p 3100   # open /rfq and /hedge
 ```
 
 Read-only check from the command line:
@@ -104,6 +164,8 @@ Read-only check from the command line:
 ```bash
 pnpm --filter @aspire/worker exec tsx src/risk/live.ts   # devnet pool delta + Phoenix market + hedge target
 curl localhost:8787/v1/hedge/status
+curl -X POST localhost:8787/v1/rfq -H 'content-type: application/json' \
+  -d '{"structure":"butterfly","type":"call","strikes":[70,72,74],"expiry":<unix secs, a Friday 08:00 UTC>,"size":0.5}'
 curl "localhost:8787/v1/quote?side=put&strike=68&size=0.2&expiry=<unix secs, a listed Friday 08:00 UTC>"
 ```
 
@@ -128,8 +190,16 @@ See [`docs/perps-hackathon/WHATS_NEW.md`](docs/perps-hackathon/WHATS_NEW.md) and
 
 ## Honest limits
 
+- **RFQ execution is narrow.** Only a vanilla the requester sells can execute on-chain (devnet). Spreads, butterflies and condors are quote and risk only until the program supports multi-leg settlement.
+- **"Firm" is not enforced on-chain.** The worker honours a quote for 30 s. The program does not know about it, and the round auction sets the final premium.
+- **Hedging lost money in the backtest** (see above). It reduces variance, not cost.
+- **No pool-taken devnet rounds yet** (stale Pyth push feed). Nothing here is claimed as a completed on-chain round.
 - **Simulated hedge.** No Phoenix transactions, so fills assume the mark price with no slippage. That is reasonable at about $25–100 against Phoenix's SOL book, but it is still an assumption. Going live means registering a Phoenix account and swapping the simulated broker for Rise SDK order instructions; the keeper, caps and ledger stay the same.
 - **Pool P&L is a delta approximation:** Σ pool delta × Δprice per 5 s tick. It ignores gamma within a tick and premium decay. Premiums paid are shown separately.
 - **Settlement depends on Pyth Hermes.** The options program samples epochs from Hermes, so rounds can't settle while our Hermes key is not entitled. Opening and taking rounds use the on-chain push feed and still work.
 - **Devnet, unaudited, test tokens.** The pool is small (about 43 USDC + 0.35 SOL), with on-chain caps of 40 USDC open notional and 2 USDC premium per day.
 - **The keeper runs an off-chain Phoenix account.** On-chain ownership (a program-owned hedge account) is post-hackathon work.
+
+## Thanks
+
+Thanks to Helius for the RPC we use.
