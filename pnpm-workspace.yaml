@@ -11,3 +11,5 @@ allowBuilds:
   utf-8-validate: true
   protobufjs: true
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@ellipsis-labs/rise@0.11.1'

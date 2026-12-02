@@ -138,3 +138,10 @@ test("T is measured from snapshot.now to round expiry", () => {
   const d = poolDelta(input([r], pool({ reservedWsol: r.size })));
   near(d.legs[0].tYears, 1 / 365, 1e-9);
 });
+
+test("phoenix positionUnits: prefers basePositionUnits, else lots × lot size (signed)", async () => {
+  const { positionUnits } = await import("../src/phoenix/client.js");
+  assert.equal(positionUnits({ basePositionLots: "-35", basePositionUnits: "-0.35" }, 0.01), -0.35);
+  near(positionUnits({ basePositionLots: "-35" }, 0.01), -0.35);
+  near(positionUnits({ basePositionLots: "120" }, 0.01), 1.2);
+});
