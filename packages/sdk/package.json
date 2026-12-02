@@ -1,0 +1,32 @@
+{
+  "name": "@aspire/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript client for the Aspire public API (quotes, pool risk, simulated Phoenix hedge status).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./solana": "./src/solana.ts"
+  },
+  "scripts": {
+    "test": "tsx --test 'test/**/*.test.ts'",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@bide/shared": "workspace:*",
+    "@solana/web3.js": "^1.98.0"
+  },
+  "peerDependenciesMeta": {
+    "@bide/shared": { "optional": true },
+    "@solana/web3.js": { "optional": true }
+  },
+  "devDependencies": {
+    "@bide/shared": "workspace:*",
+    "@solana/web3.js": "^1.98.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
