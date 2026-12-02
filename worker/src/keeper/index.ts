@@ -16,6 +16,8 @@ import { publicCancelAt } from "../chain/auction.js";
 
 /** Leave this much of max_spot_age_secs for a pool take to land (same margin as the maker bots). */
 export const POOL_SPOT_AGE_MARGIN_SECS = 15;
+/** Push-feed freshness the desk needs left before it starts: desk (~40 s) + open + pool delay (~90 s) + margin. */
+const DESK_SPOT_FRESHNESS_SECS = 150;
 /** pool_take_round errors a later feed update / tick can clear: keep retrying until the pool deadline. */
 const POOL_RETRY_ERRORS = new Set(["StalePrice", "PriceConfidenceTooWide", "SpotMovedTooMuch"]);
 /** Thrown by exec when an action must wait (no tx sent, no backoff). */
@@ -175,8 +177,24 @@ export class Keeper {
     const wk = this.windowKey(p, s.now);
     if (this.deskDone.has(wk) || this.deskInflight.has(planPk)) return;
     this.deskInflight.add(planPk);
-    this.deskDone.add(wk);
-    this.runDeskForPlan(p).catch((e) => log.error("desk run failed", { plan: planPk, err: e })).finally(() => this.deskInflight.delete(planPk));
+    // open_round and pool_take_round fail with StalePrice past max_spot_age_secs. When the push feed is already too old
+    // to last through open + pool take, don't spend a desk run or a doomed tx: leave the window unmarked so a later tick
+    // (after the feed updates) can still use it.
+    const asset = s.assets.find((a) => a.pubkey === p.asset);
+    const chain = this.d.chain;
+    const fresh = asset && chain.spotAgeSecs ? chain.spotAgeSecs(new PublicKey(p.asset)).then((age) => age <= asset.maxSpotAgeSecs - DESK_SPOT_FRESHNESS_SECS).catch(() => true) : Promise.resolve(true);
+    fresh
+      .then((ok) => {
+        if (!ok) {
+          const last = this.holdLoggedAt.get(`desk:${planPk}`) ?? 0;
+          if (Date.now() - last >= 60_000) { this.holdLoggedAt.set(`desk:${planPk}`, Date.now()); log.info("push feed too old for a round, skipping desk this tick", { plan: planPk }); }
+          return;
+        }
+        this.deskDone.add(wk);
+        return this.runDeskForPlan(p);
+      })
+      .catch((e) => log.error("desk run failed", { plan: planPk, err: e }))
+      .finally(() => this.deskInflight.delete(planPk));
   }
 
   async runDeskForPlan(p: PlanState): Promise<void> {
