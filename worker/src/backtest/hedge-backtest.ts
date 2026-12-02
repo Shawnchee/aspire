@@ -5,7 +5,7 @@
 // - Every day at 08:00 UTC the pool buys a 1-day put and a 1-day call, each `size` SOL, strikes ±otm from spot.
 // - Premium = Black price at an IV proxy = trailing 7-day realised vol × ivMult (no historical implied vol available).
 // - Options book only (the escrowed WSOL of a put is a linear SOL position; hedging it is trivial and is left out).
-// - Hedge: every hour, target = −Σ size × Black delta; trade in `lot` steps when |target − position| ≥ band;
+// - Hedge: every hour, target = −hedgeRatio × Σ size × Black delta; trade in `lot` steps when |target − position| ≥ band;
 //   taker fee on every trade; funding paid/received hourly at `fundingRate(t)` (fraction per hour, + = longs pay).
 import { blackPrice } from "../pricer/bs.js";
 import { blackDelta } from "../risk/greeks.js";
@@ -18,12 +18,14 @@ export interface BacktestParams {
   ivMult: number;
   ivFloor: number;
   band: number;
+  /** Fraction of the options delta that is hedged: target = −hedgeRatio × Σ size × delta. 1 = fully, 0 = unhedged. */
+  hedgeRatio: number;
   lot: number;
   takerFee: number;
   fundingRate: (tMs: number) => number;
 }
 
-export const DEFAULT_BACKTEST: BacktestParams = { size: 1, otm: 0.02, ivMult: 1.1, ivFloor: 0.3, band: 0.05, lot: 0.01, takerFee: 0.00035, fundingRate: () => 0 };
+export const DEFAULT_BACKTEST: BacktestParams = { size: 1, otm: 0.02, ivMult: 1.1, ivFloor: 0.3, band: 0.05, hedgeRatio: 1, lot: 0.01, takerFee: 0.00035, fundingRate: () => 0 };
 
 export interface DayRow {
   day: string;
@@ -91,7 +93,7 @@ export function runBacktest(candles: Candle[], p: BacktestParams = DEFAULT_BACKT
       const S = c.close;
       const tau = (24 - h) / YEAR_H;
       const optDelta = p.size * (blackDelta("put", S, Kp, tau, iv) + blackDelta("call", S, Kc, tau, iv));
-      const target = -optDelta;
+      const target = -p.hedgeRatio * optDelta;
       const diff = target - hedge;
       const lots = Math.round(diff / p.lot);
       if (lots !== 0 && Math.abs(diff) >= p.band) {

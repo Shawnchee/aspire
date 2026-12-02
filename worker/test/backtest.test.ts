@@ -22,3 +22,31 @@ test("totals add up and days start at 08:00 UTC after 7 days of history", () => 
   assert.ok(r.from >= "2026-10-08");
   assert.equal(r.params.size, DEFAULT_BACKTEST.size);
 });
+
+const wavy = () => series((i) => 100 * Math.exp(0.02 * Math.sin(i / 3) + 0.01 * Math.sin(i / 17) + 0.0004 * i), 24 * 30);
+
+test("defaults are unchanged: explicit hedgeRatio 1 gives identical results to DEFAULT_BACKTEST", () => {
+  assert.equal(DEFAULT_BACKTEST.hedgeRatio, 1);
+  const a = runBacktest(wavy());
+  const b = runBacktest(wavy(), { ...DEFAULT_BACKTEST, hedgeRatio: 1 });
+  assert.deepEqual(a.totals, b.totals);
+  assert.ok(a.totals.trades > 0 && a.totals.feesUsd < 0);
+});
+
+test("hedgeRatio 0 is the unhedged book: no trades, no hedge P&L, fees or funding", () => {
+  const r = runBacktest(wavy(), { ...DEFAULT_BACKTEST, hedgeRatio: 0, fundingRate: () => 0.0001 });
+  assert.equal(r.totals.trades, 0);
+  assert.equal(r.totals.hedgePriceUsd, 0);
+  assert.equal(r.totals.feesUsd, 0);
+  assert.equal(r.totals.fundingUsd, 0);
+  assert.ok(Math.abs(r.totals.hedgedUsd - r.totals.unhedgedUsd) < 1e-12);
+});
+
+test("hedgeRatio 0.5 trades roughly half the notional of a full hedge", () => {
+  // small band so the position tracks the target closely
+  const full = runBacktest(wavy(), { ...DEFAULT_BACKTEST, band: 0.01, hedgeRatio: 1 });
+  const half = runBacktest(wavy(), { ...DEFAULT_BACKTEST, band: 0.01, hedgeRatio: 0.5 });
+  const ratio = Math.abs(half.totals.feesUsd) / Math.abs(full.totals.feesUsd); // fees ∝ traded notional
+  assert.ok(ratio > 0.35 && ratio < 0.65, `fee ratio ${ratio}`);
+  assert.equal(half.totals.unhedgedUsd, full.totals.unhedgedUsd);
+});
