@@ -18,6 +18,7 @@ import { ComputeBudgetProgram, Keypair, PublicKey, TransactionInstruction, Trans
 import { epochPda, roundPda, EPOCH_PARAMS, minPremiumFloor, notionalFloor, premiumMeetsMin } from "@bide/shared";
 import { client, connection, explorer, loadKeypair, ROOT } from "./lib/chain.js";
 import { Pricer } from "../worker/src/pricer/index.js";
+import { createPhoenixReader } from "../worker/src/phoenix/client.js";
 import { canonicalJson } from "../worker/src/desk/canonical.js";
 import { sendAndConfirm } from "../worker/src/chain/send.js";
 import { decodePriceUpdateV2 } from "./pyth/post.js";
@@ -53,7 +54,12 @@ async function main() {
   const kind: "Std" | "Quick" = plan.quick ? "Quick" : "Std";
   if (plan.activeRound) throw new Error(`plan has an active round ${plan.activeRound.toBase58()}`);
 
-  const pricer = new Pricer(["SOL"]);
+  // Spot: Hermes, else Phoenix's live SOL oracle (same fallback as the worker) when the Hermes key isn't entitled.
+  const phoenix = createPhoenixReader();
+  const pricer = new Pricer(["SOL"], Date.now, async () => {
+    const m = await phoenix.markPrice("SOL");
+    return { price: m.oracle, conf: 0, publishTime: Math.floor(m.timestampMs / 1000), expo: -8, raw: { price: String(Math.round(m.oracle * 1e8)), conf: "0" } };
+  });
   // ---- pick the epoch ----
   let expiry: number;
   if (kind === "Quick") {
