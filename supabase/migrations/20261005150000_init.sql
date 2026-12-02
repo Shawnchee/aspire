@@ -1,4 +1,4 @@
--- Bide schema (BUILD §7). Worker writes with the service key (bypasses RLS); anon/authenticated may only SELECT.
+-- Aspire schema (BUILD §7). Worker writes with the service key (bypasses RLS); anon/authenticated may only SELECT.
 -- Amounts are stored as numeric (u64 on-chain can exceed bigint's signed range in theory; numeric is exact).
 
 create table if not exists public.quotes (

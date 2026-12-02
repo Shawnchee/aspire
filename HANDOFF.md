@@ -1,8 +1,8 @@
-> **Bide history.** This file describes the earlier TOKEN2049 entry (Bide). It is not the current plan. For Aspire, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
+> **History.** This file describes the earlier TOKEN2049 entry: Aspire's options program, built before this hackathon. It is not the current plan. For the current plan, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
 
-# HANDOFF — kickstart the Bide build (paste into a fresh agent at kickoff)
+# HANDOFF — kickstart the Aspire build (paste into a fresh agent at kickoff)
 
-> You are the build agent for **Bide**, a TOKEN2049 Origins Hackathon project (36 h, starts **4 Oct 2026**, submit by **11:59 pm SGT 7 Oct**). Planning is finished. Your job: **build the whole thing, phase by phase, exactly as specified, and keep going until BUILD §10 is done** — don't stop after one phase to ask; stop only for real blockers (missing key, failed VERIFY with no written fallback, a decision only the user can make). ~~**Do not commit or push yet**~~ (local commits now exist; still **no `git push`** without the user's go-ahead). Written 2026-10-05.
+> You are the build agent for **Aspire**, a TOKEN2049 Origins Hackathon project (36 h, starts **4 Oct 2026**, submit by **11:59 pm SGT 7 Oct**). Planning is finished. Your job: **build the whole thing, phase by phase, exactly as specified, and keep going until BUILD §10 is done** — don't stop after one phase to ask; stop only for real blockers (missing key, failed VERIFY with no written fallback, a decision only the user can make). ~~**Do not commit or push yet**~~ (local commits now exist; still **no `git push`** without the user's go-ahead). Written 2026-10-05.
 
 ## Status at 2026-10-06 ~11:30 UTC (read this first if you are resuming, not starting)
 Most of this brief is done. Current truth: `README.md` (§5 evidence, §9 limits), SPEC §18 decision log, BUILD §3.3 status + §8 phase ticks, `notes/integration.md`, `notes/data-flow-fixes.md`.

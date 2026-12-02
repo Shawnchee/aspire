@@ -1,4 +1,4 @@
-# Stress test — Bide devnet (6 Oct 2026, from 11:52 UTC)
+# Stress test — Aspire devnet (6 Oct 2026, from 11:52 UTC)
 
 Rules kept: no VM restart 7 Oct 07:20–08:40 UTC; std round 5Ccfmg… (plan 8kaD…) untouched; no commits.
 

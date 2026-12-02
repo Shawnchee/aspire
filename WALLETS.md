@@ -1,4 +1,4 @@
-# Bide devnet wallets
+# Aspire devnet wallets
 
 Devnet only. Never send mainnet funds to these. Secret keys live in `keys/` (gitignored).
 USDC below = **Circle devnet USDC** `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (the only one Jupiter Lend devnet accepts).

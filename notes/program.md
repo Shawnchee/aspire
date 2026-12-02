@@ -25,7 +25,7 @@
   `ERQdvMiWm4qDFty8xG2NTG8hPPVGZsic9MQJziKH2ujp`, **tick 100_000 ($0.10), max_spot_age_secs 180** (update tx
   `4iCZSDf26y4VyWHNj7UEmfChhNDXzMEaYdXWfStpgb6WYE8n8wSWMPgbhVQQsX2j1vvgJifcPnZiedQ7r7zMwZn1`), conf 50 bps,
   spot move 50 bps, spot feed `7AviUf…`, Lend fToken `BG892…`.
-- **ALT** `CEqxacEbFQ2oCJNWtPqQwYBWiyrwsiTakMN786efPoaT` (31 entries; `BIDE_ALT`; `scripts/create-alt.ts`).
+- **ALT** `CEqxacEbFQ2oCJNWtPqQwYBWiyrwsiTakMN786efPoaT` (31 entries; `ASPIRE_ALT`; `scripts/create-alt.ts`).
   **flip_plan needs it** (legacy tx = 1,363 B > 1,232). create_plan/withdraw/close fit legacy but use v0+ALT anyway.
 - **Real devnet Lend CPI proven** (`scripts/smoke-lend.ts`, v0 + ALT): create_plan 1 USDC → 989,790 jlUSDC
   `3omDkJhg7yxmTARKWEpSWcSd6k7SeLXML5W32N4cNA1D8SEvzqKAzkqzNY3u5LwdwoBaWnpMueiPbeSgBkniRK6q`; close_plan
@@ -115,7 +115,7 @@ the program only reads PriceUpdateV2 (owner rec2…, Full, feed id, publish_time
 
 ## Fable review fixes (2026-10-05 15:42 UTC) — local build only, NOT deployed (orchestrator upgrades devnet)
 No state account layout changed. .so = 829,744 B (< 1,000,000 max-len). LiteSVM 28/28, Rust 6/6, shared/tests/worker tsc clean.
-Regression tests: `tests/src/review-fixes.test.ts`, run on the pre-fix build too with `BIDE_SO=<pre-fix .so>`.
+Regression tests: `tests/src/review-fixes.test.ts`, run on the pre-fix build too with `ASPIRE_SO=<pre-fix .so>`.
 1. **cancel_round escrow donation lock (HIGH):** a non-empty escrow is swept to the **plan owner's** token account of
    the escrow mint, passed as `remaining_accounts[0]` (mint + owner validated), then closed. The IDL account list is
    unchanged. `client.cancelRound(signer, round, r, p?)` appends the owner ATA when `p` is given;

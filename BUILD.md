@@ -1,6 +1,6 @@
-> **Bide history.** This file describes the earlier TOKEN2049 entry (Bide). It is not the current plan. For Aspire, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
+> **History.** This file describes the earlier TOKEN2049 entry: Aspire's options program, built before this hackathon. It is not the current plan. For the current plan, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
 
-# BUILD — Bide build spec (phase by phase)
+# BUILD — Aspire build spec (phase by phase)
 
 > Execution plan for the 36h build. `SPEC.md` is the *why*; this file is the *what, exactly*.
 > Rules: `HACKATHON.md`. No project code before kickoff (4 oct 2026). Devnet only. $0 budget.
@@ -21,7 +21,7 @@
 ## 1. Repo layout
 
 ```
-bide/
+aspire/
   Anchor.toml
   programs/bide/src/
     lib.rs                 # instruction entrypoints
@@ -55,7 +55,7 @@ Package manager: pnpm workspaces. Node 25 (installed). Anchor CLI 1.0.2, solana-
 | Name | Used by | Value |
 |---|---|---|
 | `HELIUS_RPC_URL` | all | Helius devnet RPC (**set** in root `.env`); fallback `https://api.devnet.solana.com` |
-| `PROGRAM_ID` | all | Bide program id (devnet) |
+| `PROGRAM_ID` | all | Aspire program id (devnet) |
 | `USDC_MINT` | all | `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU` (Circle devnet) |
 | `KEEPER_KEYPAIR` | worker | base58 / JSON of `keys/keeper.json` (agent key) |
 | `MAKER1_KEYPAIR`, `MAKER2_KEYPAIR` (+ optional `MAKER3_KEYPAIR`) | worker | maker keys; bot count = number of keys set |
@@ -251,7 +251,7 @@ Size: 8 + 172 = **180 bytes** (v1 was 148; the devnet pool initialised 2026-10-0
 | 14b | ⏸ `pool_deposit(mint, amount)` + Pyth push-feed account + Lend exchange-rate account | **anyone (LP)** | pool not paused (`PoolPaused`); `amount > 0`; mint ∈ {USDC, WSOL} (`InvalidMint`) | mints shares at **NAV = USDC vault + Lend USDC (`lend_shares` × Lend exchange rate) + WSOL × Pyth spot + live pool options at intrinsic value + receivables** (§3.2 Pool; round shares down); emits `PoolDeposited` |
 | 14c | ⏸ `pool_withdraw(shares)` | LP | payout ≤ unreserved funds (`InsufficientFreeFunds`) | burns shares, pays **in kind**, pro-rata from unreserved USDC (`vault − reserved_usdc`) and unreserved WSOL (`vault − reserved_wsol`); emits `PoolWithdrawn` |
 | 14d | ⏸ `pool_lend_idle(amount)` / `pool_unlend(amount)` | pool authority or keeper | keep ≥ X% liquid for the next round | parks idle pool USDC in Jupiter Lend; updates `pool.lend_shares` |
-| 14e | `migrate_pool()` (2026-10-07) | **config admin** (pays rent) | pool PDA owned by the program, Pool discriminator, length == 148 (v1) else `WrongStatus` (one-shot) | grows the v1 Pool account to 180 bytes in place; the v2 open-option sums start at 0 (devnet pool had no take). Client: `BideClient.migratePool(admin)` |
+| 14e | `migrate_pool()` (2026-10-07) | **config admin** (pays rent) | pool PDA owned by the program, Pool discriminator, length == 148 (v1) else `WrongStatus` (one-shot) | grows the v1 Pool account to 180 bytes in place; the v2 open-option sums start at 0 (devnet pool had no take). Client: `AspireClient.migratePool(admin)` |
 | 15 | `unwind_round()` | **anyone** | status Live; **`epoch.status == Failed` only** (no time-based path — a resolvable epoch can't be front-run into an unwind) | escrow → maker (or pool vault); no exercise; premium stays with the user; if `maker_is_pool`: `pool.open_notional −= notional`, release `reserved_*`; clears `active_round`; status Unwound; closes Round + escrow (rent → `rent_payer`); emits `RoundUnwound`. Collateral never left Lend, so nothing else to move. |
 | 16 | `create_plan` CPI-callable | any program | same checks; owner must sign | no extra code — documented + one test where a dummy program opens a plan via CPI ("paid limit order" primitive) |
 
@@ -347,7 +347,7 @@ Feed PDA = seeds `[u16 LE shard, feed_id]` under the push program.
 
 ## 4. Worker (`worker/`, one Node TS process)
 
-Runs locally first; hosted on the user's **ECS VM** (8 GB RAM; region **Malaysia** (✅ checked 2026-10-05 from the VM: Deribit, OKX, Bybit, Binance options APIs, Hermes, devnet RPC, Z.ai, Cloudflare API all reachable); `pm2`/systemd auto-restart; Caddy for HTTPS; secrets in a chmod-600 env file); external uptime ping on `/health`. Same code on the demo laptop as hot fallback. Plain Node + `@solana/web3.js` 1.x + Anchor TS client via `BideClient` / IDL from `@aspire/shared` (`worker/src/chain/anchor.ts`; `pool_take_round` / `flip_plan` builders local to the worker until shared has them). All DB access through `worker/src/db/` (Supabase if keys set, else an in-process store with the same interface). Keypairs from env: JSON array, base58, or a `keys/*.json` path (local dev); never logged. Tests: ~~112 pass (71 W + 41 desk), 2026-10-05~~ **189/189** (2026-10-06 11:30 UTC, incl. desk and agents). **Deployed:** ECS VM, pm2 as user `bide`, code in `/opt/bide`, Supabase store, bound to `127.0.0.1:8787`; no public route yet (80/443 taken on the VM; Caddy unused) — `worker/DEPLOY.md`.
+Runs locally first; hosted on the user's **ECS VM** (8 GB RAM; region **Malaysia** (✅ checked 2026-10-05 from the VM: Deribit, OKX, Bybit, Binance options APIs, Hermes, devnet RPC, Z.ai, Cloudflare API all reachable); `pm2`/systemd auto-restart; Caddy for HTTPS; secrets in a chmod-600 env file); external uptime ping on `/health`. Same code on the demo laptop as hot fallback. Plain Node + `@solana/web3.js` 1.x + Anchor TS client via `AspireClient` / IDL from `@aspire/shared` (`worker/src/chain/anchor.ts`; `pool_take_round` / `flip_plan` builders local to the worker until shared has them). All DB access through `worker/src/db/` (Supabase if keys set, else an in-process store with the same interface). Keypairs from env: JSON array, base58, or a `keys/*.json` path (local dev); never logged. Tests: ~~112 pass (71 W + 41 desk), 2026-10-05~~ **189/189** (2026-10-06 11:30 UTC, incl. desk and agents). **Deployed:** ECS VM, pm2 as user `bide`, code in `/opt/bide`, Supabase store, bound to `127.0.0.1:8787`; no public route yet (80/443 taken on the VM; Caddy unused) — `worker/DEPLOY.md`.
 
 ### 4.0 Jupiter reference data (every 60 s, cached)
 - `GET https://api.jup.ag/lend/v1/earn/tokens` → mainnet Lend APY (USDC, WSOL) for the "vs Jupiter" panel + desk tool. `GET https://api.jup.ag/price/v3?ids=<SOL mint>` → spot reference for UI/desk (never for settlement — Pyth only).
@@ -463,7 +463,7 @@ Removed by user decision (SPEC decision log). The mirror still derives these pla
 | `/api/actions/plan` + `/actions.json` | Blink (Solana Action) for a prefilled plan |
 | `/pool` | Minimal: deposit / withdraw + plain risk note (NAV math lives in the program; no UI polish) |
 
-**Style (2026-10-06):** dark-first terminal look — Inter + JetBrains Mono, blue-grey neutrals, one mint accent, swap-card inputs, compact tables. jup.ag is the style reference only; no Jupiter logo, name, colours or copy in the chrome (`app/brand.md`, `app/design-reference.md`). `/earn` also has "Describe your goal" (intake); `/auctions` shows each round's maker bids/theses and the per-maker P&L ledger. `/pool` deposit button not wired yet (no deposit builder in `app/lib/bide-client.ts`).
+**Style (2026-10-06):** dark-first terminal look — Inter + JetBrains Mono, blue-grey neutrals, one mint accent, swap-card inputs, compact tables. jup.ag is the style reference only; no Jupiter logo, name, colours or copy in the chrome (`app/brand.md`, `app/design-reference.md`). `/earn` also has "Describe your goal" (intake); `/auctions` shows each round's maker bids/theses and the per-maker P&L ledger. `/pool` deposit button not wired yet (no deposit builder in `app/lib/aspire-client.ts`).
 
 Data: Supabase realtime on `desk_runs`, `rounds`; on-chain reads for balances. Wallet adapter (Phantom, Solflare) on devnet. No secrets client-side; `/api/*` routes call the worker with the shared secret.
 

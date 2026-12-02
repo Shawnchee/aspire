@@ -97,7 +97,7 @@ A compromised or malicious agent key can sell the user's options to its own make
 SPEC §6 "program rejects any fill below the CEX floor" and §22 "CEX-anchored on-chain floor" are false (E-H2). SPEC §10 "pool buys below fair" is false (E-M3). SPEC §9b "the keeper calls `pool_take_round`" omits that it is permissionless. The pricer lowers start to 3·floor and raises floor to fair/3 when needed, documented in ARCHITECTURE but not SPEC. §5 "USDC comes back automatically" holds only for the deadline path; a **filled** plan keeps yield and dust in the vault until the owner clicks "Close & withdraw". The strike-nudge band feature is dead in the product (app always sends `lockStrike: true`) while the Quant prompt still describes it.
 
 ### Fees
-Cap 20 %, admin-settable instantly, no timelock. Charged at take with the then-current fee, so an admin raising the fee between open and take can push the user's net below their signed minimum by up to 10 points. LPs pay the fee on backstop fills. Devnet `fee_recipient` is the demo-user wallet, so the demo wallet's "earned" line includes Bide's fee.
+Cap 20 %, admin-settable instantly, no timelock. Charged at take with the then-current fee, so an admin raising the fee between open and take can push the user's net below their signed minimum by up to 10 points. LPs pay the fee on backstop fills. Devnet `fee_recipient` is the demo-user wallet, so the demo wallet's "earned" line includes Aspire's fee.
 
 ### Yield accounting
 Verified on every path: not exercised, exercised, cancelled, unwound, expired, wheel flip. "You earn both premium and Lend yield" is true for SOL plans on principal, ≈ $0 on devnet, as README says. tBTC has no Lend market (disclosed).

@@ -1,8 +1,8 @@
-# Bide
+# Aspire options program: original README (TOKEN2049 Origins, built before the perps hackathon)
 
 **Name your price. Get paid until it fills.**
 
-A limit order on Solana earns nothing while it waits. Bide turns "buy SOL at $110" or "sell my SOL at $150" into a series of short, fully collateralised options rounds (cash-secured puts or covered calls). Each round pays the user a premium up front, while the collateral earns Jupiter Lend interest. An AI desk proposes each round, a decision model judges it, and a Solana program enforces the limits the user signed.
+A limit order on Solana earns nothing while it waits. Aspire turns "buy SOL at $110" or "sell my SOL at $150" into a series of short, fully collateralised options rounds (cash-secured puts or covered calls). Each round pays the user a premium up front, while the collateral earns Jupiter Lend interest. An AI desk proposes each round, a decision model judges it, and a Solana program enforces the limits the user signed.
 
 Built at TOKEN2049 Origins (Main track + Solana "Best Use of Solana"). **Devnet only. Unaudited.**
 
@@ -30,7 +30,7 @@ A real position opened from a Phantom wallet during judging prep: plan [`21Kas7S
 | 1 (22:30 UTC) | Resolved, not filled; USDC kept | $0.0010 |
 | 2 (22:40 UTC) | Taken by an AI buyer, resolved, not filled | $0.0017 |
 | 3 (ended 23:18 UTC) | **Filled:** bought 0.1654 SOL at $120.90 | $0.0044 |
-| **Earned after Bide's fee** | | **$0.0071** |
+| **Earned after Aspire's fee** | | **$0.0071** |
 
 Round 3 in detail:
 
@@ -60,7 +60,7 @@ Screenshots (taken while round 2 was live):
 
 ## How it works
 
-| User says | What Bide does |
+| User says | What Aspire does |
 |---|---|
 | "Buy SOL at $110" | Sells cash-secured puts at $110. USDC collateral sits in Jupiter Lend. |
 | "Sell my SOL at $150" | Sells covered calls at $150. SOL collateral sits in the Jupiter Lend WSOL market. |
@@ -79,7 +79,7 @@ flowchart LR
   CEX[Deribit / OKX / Bybit / Binance] --> P[Pricer: median IV, Black-Scholes]
   P --> Q[Quant: GLM 5.3 proposes]
   Q --> R[Risk: Cloudflare Clef judges]
-  R -->|approve: open_round + memo sha256| PR{{Bide program checks user limits}}
+  R -->|approve: open_round + memo sha256| PR{{Aspire program checks user limits}}
   PR -->|out of limits: failed tx| Q
   PR --> A[Dutch auction]
   A -->|take_round| E[Epoch]
@@ -107,9 +107,9 @@ flowchart LR
 ### Yield, honestly
 
 - **Devnet Jupiter Lend pays ≈ $0** — no borrowers. On-chain exchange rates: USDC `token_exchange_price` 1.010325 (flat day over day), WSOL 1.000000 (never accrued).
-- **Mainnet Lend pays ≈ 4% APY** (Jupiter API reference). It accrues continuously (the jlToken share price rises), not as a daily payout. In Bide it stays in Lend: `withdraw_collateral` pays only what the counterparty is owed; the interest reaches the user on `close_plan` / `expire_plan`.
+- **Mainnet Lend pays ≈ 4% APY** (Jupiter API reference). It accrues continuously (the jlToken share price rises), not as a daily payout. In Aspire it stays in Lend: `withdraw_collateral` pays only what the counterparty is owed; the interest reaches the user on `close_plan` / `expire_plan`.
 - **The premium is the main income.** The daily round [`5Ccf…dpcc`](https://explorer.solana.com/address/5CcfmgSseQNn8jQUWCDpBx1pJLrtzzj5ZLUCNbRydpcc?cluster=devnet) paid ≈ 0.54% of notional (after fee) for ~24 h, vs ≈ 0.011%/day for Lend at 4% APY. Quick (10-minute) rounds pay 0.001–0.12% of notional each.
-- **Totals** (snapshot): 25 paid rounds, $0.1465 to users after fee, $0.0163 in Bide fees. Live and current on `/auctions`.
+- **Totals** (snapshot): 25 paid rounds, $0.1465 to users after fee, $0.0163 in Aspire fees. Live and current on `/auctions`.
 
 ## What a round can pay (illustrative)
 
@@ -170,7 +170,7 @@ flowchart LR
     KEEP["Keeper + sampler + maker bots<br/>send chain transactions"]
   end
   subgraph Chain["Solana devnet"]
-    PROG{{"Bide program<br/>holds collateral, runs auction, settles"}}
+    PROG{{"Aspire program<br/>holds collateral, runs auction, settles"}}
     LEND[("Jupiter Lend<br/>collateral earns interest")]
     PYTH["Pyth price updates<br/>verified on-chain"]
   end
@@ -208,7 +208,7 @@ flowchart LR
 
 ```
 programs/bide/src/     Anchor program: state, errors, math, oracle, lend (Jupiter CPI), instructions/
-packages/shared/       IDL, BideClient instruction builders, PDAs, constants
+packages/shared/       IDL, AspireClient instruction builders, PDAs, constants
 tests/src/             LiteSVM tests on dumped devnet binaries (fixtures gitignored)
 worker/src/            pricer, keeper, sampler, makers, mirror, desk (Quant/Risk/memo), agents, chain, pyth, db, http
 app/                   Next.js app: / /earn /plan/[id] /plans /desk /auctions /maker /pool, Blink route

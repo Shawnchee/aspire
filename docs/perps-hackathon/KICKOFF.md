@@ -2,16 +2,16 @@ You are building **Aspire** for the Solana "Perps and Prediction Markets" hackat
 
 ## Read first
 1. `docs/perps-hackathon/PRD.md`: the spec. It decides scope. If something isn't in it, ask before building it.
-2. `ARCHITECTURE.md`: how Bide (the base) works: program, pool, worker loops, pricer.
+2. `ARCHITECTURE.md`: how Aspire's options program (the base) works: program, pool, worker loops, pricer.
 3. `worker/src/` (especially `chain/`, `keeper/`, `pricer/bs.ts`, `makers/`), `packages/shared/`, `app/`.
 
-`CLAUDE.md`, `HACKATHON.md`, `SPEC.md`, `BUILD.md` and `HANDOFF.md` describe the old TOKEN2049 entry. **First task:** rewrite `CLAUDE.md` for Aspire (keep its secrets section word for word) and mark the other four as Bide history.
+`CLAUDE.md`, `HACKATHON.md`, `SPEC.md`, `BUILD.md` and `HANDOFF.md` describe the old TOKEN2049 entry. **First task:** rewrite `CLAUDE.md` for Aspire (keep its secrets section word for word) and mark the other four as history.
 
 ## What Aspire is
-Bide's pool buys options from users (`pool_take_round`). Aspire keeps that pool delta-neutral with a SOL-PERP hedge on **Phoenix** (mainnet), and exposes it as infrastructure: quote API, TypeScript SDK, MCP server. The Bide UI is the first app using it. Options stay on **devnet**. The hedge is **real but small on mainnet**, and the split is labelled everywhere.
+Aspire's pool buys options from users (`pool_take_round`). Aspire keeps that pool delta-neutral with a SOL-PERP hedge on **Phoenix** (mainnet), and exposes it as infrastructure: quote API, TypeScript SDK, MCP server. The Aspire UI is the first app using it. Options stay on **devnet**. The hedge is **real but small on mainnet**, and the split is labelled everywhere.
 
 ## Rules
-- **Only work after tag `pre-perps-hackathon` is scored.** Build new modules, don't rewrite Bide. Keep a running "what's new" list for the README.
+- **Only work after tag `pre-perps-hackathon` is scored.** Build new modules, don't rewrite the options program. Keep a running "what's new" list for the README.
 - **Real money:** ask me before any mainnet transaction that moves funds (deposits, first orders, raising caps). Hard caps live in code: max hedge notional $100, kill switch, dry-run as the default.
 - **Secrets:** follow the secrets section of `CLAUDE.md`. Never print, log or commit keys or `.env`. Check `git diff --cached` before every commit.
 - **No LLM in sizing or pricing.** AI is only for MCP tools and plain-English risk summaries.
@@ -22,7 +22,7 @@ Bide's pool buys options from users (`pool_take_round`). Aspire keeps that pool 
 ## Order of work
 **Day 0, gates (report results before writing feature code):**
 1. Phoenix docs (`docs.phoenix.trade`, `llms.txt`, Rise SDK `@ellipsis-labs/rise`, `github.com/Ellipsis-Labs/rise-public`): confirm SOL-PERP exists, its minimum order size, how wallets get access (there's an invite/whitelist status endpoint), and that register, deposit and market order work from Node with a plain keypair. Read only, no transactions.
-2. Bide devnet health: does the worker run locally, is the pool funded, can rounds still be opened and taken?
+2. Aspire devnet health: does the worker run locally, is the pool funded, can rounds still be opened and taken?
 3. List what I must do by hand (Phoenix sign-up, funding the hedge wallet, copying `keys/` from `~/Desktop/projects/deeznuts/keys`).
 
 **Then follow PRD section 8:**

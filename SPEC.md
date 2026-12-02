@@ -1,6 +1,6 @@
-> **Bide history.** This file describes the earlier TOKEN2049 entry (Bide). It is not the current plan. For Aspire, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
+> **History.** This file describes the earlier TOKEN2049 entry: Aspire's options program, built before this hackathon. It is not the current plan. For the current plan, see `docs/perps-hackathon/PRD.md` and `CLAUDE.md`.
 
-# SPEC — Bide: name your price, get paid until it fills (Solana)
+# SPEC — Aspire: name your price, get paid until it fills (Solana)
 
 > Living doc. Check every decision against `HACKATHON.md` (judging weights).
 > **Build execution plan (accounts, instructions, phases, timeline): `BUILD.md`.**
@@ -299,7 +299,7 @@ One TypeScript (Node) process, `bide-worker`, with four modules. One deploy, one
 | Who can take the other side | — | — | — | whitelisted pro makers (presumably) | anyone (`/maker`), anyone can LP (`/pool`) |
 | Real-world status | mainnet | mainnet | mainnet | **mainnet, audited** | devnet, unaudited |
 
-**One-liner vs Leaps:** "Leaps sells you one option and leaves you to manage it; Bide takes a price and a deadline, runs the whole sequence with an AI desk the Solana program can overrule, earns Jupiter Lend yield on the same collateral, protects you with a CEX-anchored on-chain floor, and lets anyone be the maker, the LP, or share the plan as a Blink."
+**One-liner vs Leaps:** "Leaps sells you one option and leaves you to manage it; Aspire takes a price and a deadline, runs the whole sequence with an AI desk the Solana program can overrule, earns Jupiter Lend yield on the same collateral, protects you with a CEX-anchored on-chain floor, and lets anyone be the maker, the LP, or share the plan as a Blink."
 
 **Answer to "why not Meteora's limit order?"** It's fill-on-touch with no upfront payment; ours pays upfront and fills at expiry. Complements, not competitors. **Premium is ~10× the Lend yield** — Lend is where the collateral lives, not the headline.
 
@@ -326,7 +326,7 @@ Public tools, accounts and reading are fine under the rules. Project code is not
 
 - [x] **Team size and lanes — answer at H0** (answered 2026-10-05: orchestrator + Opus lane agents, decision log) (who owns P / W / A / F in `BUILD.md` §8). Full scope is decided; advisors estimate it at ~3× a solo 36 h, so the lane owners matter more than anything else on this list.
 - [x] Thetanuts: user confirmed it's fine — different product, stack and AI layer.
-- [x] Name: **Bide**.
+- [x] Name chosen (the product is now named **Aspire**).
 - [x] Pyth TWAP: removed 6 Feb 2026 → bucketed sampling is the primary design (§7).
 - [x] SOL/BTC/ETH options listed on Deribit/OKX/Bybit/Binance — use all four (pricing rule in §6). To verify at kickoff: exact Deribit SOL instrument names, rate limits, and which expiries exist.
 - [x] Jupiter Lend devnet USDC market exists — yes (Circle devnet USDC) + WSOL market.
@@ -359,7 +359,7 @@ Public tools, accounts and reading are fine under the rules. Project code is not
 | 2026-10-05 | **Devnet only** — drop Surfpool and mainnet entirely | User wants $0 spend; unaudited program |
 | 2026-10-05 | **Physical delivery settlement** (maker escrows SOL/USDC at take) instead of cash-settle + Jupiter Swap | No swap needed on devnet, fill at exactly the strike, no maker default, nothing mocked |
 | 2026-10-05 | Jupiter integration = Jupiter Lend on both sides (USDC + WSOL markets, verified live on devnet) | Real Jupiter tech in the core flow without needing Swap |
-| 2026-10-05 | Name: **Bide** | User's pick |
+| 2026-10-05 | Name chosen (product now named **Aspire**) | User's pick |
 | 2026-10-05 | ~~Devnet assets: SOL, BTC (tBTC), JUP (tJUP); JUP model-priced~~ (superseded: JUP dropped) | User wants more tokens; JUP has no listed options anywhere |
 | 2026-10-05 | Pool and makers funded with free devnet tokens only (Circle devnet USDC, devnet SOL, our tBTC) | $0 budget; Circle USDC required for Jupiter Lend devnet market |
 | 2026-10-05 | Thetanuts concern closed | User confirmed: different product, stack and AI layer |
@@ -422,7 +422,7 @@ Public tools, accounts and reading are fine under the rules. Project code is not
 | 2026-10-06 | AI v2 revised after Fable review: **no LLM reflection** (deterministic `recent_outcomes` instead — n is tiny and our own makers fill quick rounds, so LLM "lessons" would learn our RNG); makers output spread %, not base units; per-epoch stance; P&L ledger shown; makers blind to desk memo/bounds. Pitch: "Three AI agents — a seller's desk and two buyer makers with opposing theses — negotiate every round in a Dutch auction, and the Solana program decides what's allowed and who gets paid." | Avoid a "staged?" moment; LLMs never do math |
 | 2026-10-06 | AI v2 build details (notes/agents.md): maker stances decided **240 s** before an epoch's auction window (`MAKER_STANCE_LEAD_SECS`; earlier than the desk's 90 s so stance calls don't sit in the serial GLM queue ahead of the desk, which also has priority); a round whose stance is still pending waits ≤ 15 s, then uses the deterministic fallback; **no LLM bid when fair < floor**; LLM bids clamp to [floor, min(start, fair)]; maker GLM calls capped at 30/h (`MAKER_LLM_MAX_PER_HOUR`); `recent_outcomes` may inform auction length, expiry, size and skip only — premiums still come from the price grid; the new tables are in initRepo's required list, so an un-migrated Supabase falls back to memory | LLMs never do arithmetic; latency/quota bounded; no silent DB write failures |
 | 2026-10-06 | **Telegram notifications removed** (worker `notify` module, `/plan` button, `TELEGRAM_BOT_TOKEN` / `NEXT_PUBLIC_TELEGRAM_BOT`) | User decision: not needed for the demo, and the `/start <plan>` linking had an authorization bug (anyone could link any plan). Plan events are still derived and logged by the mirror; the `telegram_links` table stays in old migrations but is unused. |
-| 2026-10-06 | **UI restyle: dark-first terminal style** (Inter, blue-grey neutrals, one evergreen-mint accent, swap-card inputs, compact tables), style language referenced from jup.ag (`app/design-reference.md`) | User asked for a less "vibe-coded" look. Bide keeps its own name, wordmark and voice; no Jupiter brand marks. See `app/brand.md`. |
+| 2026-10-06 | **UI restyle: dark-first terminal style** (Inter, blue-grey neutrals, one evergreen-mint accent, swap-card inputs, compact tables), style language referenced from jup.ag (`app/design-reference.md`) | User asked for a less "vibe-coded" look. Aspire keeps its own name, wordmark and voice; no Jupiter brand marks. See `app/brand.md`. |
 | 2026-10-06 | **6 Oct 08:00 UTC std window outcome:** sell (call) round `5Ccfmg…` on std plan `8kaDR2Sn…` (K $121.10) opened 08:03:10, taken by maker-2 08:08:14 → **settles 7 Oct 08:00 UTC** (only round on that epoch). Buy (put) round `4vsDuo…` on `GZyrcLHj…` opened 08:02:10 and was **cancelled untaken** at pool_open 08:08:13: both makers had bids above the floor but held because the push feed was 227 s old (limit 180 s), and no pool existed | Honest record of the only std window before the demo; drives the next four rows |
 | 2026-10-06 | **Devnet SOL `max_spot_age_secs` 180 → 300 s** (`update_asset`, tx `2RnLpFaa…`, 09:56 UTC); `init-devnet.ts --update` now changes only that field. Supersedes the 180 s row | Feed gaps of 227–320 s blocked takes and opens. **Weaker spot guard** (5 min old spot vs mainnet 30 s) — stated in the README limits |
 | 2026-10-06 | **Backstop pool initialised on devnet:** PDA `3vY4n9Wm…`, deployer = authority + only LP, 25 USDC + 0.5 WSOL; caps 150 bps of notional per premium, 40 USDC open notional, 50% utilisation, 2 USDC per 86,400 s (`scripts/init-pool.ts`) | Without a pool every untaken round was cancelled (10 of 14 rounds 06:11–10:20 UTC) |
@@ -438,7 +438,7 @@ Public tools, accounts and reading are fine under the rules. Project code is not
 
 ## 19. Name
 
-**Bide** (chosen 2026-10-05). "Bide your time": wait patiently for the right moment. Tagline idea: *"Name your price. Get paid until it fills."* (Avoid "get paid to wait" — Jupiter's campaign line.) Domains/handles not yet checked.
+**Aspire** (renamed in Dec 2026; the original name was picked 2026-10-05). Tagline idea: *"Name your price. Get paid until it fills."* (Avoid "get paid to wait" — Jupiter's campaign line.) Domains/handles not yet checked.
 
 ## 20. Startup path (beyond the hackathon)
 
@@ -449,7 +449,7 @@ Public tools, accounts and reading are fine under the rules. Project code is not
 **Hedged options pool (v2 — removes the dependence on outside market makers)**
 The pool takes the other side of every round and cancels its price risk by trading perps. Example: the pool buys a user's $110 SOL put (it gains if SOL falls), so it also buys a little SOL-PERP on Drift (which loses if SOL falls); the two roughly cancel, and the pool keeps the gap between the CEX-anchored floor it paid and the option's model value. Re-hedge as price moves. This is how Lyra/Derive and Premia work on Ethereum; nothing like it is live and liquid on Solana. Not in the hackathon build (perp hedging + mark-to-model NAV is its own project); the unhedged pool's risk is stated on `/pool`.
 
-**Business model — Bide is the platform, not the counterparty**
+**Business model — Aspire is the platform, not the counterparty**
 - **Platform fee: 10% of every premium** (`Config.fee_bps`, admin-settable, capped at 20% in code). Taken on-chain inside `take_round` / `pool_take_round` and sent to the fee wallet's USDC ATA (**devnet: demo-user**; a dedicated wallet before mainnet). Users always see the amount **after** the fee ("you get $1.35"), and their minimum-yield setting is checked after it.
 - **Later:** pool management fee (1–2%/yr) or performance fee (10% of LP profit); optional small cut of Lend interest.
 - **We don't earn by trading against users.** Maker bots and pool deposits are risk capital that can win or lose; revenue comes only from the fee.

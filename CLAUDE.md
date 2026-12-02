@@ -1,17 +1,17 @@
 # Aspire: Solana "Perps and Prediction Markets" hackathon
 
-Aspire keeps Bide's options pool delta-neutral with a SOL-PERP hedge on **Phoenix** (mainnet). It exposes the pool as infrastructure: a quote API, a TypeScript SDK and an MCP server. Options stay on **devnet**. The hedge is **real but small, on mainnet**. Label that split everywhere.
+Aspire keeps its options pool delta-neutral with a SOL-PERP hedge on **Phoenix** (mainnet). It exposes the pool as infrastructure: a quote API, a TypeScript SDK and an MCP server. Options stay on **devnet**. The hedge is **real but small, on mainnet**. Label that split everywhere.
 
 Submissions close **Tue 8 Dec 2026, 4:00 pm ET** (21:00 UTC; Wed 5 am MYT).
 
 ## Read first
 - `docs/perps-hackathon/PRD.md` is the spec and decides scope. If something isn't in it, ask before building it. Update its day plan (section 8) at the end of each day: done, slipped, why.
 - `docs/perps-hackathon/KICKOFF.md` is the build brief: rules and order of work.
-- `ARCHITECTURE.md` describes how Bide (the base) works: program, pool, worker loops, pricer.
-- `HACKATHON.md`, `SPEC.md`, `BUILD.md` and `HANDOFF.md` are **Bide history** (the TOKEN2049 entry). They are not the current plan.
+- `ARCHITECTURE.md` describes how Aspire's options program (built before the hackathon, tag `pre-perps-hackathon`) works: program, pool, worker loops, pricer.
+- `HACKATHON.md`, `SPEC.md`, `BUILD.md` and `HANDOFF.md` are **history**: the TOKEN2049 entry that produced Aspire's options program (built before the hackathon, tag `pre-perps-hackathon`). They are not the current plan.
 
 ## Rules
-- **Only work after tag `pre-perps-hackathon` (`664074d`) is scored.** Build new modules (`worker/src/risk/`, `worker/src/phoenix/`, the hedge keeper, the SDK, the MCP server). Don't rewrite Bide. Keep a running "what's new" list for the README.
+- **Only work after tag `pre-perps-hackathon` (`664074d`) is scored.** Build new modules (`worker/src/risk/`, `worker/src/phoenix/`, the hedge keeper, the SDK, the MCP server). Don't rewrite the options program. Keep a running "what's new" list for the README.
 - **No mainnet transactions, ever** (user decision 2026-12-02). The Phoenix hedge is **simulated**: real sizing from the devnet pool, fills at Phoenix mainnet live mark + taker fee + real funding. Label it `mode: "simulated"` everywhere. Caps stay in code: max hedge notional $100, kill switch.
 - **No LLM in sizing or pricing.** AI is only for the MCP tools and plain-English risk summaries.
 - **Honesty:** never fake data or tx links. If hedged loses to unhedged, show it. Mark anything unverified.
@@ -20,7 +20,7 @@ Submissions close **Tue 8 Dec 2026, 4:00 pm ET** (21:00 UTC; Wed 5 am MYT).
 
 ## Facts checked on Day 0 (2026-12-02)
 - Phoenix SOL market: symbol `SOL`, market `71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2`. One lot is 0.01 SOL. Taker fee is 3.5 bps. Funding settles hourly. API: `https://perp-api.phoenix.trade`. SDK: `@ellipsis-labs/rise` 0.11.x, built on `@solana/kit` (not web3.js v1). There is no devnet. The exchange reports `gated: true`.
-- Bide pool PDA `3vY4n9WmQg7PR1W4HJb3zvKRHFevCDgGavdz7FE6u7Q6`. Its caps: open notional ≤ 40 USDC and spend ≤ 2 USDC per 24 h.
+- Aspire pool PDA `3vY4n9WmQg7PR1W4HJb3zvKRHFevCDgGavdz7FE6u7Q6`. Its caps: open notional ≤ 40 USDC and spend ≤ 2 USDC per 24 h.
 
 ## Secrets (strict)
 - Wallet keypairs live only in `keys/` (gitignored, chmod 600). Public keys are in `WALLETS.md`.

@@ -1,4 +1,4 @@
--- Bide AI agents v2 (docs/ai-agents.md, as revised 2026-10-06): maker agent stances + per-round bid ledger with P&L,
+-- Aspire AI agents v2 (docs/ai-agents.md, as revised 2026-10-06): maker agent stances + per-round bid ledger with P&L,
 -- intake runs, and the rounds columns that the desk's deterministic `recent_outcomes` tool needs.
 -- Worker writes with the service key (bypasses RLS). anon/authenticated may only SELECT the public tables.
 -- No LLM "lessons" table: reflection memory was cut in favour of deterministic outcome statistics.

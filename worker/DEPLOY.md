@@ -19,7 +19,7 @@ SSH: key-only (`PasswordAuthentication no` in `/etc/ssh/sshd_config`).
 
 ## 2. Code
 ```bash
-git clone <repo> ~/bide && cd ~/bide          # or rsync the working tree (exclude keys/, .env*, node_modules/)
+git clone <repo> ~/aspire && cd ~/aspire          # or rsync the working tree (exclude keys/, .env*, node_modules/)
 pnpm install --frozen-lockfile
 pnpm --filter @aspire/worker test                # must pass on the VM too
 ```
@@ -61,7 +61,7 @@ Check names only: `sed 's/=.*//' /etc/bide/worker.env` and `awk -F= '{print $1, 
 
 ## 4. Start
 ```bash
-cd ~/bide/worker
+cd ~/aspire/worker
 pm2 start ecosystem.config.cjs          # the config parses /etc/bide/worker.env itself (pm2 7 ignores env_file); BIDE_ENV_FILE overrides the path
 pm2 save && pm2 startup                 # restart on reboot (run the printed sudo command)
 pm2 logs bide-worker --lines 50         # JSON lines; no secrets are logged (env shows SET/EMPTY only)

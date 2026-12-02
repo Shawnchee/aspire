@@ -6,7 +6,7 @@
 - Routes: `/` `/earn` `/plan/[id]` `/plans` `/desk` `/maker` `/pool` `/auctions`, `/actions.json`,
   `/api/actions/plan` (Blink GET/POST), `/api/actions/icon`, `/api/health`, `/api/quotes/[asset]`,
   `/api/desk/preview`, `/api/desk/runs/[id]`, `/api/waitlist`.
-- Wired to `@aspire/shared` `BideClient` (create_plan, pause_plan, close_plan, take_round, account decode).
+- Wired to `@aspire/shared` `AspireClient` (create_plan, pause_plan, close_plan, take_round, account decode).
   All signing is gated on the program account being **executable on devnet** (it was not deployed at 16:00 UTC);
   until then buttons are disabled with an honest message. No mock data anywhere.
 - Live spot on `/` and `/earn` comes from the devnet Pyth push feed `7AviUf9…` decoded client-side (no key).
@@ -19,7 +19,7 @@
   for everyone (ERR_PNPM_IGNORED_BUILDS), which would also break Vercel installs.
 - Brand: "Evergreen Ledger" (light-first, evergreen accent, Instrument Serif + Geist) — `app/brand.md`.
 - Wallets: Phantom + Solflare adapters only (not `wallet-adapter-wallets`, which drags in ~500 deps).
-- create_plan tx: `app/lib/tx.ts::buildCreatePlanTx` = [Sell: wrap SOL→WSOL] + `BideClient.createPlan` ixs
+- create_plan tx: `app/lib/tx.ts::buildCreatePlanTx` = [Sell: wrap SOL→WSOL] + `AspireClient.createPlan` ixs
   (which already include the 400k CU ix — tx.ts never adds a second one) → v0 message, Lend ALT from
   `NEXT_PUBLIC_LEND_ALT` when set. Plan nonce = `unix*1000 + rand(1000)`; redirect to `/plan/<planPda>?sig=`.
 - take_round on `/maker`: put rounds on SOL wrap exactly `size` lamports into the maker's WSOL ATA in the same tx.
@@ -45,7 +45,7 @@
 - **W:** `/desk/preview` contract matches (`Authorization: Bearer`, body fields, `{desk_run_id}` 202). The app polls
   `GET /desk/runs/:id` through `/api/desk/runs/[id]` every 1.2 s for streamed steps.
 - **P:** publish the Lend ALT address → set `NEXT_PUBLIC_LEND_ALT`. Pool builders (`poolDeposit/poolWithdraw`)
-  in `BideClient` once the handlers are enabled → wire in `app/lib/bide-client.ts` (`poolDepositIxs`).
+  in `AspireClient` once the handlers are enabled → wire in `app/lib/aspire-client.ts` (`poolDepositIxs`).
 - **Vercel env:** see `app/.env.example` (names only). Root directory = `app`, install from repo root (pnpm workspace).
 
 ## Not done / known gaps (honest)

@@ -1,6 +1,6 @@
-# Bide architecture
+# Aspire architecture
 
-This document describes how Bide works as built. It is checked against the code in `programs/`, `worker/`, `app/`, `packages/shared/` and `supabase/migrations/`, and against the devnet logs in `notes/`. Items marked "(unverified)" could not be checked from the repo.
+This document describes how Aspire works as built. It is checked against the code in `programs/`, `worker/`, `app/`, `packages/shared/` and `supabase/migrations/`, and against the devnet logs in `notes/`. Items marked "(unverified)" could not be checked from the repo.
 
 ## 1. System overview
 
@@ -21,7 +21,7 @@ flowchart TB
     Q[[serial LLM queue]]
   end
   subgraph SOL["Solana devnet"]
-    P{{Bide program}}
+    P{{Aspire program}}
     JL[(Jupiter Lend)]
     PY[Pyth receiver rec2]
     WH[Wormhole]
@@ -51,7 +51,7 @@ flowchart TB
 
 - **App:** Next.js on Vercel, root directory `app/`. It reads accounts from devnet RPC and history from Supabase. It builds and signs user transactions in the browser.
 - **Worker:** one Node process under pm2 on an ECS VM. Public URL `https://bide-worker.47.250.173.246.sslip.io` (`/health` answered `ok: true, repo: supabase, chain: live`). It binds to the address in `HOST` (default `127.0.0.1`; on the VM, the Docker bridge IP) so only the reverse proxy can reach it. The proxy is the VM's existing Traefik (Coolify) with one added route file: `bide-worker.47.250.173.246.sslip.io` → `http://10.0.1.1:8787`, Let's Encrypt TLS (verified: HTTPS `/health` 200, `/desk/preview` without the secret 401). `/desk/preview` and `/intake` require `WORKER_SHARED_SECRET` (constant-time compare, fails closed when unset).
-- **Chain:** the Bide program on devnet, which calls Jupiter Lend and reads Pyth price accounts verified through Wormhole.
+- **Chain:** the Aspire program on devnet, which calls Jupiter Lend and reads Pyth price accounts verified through Wormhole.
 
 ## 2. On-chain program
 
@@ -103,7 +103,7 @@ The agent key can propose anything; `open_round` (`instructions/round.rs`) rejec
 - `take_round`: the maker pays the current auction price. `fee_bps` of it goes to the fee recipient; the rest goes to the plan owner at once. The maker escrows the delivery side: `size` WSOL for a put, `strike × size` USDC for a call.
 - `resolve_round`: if exercised, the escrow goes to the owner (SOL at the strike for a put, USDC for a call) and the plan records a pending settlement. If not, the escrow goes back to the maker. Collateral stays in Lend.
 - `withdraw_collateral`: pays the maker from the plan's Lend position by **withdraw-by-amount**, so the maker receives exactly `strike × size` USDC (put) or `size` WSOL (call).
-- Bide is never the counterparty. Its only income is the on-chain fee.
+- Aspire is never the counterparty. Its only income is the on-chain fee.
 
 ### Permissionless exits
 
@@ -135,7 +135,7 @@ sequenceDiagram
   autonumber
   actor U as User
   participant K as Keeper + desk
-  participant P as Bide program
+  participant P as Aspire program
   participant M as Maker / pool
   participant S as Sampler
   U->>P: create_plan (collateral to Jupiter Lend)
@@ -305,7 +305,7 @@ RLS is on for every table. The worker writes with the service key. Realtime is e
 
 - **Routes:** `/`, `/earn`, `/plan/[id]`, `/plans`, `/desk`, `/auctions`, `/maker`, `/pool`. Server routes: `/api/desk/preview`, `/api/desk/runs/[id]`, `/api/intake`, `/api/intake/[id]`, `/api/quotes/[asset]`, `/api/health`, `/api/waitlist`, and the Blink pair `/actions.json` + `/api/actions/plan`.
 - **Worker proxy:** server routes add the shared secret, validate the body (only known keys) and rate-limit before calling the worker. The browser never sees the secret.
-- **Transactions** (`app/lib/tx.ts`): `create_plan` is built with `@aspire/shared` `BideClient`. Sell plans wrap SOL into WSOL in the same transaction. The message is v0 and uses the Lend lookup table from `NEXT_PUBLIC_LEND_ALT`. `/maker` lets any wallet call `take_round`.
+- **Transactions** (`app/lib/tx.ts`): `create_plan` is built with `@aspire/shared` `AspireClient`. Sell plans wrap SOL into WSOL in the same transaction. The message is v0 and uses the Lend lookup table from `NEXT_PUBLIC_LEND_ALT`. `/maker` lets any wallet call `take_round`.
 - **Wallets:** Phantom and Solflare adapters.
 - **Spot** on `/` and `/earn` is decoded client-side from the Pyth push feed.
 - **Blink:** `GET /api/actions/plan` returns a card; `POST` returns a `create_plan` transaction for the given wallet. Rendering on dial.to with a v0 transaction is unverified.

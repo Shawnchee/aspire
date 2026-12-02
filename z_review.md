@@ -1,4 +1,4 @@
-# Adversarial Review — deeznuts (bide)
+# Adversarial Review — deeznuts (Aspire)
 
 **Date:** 2026-10-06
 **Scope:** Solana program (`programs/bide`), worker service (`worker/src`, `worker/test`, `supabase/`), frontend (`app/`). ~18k lines reviewed across three parallel adversarial reviewers.
@@ -153,7 +153,7 @@ Wipes `public` and recreates init + waitlist schemas but omits the `202610060900
 ## HIGH
 
 **A-H1. Default public RPC + aggressive `getProgramAccounts` polling can kill the live demo.**
-`app/lib/env.ts:2` falls back to `https://api.devnet.solana.com`; `app/components/maker/maker-board.tsx:111-124` calls `fetchAuctionRounds` (`getProgramAccounts`, `app/lib/bide-client.ts:184-192`) every 4 s per visitor; one failed poll replaces the whole board with the error `EmptyState` (last good rows discarded). App isn't on Vercel yet, so `NEXT_PUBLIC_RPC_URL` is unset in the deploy target until someone remembers it.
+`app/lib/env.ts:2` falls back to `https://api.devnet.solana.com`; `app/components/maker/maker-board.tsx:111-124` calls `fetchAuctionRounds` (`getProgramAccounts`, `app/lib/aspire-client.ts:184-192`) every 4 s per visitor; one failed poll replaces the whole board with the error `EmptyState` (last good rows discarded). App isn't on Vercel yet, so `NEXT_PUBLIC_RPC_URL` is unset in the deploy target until someone remembers it.
 *Scenario:* judges open `/maker` (the "anyone can take an auction" showcase), the public endpoint 429s within a minute or two, and the page flips to "Couldn't read auctions from Solana" — exactly the "live URL dead when judges click" hard-drop SPEC §22 warns about.
 *Fix:* fail the production build if `NEXT_PUBLIC_RPC_URL` is missing (or bake the Helius URL in Vercel env now); add a `dataSize` filter to `getProgramAccounts`; on poll error keep previous rows with a "stale" badge instead of emptying the list.
 

@@ -22,7 +22,7 @@ Written 2026-10-05, about 15:20 UTC. The code is in `worker/` (the A lane owns `
 - **DB:** all access goes through `worker/src/db/`. Supabase is used if `SUPABASE_URL` and `SUPABASE_SERVICE_KEY` are set; otherwise an in-process store with the same interface.
   - Migration: `supabase/migrations/20261005150000_init.sql`.
 - **Keeper and makers:** the decision logic is pure functions with unit tests. The executors are wired to the chain.
-- **Chain client** (`worker/src/chain/anchor.ts`): built on the P lane's `BideClient` and IDL from `@aspire/shared`.
+- **Chain client** (`worker/src/chain/anchor.ts`): built on the P lane's `AspireClient` and IDL from `@aspire/shared`.
   - `pool_take_round` and `flip_plan` are built locally from the IDL, because the shared client has no builder for them yet.
   - The PDA, schedule-constant and min-premium mirrors are **cross-checked against `@aspire/shared` in tests**.
 - **Pyth posting:** `scripts/pyth/post.ts` is copied to `worker/src/pyth/post.ts` (Plan A passed). `post_sample` runs in tx B with the close ixs (closeUpdateAccounts).
@@ -83,7 +83,7 @@ The 1-day spot−5% case fails honestly. No venue has a usable bid that far out 
 ## Stubbed / waiting
 - **The program is not deployed on devnet yet** (`4bwT…` has no account). The worker's `chain-init` loop retries every 60 s and starts mirror, keeper and makers once the program **and Config** exist. No keeper or maker transaction has run on devnet yet, so every write path is **unverified on-chain**:
   - open_epoch, open_round, take_round, pool_take_round, cancel, post_sample, resolve, withdraw, unwind, expire, flip.
-  - Account names come from the IDL and `BideClient`, so they should be right, but they have not been executed.
+  - Account names come from the IDL and `AspireClient`, so they should be right, but they have not been executed.
 - `pool_take_round` / `flip_plan` program bodies looked like stubs at 15:10 UTC. My builders follow the frozen IDL layout, with remaining accounts for flip = USDC Lend 13 + asset Lend 13, per the `plan.rs` doc comment.
 - Supabase keys are missing, so the in-process repo is in use. The migration has not been applied yet.
 - `TELEGRAM_BOT_TOKEN` is EMPTY, so notify is off. `ZAI_*` / `CF_*` are missing, so the desk returns `status: error` and no rounds open.

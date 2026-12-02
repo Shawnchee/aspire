@@ -1,12 +1,12 @@
-# Bide — technical pitch script (reference / Q&A source; the stage slot is a ≤ 3 min video only — see DEMO-SCRIPT.md)
+# Aspire — technical pitch script (reference / Q&A source; the stage slot is a ≤ 3 min video only — see DEMO-SCRIPT.md)
 
 ## 0. One line (10 s)
-"Bide turns a limit order into income: name the price you want to buy or sell SOL at, and get paid up front every round while you wait — with your money earning Jupiter Lend interest. An AI desk runs it; a Solana program enforces your limits."
+"Aspire turns a limit order into income: name the price you want to buy or sell SOL at, and get paid up front every round while you wait — with your money earning Jupiter Lend interest. An AI desk runs it; a Solana program enforces your limits."
 
 ## 1. Problem (20 s)
 "A limit order earns nothing while it waits — you hand the market a free option on your price. Option yield fixes that, but it needs options knowledge and manual re-opening every week. Binance Dual Investment has ~500K users doing this on a CEX; nothing on Solana runs a price goal for a beginner."
 
-## 2. What Bide does (20 s)
+## 2. What Aspire does (20 s)
 "You say 'buy SOL at 110 by November'. Under the hood that's a cash-secured put, sold round after round. Every round a market maker pays you a premium up front. If SOL settles below your price you buy at exactly 110; if not, you keep your USDC. Either way you keep the premium, and the USDC sits in Jupiter Lend earning interest."
 
 ## 3. The AI roles — who does what and why (60 s)
@@ -30,7 +30,7 @@ Say: "The agent is allowed to try; the program decides. Every decision is hashed
 "Thirty-second auctions and ten verified oracle samples per epoch only cost cents here. One program composes Jupiter Lend, Pyth and Wormhole — and any app can open a plan by CPI or a Blink."
 
 ## 7. Business + honesty (15 s)
-"Bide takes 10% of each premium, on-chain; it's never the counterparty. It's devnet and unaudited; the two AI makers are our demo liquidity — anyone can be a maker. Next: real market makers with perp hedging, an audit, and licensing."
+"Aspire takes 10% of each premium, on-chain; it's never the counterparty. It's devnet and unaudited; the two AI makers are our demo liquidity — anyone can be a maker. Next: real market makers with perp hedging, an audit, and licensing."
 
 ## 8. Close (5 s)
 "Name your price. Get paid until it fills."
