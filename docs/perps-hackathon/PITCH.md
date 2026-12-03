@@ -11,6 +11,36 @@ Anyone can build an options UI on Solana. Almost nobody can be the counterparty,
 2. **Pool plus hedge.** The options pool (Solana devnet) takes the other side. A keeper measures the pool's SOL delta every 5 s and holds the opposite SOL-PERP position. Fills are simulated at Phoenix's live mainnet mark, with its 3.5 bp taker fee and real funding. Hard limits: $100 hedge notional cap, 0.05 SOL rebalance band, kill switch.
 3. **API, SDK, MCP.** The same quote is one HTTP call (`POST /v1/rfq`), one SDK method (`aspire.rfq()`), or one MCP tool (`request_rfq`). The MCP server has 5 tools: `get_quote`, `request_rfq`, `pool_risk`, `hedge_status`, `risk_summary`. Pricing and hedge sizing are plain code, no LLM.
 
+## How a price is made (say this, it matters)
+1. **Collect.** Every few seconds Aspire reads SOL option quotes from Deribit, OKX, Bybit and Binance.
+2. **Clean.** It drops quotes that have no bid, a spread that's too wide, or stale data. At least 2 venues must be left, or there is no quote.
+3. **Agree.** It turns each venue's prices into implied volatility (how much the market expects SOL to swing) and takes the **median**.
+4. **Price.** Black-Scholes turns that volatility, SOL's price, the strike and the time left into a fair price.
+5. **Quote.** Aspire sets its buy and sell prices around fair. For a combo, each leg is priced this way and summed into one firm price, valid for 30 s.
+
+Line: "No one at Aspire sets prices. We take the median volatility from four options exchanges and price with Black-Scholes, all in plain code."
+
+**Settlement** uses Pyth: at expiry the devnet program reads SOL's price from Pyth Hermes. Hermes now needs a paid plan for crypto feeds, so devnet rounds unwind instead: the pool gets its WSOL back and the user keeps the premium.
+
+## Delta hedging, worked example
+Delta is how much an option's value moves when SOL moves $1.
+
+1. SOL is $68. The pool buys a put on 1 SOL that pays if SOL ends below $66. Its delta is about **−0.30**: SOL −$1 means the put gains about $0.30, and SOL +$1 means it loses about $0.30. The pool now acts as if it were **short 0.30 SOL**.
+2. The keeper goes **long 0.30 SOL of SOL-PERP** (Phoenix price, simulated fill).
+
+| SOL moves | Put | Perp (long 0.30) | Total |
+|---|---|---|---|
+| −$1 → $67 | +$0.30 | −$0.30 | ≈ $0 |
+| +$1 → $69 | −$0.30 | +$0.30 | ≈ $0 |
+
+3. Delta changes as SOL moves. If SOL falls to $66, the put's delta might be −0.50, so the keeper buys 0.20 more. It checks every 5 s and trades only when it is off by more than 0.05 SOL.
+
+**What it does not remove:** big jumps between checks (gamma), and whether SOL actually moves more or less than the volatility the pool paid for. Each rebalance also pays a 3.5 bp fee plus funding. Backtest (96 days): hedged −$44.64 vs unhedged −$39.61, with 44% lower daily swings. The hedge cuts direction risk; it doesn't earn.
+
+**How the pool earns:** from the gap between its quote and fair value, buying a little below fair and selling a little above. Hedging protects that gap from SOL's direction.
+
+Line: "The pool buys options, which leaves it exposed to SOL's direction. Every 5 seconds a keeper cancels that out with an opposite SOL-PERP position at Phoenix's live price."
+
 ## Who uses it
 - Wallets and trading apps that want an options tab without running a desk.
 - AI agents: "quote me a 66/68/70 call butterfly" works today through MCP.
