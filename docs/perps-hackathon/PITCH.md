@@ -1,7 +1,7 @@
 # Aspire: pitch sheet
 
 ## One line
-Aspire is delta-hedged options infrastructure for Solana. Apps and AI agents can ask for a firm quote on any SOL option structure. Aspire's pool takes the other side and offsets the price risk with a SOL-PERP hedge priced on Phoenix.
+Aspire is delta-hedged options infrastructure for Solana (v1: SOL). Apps and AI agents take a standing quote from the board or ask for a custom one by RFQ. Aspire's market-maker pool takes the other side and offsets the price risk with a SOL-PERP hedge priced on Phoenix.
 
 ## The problem (say it in 10 seconds)
 Anyone can build an options UI on Solana. Almost nobody can be the counterparty, because whoever takes the other side carries SOL price risk they can't easily hedge on-chain. So option liquidity is thin and every app has to build its own desk.
@@ -10,6 +10,20 @@ Anyone can build an options UI on Solana. Almost nobody can be the counterparty,
 1. **RFQ.** Ask for a vanilla, spread, butterfly, condor or iron condor. You get one firm price for the package within milliseconds, valid for 30 s, with max gain, max loss, breakevens and the payoff chart. Each leg is priced from a consensus of Deribit, OKX, Bybit and Binance implied vols; at least two venues must agree.
 2. **Pool plus hedge.** The options pool (Solana devnet) takes the other side. A keeper measures the pool's SOL delta every 5 s and holds the opposite SOL-PERP position. Fills are simulated at Phoenix's live mainnet mark, with its 3.5 bp taker fee and real funding. Hard limits: $100 hedge notional cap, 0.05 SOL rebalance band, kill switch.
 3. **API, SDK, MCP.** The same quote is one HTTP call (`POST /v1/rfq`), one SDK method (`aspire.rfq()`), or one MCP tool (`request_rfq`). The MCP server has 5 tools: `get_quote`, `request_rfq`, `pool_risk`, `hedge_status`, `risk_summary`. Pricing and hedge sizing are plain code, no LLM.
+
+## v1 scope, and what comes next
+**v1 (this build): SOL options on Solana devnet, from a market-maker pool.**
+- **Market-maker pool, not an AMM.** There is no price curve and no public liquidity providers. A pricing engine sets every quote, the pool takes the trade, and the keeper delta-hedges it. The team funds the pool on devnet.
+- **Two ways to trade:**
+  - **Board:** standing firm quotes for single puts and calls, so a user can take one in one click.
+  - **RFQ:** a custom quote for anything else (spread, butterfly, condor, iron condor).
+- **On-chain today:** a single option the user sells, which the pool buys. Everything else is quote and risk only.
+
+**Next: more assets on Solana.**
+- BTC and ETH first. Options settle in USDC against a Pyth price, so the underlying token doesn't need to live on Solana. Each asset needs two things: option quotes from at least two venues, and a Solana perp to hedge with.
+- After that: multi-leg settlement on-chain, outside liquidity providers, and hedging as a service for other teams' pools.
+
+**The moat** isn't the RFQ form. It's the combination: venue-consensus pricing, a counterparty that hedges itself, and one API, SDK and MCP surface on top. A team that wants options on Solana would otherwise have to build all three.
 
 ## How to frame the infra
 **Aspire is a delta-hedged options liquidity layer for Solana.** An app plugs in and gets two things it would otherwise have to build:
