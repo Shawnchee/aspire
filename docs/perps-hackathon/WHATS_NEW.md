@@ -19,3 +19,6 @@ Running list for the README. Everything here was built during the hackathon (fro
 | 2 Dec | Rules desk replaces the LLM desk for opening rounds (no LLM in sizing or pricing) | `worker/src/desk/rules.ts` | Done, tests |
 | 2 Dec | Keeper skips desk runs and `open_round` while the Pyth push feed is too old to last through a pool take | `worker/src/keeper/index.ts` | Done |
 | 2 Dec | Pricer spot fallback: Phoenix oracle, then on-chain Pyth push feed, when Hermes refuses | `worker/src/index.ts`, `worker/src/pyth/push-feed.ts` | Done |
+| 3 Dec | First 3 rounds taken by the pool on devnet, hedged by the keeper in the simulator (Must 7); devnet asset price-age limit raised to 4,200 s for the hourly push feed | README "Real run" | Done, tx links. Not settled (Hermes needs a paid plan for crypto feeds) |
+| 3 Dec | Rules desk skips a round whose premium prices to zero (the program needs premium > 0) | `worker/src/desk/rules.ts` | Done, test |
+| 3 Dec | App repositioned as infrastructure: new home (RFQ, hedge, API/SDK/MCP, live hedge numbers), nav trimmed to RFQ, Hedge, Earn, My plans; AI desk wording removed | `app/` | Done |

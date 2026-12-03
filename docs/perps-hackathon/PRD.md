@@ -149,3 +149,7 @@ Clash: Reverie's DLMM ownership test is also on 3–4 Dec. Decide which slips.
 - Done: decision to simulate the hedge (no mainnet). Built the hedge keeper and simulated broker, ledger, `/v1` API (risk, hedge, quote, summary), `@aspire/sdk`, `@aspire/mcp`, `/hedge` page, Supabase migration, backtest, README. Private repo `github.com/Shawnchee/aspire`. 233 worker + 7 SDK + 5 MCP tests pass. Live run: the keeper hedged the real devnet pool delta (0.3476 SOL → 35 lots at $72.41).
 - Blocked: devnet rounds taken by the pool (Must 7). The devnet Pyth push feed was 16 min stale, the program needs ≤ 300 s, and the Hermes key is not entitled, so we can't refresh the feed. The AI desk also vetoed one proposal on wording (Aspire guardrail). Fix: a Pyth API key (free trial at app.pyth.com) lets the keeper refresh the feed and settle epochs.
 - Not built: Supabase mirror of the ledger (project offline; file store in use). Phoenix Flight registration (stretch, needs mainnet).
+
+**Thu 3 Dec**
+- Done: Must 7. The devnet push feed updates hourly and always just after the quick windows, so we raised the asset's `max_spot_age_secs` to 4,200 s (admin `update_asset`, devnet only, stated in the README). The pool took 3 rounds (06:20, 06:50, 06:51 UTC) and the keeper rebalanced the simulated hedge. Rules desk now skips zero premiums. Home page rebuilt around the infra.
+- Blocked, accepted: settlement. Since 26 Aug 2026 Hermes needs a key and crypto feeds are not on the free plan; the hourly push feed can't fill 10 s buckets. Rounds unwind safely instead. Stated as a limit.
