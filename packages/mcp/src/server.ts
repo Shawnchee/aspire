@@ -1,7 +1,7 @@
 // Aspire MCP server: tools over the Aspire public API (reads plus RFQ quotes). No tool signs or sends a transaction.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { AspireClient, AspireApiError, type Quote, type RfqQuote } from "@aspire/sdk";
+import { AspireClient, AspireApiError, type Quote, type RfqQuote, type Board } from "@aspire/sdk";
 
 export const DEFAULT_API_URL = "http://127.0.0.1:8787";
 
@@ -45,6 +45,17 @@ export function rfqLine(q: RfqQuote): string {
     `Max gain ${bound(q.maxGainUsd)}, max loss ${bound(q.maxLossUsd)}, breakevens ${q.breakevens.map(usd).join(", ") || "none"}. ` +
     `Your delta ${sol(q.requesterDeltaSol)}; Aspire hedges ${sol(q.hedge.perpSol)} SOL-PERP on Phoenix (simulated). ` +
     `${q.execution.onchain ? "Executable on devnet." : `Not executable on-chain: ${q.execution.reason}.`}`
+  );
+}
+
+export function boardLine(b: Board): string {
+  const cells = [...b.puts, ...b.calls];
+  const ok = cells.filter((c) => c.accepted).length;
+  const row = (c: Board["puts"][number]) =>
+    `${c.type} ${usd(c.strike)}: ${c.premiumUsd === null ? "unpriced" : `you receive ${usd(c.premiumUsd)}`}${c.accepted ? " (takeable)" : ` (not takeable: ${c.reasons.join("; ") || "no reason given"})`}`;
+  return (
+    `Board for ${new Date(b.expiry * 1000).toISOString()}, ${b.size} SOL, spot ${usd(b.spot)}, indicative until ${new Date(b.validUntil).toISOString()}: ${ok}/${cells.length} cells takeable.\n` +
+    cells.map(row).join("\n")
   );
 }
 
@@ -96,6 +107,49 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
       run(async () => {
         const q = await client.rfq({ structure, type, strikes, expiry: expiry_unix_secs, size, direction });
         return { content: [{ type: "text", text: `${rfqLine(q)}\n\n${json(q)}` }] };
+      }),
+  );
+
+  server.registerTool(
+    "get_board",
+    {
+      title: "Aspire standing quote board",
+      description:
+        "Indicative cached 'sell to the pool' prices for SOL puts (below spot) and calls (above spot) at one listed expiry. Stores nothing. " +
+        "Take a takeable cell with take_board_quote, which re-prices it. Refused or unpriced cells carry the reason. Use request_rfq for custom structures. " + NOTE,
+      inputSchema: {
+        expiry_unix_secs: z.number().int().positive().optional().describe("Listed expiry as unix seconds (default: first Friday 08:00 UTC at least 2.5 days out)"),
+        size: z.number().positive().optional().describe("SOL per option, 0.01 to 10 (default 0.1)"),
+      },
+      annotations: READ_ONLY,
+    },
+    ({ expiry_unix_secs, size }) =>
+      run(async () => {
+        const b = await client.board({ expiry: expiry_unix_secs, size });
+        return { content: [{ type: "text", text: `${boardLine(b)}\n\n${json(b)}` }] };
+      }),
+  );
+
+  server.registerTool(
+    "take_board_quote",
+    {
+      title: "Take an Aspire board quote",
+      description:
+        "Take one cell of the standing board: re-prices that SOL put or call sell-to-the-pool through the RFQ path, stores a fresh firm 30-second quote for you and accepts it. " +
+        "Returns the devnet plan to create; signs nothing. Fails with the pool's reason if the pool would not take it. " + NOTE,
+      inputSchema: {
+        type: z.enum(["put", "call"]).describe("Option type"),
+        strike: z.number().positive().describe("Strike in USD (from get_board)"),
+        expiry_unix_secs: z.number().int().positive().describe("Listed expiry as unix seconds (from get_board)"),
+        size: z.number().positive().describe("SOL per option, 0.01 to 10"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ type, strike, expiry_unix_secs, size }) =>
+      run(async () => {
+        const a = await client.takeBoard({ type, strike, expiry: expiry_unix_secs, size });
+        const p = a.next.plan;
+        return { content: [{ type: "text", text: `Taken: you receive ${usd(-a.quote.netPremiumUsd)} for ${p.size} SOL ${type} ${usd(p.strike)}. Next on devnet: a ${p.side} plan at ${usd(p.strike)} for ${p.size} SOL. ${a.next.note}\n\n${json(a)}` }] };
       }),
   );
 
