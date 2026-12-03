@@ -5,6 +5,7 @@ import { Providers } from "@/components/providers";
 import { SiteHeader } from "@/components/site/header";
 import { Wordmark } from "@/components/site/wordmark";
 import { StatusBanner } from "@/components/site/status-banner";
+import { AppChrome } from "@/components/site/chrome";
 import "./globals.css";
 
 const sans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], weight: ["400", "500", "700"], display: "swap" });
@@ -22,9 +23,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <Providers>
-          <SiteHeader />
-          <StatusBanner />
+          <AppChrome><SiteHeader /><StatusBanner /></AppChrome>
           <main className="flex-1">{children}</main>
+          <AppChrome>
           <footer className="border-t border-ink bg-secondary">
             <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="flex flex-wrap items-center gap-4">
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </nav>
             </div>
           </footer>
+          </AppChrome>
         </Providers>
       </body>
     </html>

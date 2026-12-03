@@ -327,3 +327,8 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Landing headline: words blur in once (dream.trade-style), off for reduced motion. */
+@keyframes blur-in { from { opacity: 0; filter: blur(12px); transform: translateY(6px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.blur-in { display: inline-block; animation: blur-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .blur-in { animation: none; } }

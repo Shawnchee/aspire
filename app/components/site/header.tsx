@@ -11,10 +11,12 @@ import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
 const NAV = [
+  { href: "/trade", label: "Board" },
   { href: "/rfq", label: "RFQ" },
   { href: "/hedge", label: "Hedge" },
   { href: "/earn", label: "Earn" },
   { href: "/plans", label: "My plans" },
+  { href: "/infra", label: "Infra" },
 ];
 
 export function SiteHeader() {
