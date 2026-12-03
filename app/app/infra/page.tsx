@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { LiveStats } from "@/components/landing/live-stats";
 import { Window } from "@/components/site/bits";
+import { AgentPrompt } from "@/components/landing/agent-prompt";
 
 const PILLARS = [
   {
@@ -65,8 +66,11 @@ export default function Home() {
             Firm SOL option quotes, delta-hedged with SOL-PERP on Phoenix. One API, SDK and MCP tool.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Link href="/rfq" className={`${btn} bg-ink text-background hover:bg-ink/80`}>
-              Request a quote <ArrowRight className="size-4" aria-hidden />
+            <Link href="#build" className={`${btn} bg-ink text-background hover:bg-ink/80`}>
+              Build on it <ArrowRight className="size-4" aria-hidden />
+            </Link>
+            <Link href="/trade" className={`${btn} bg-card hover:bg-ink hover:text-background`}>
+              See it in an app
             </Link>
             <Link href="/hedge" className={`${btn} bg-card hover:bg-ink hover:text-background`}>
               See the hedge
@@ -77,6 +81,22 @@ export default function Home() {
         <Window title="~/sdk" actions={<span className="font-mono text-[11px] text-foreground/70">also: REST · MCP request_rfq</span>}>
           <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre"><code>{SNIPPET}</code></pre>
         </Window>
+      </section>
+
+      <section id="build" aria-labelledby="build-h" className="mt-12 grid scroll-mt-24 gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-start">
+        <div className="flex flex-col gap-3">
+          <h2 id="build-h" className="title-box self-start font-display text-2xl sm:text-3xl">Add options to your app</h2>
+          <p className="text-sm text-pretty text-muted-foreground">Paste the prompt into your coding agent, or plug Aspire into Claude as an MCP server. Your app gets prices, a counterparty and a hedge without running a desk.</p>
+          <ol className="grid gap-2 text-sm">
+            {["Point at the Aspire API", "Show the board, or ask for a custom quote", "Accept: the user signs on devnet"].map((t, i) => (
+              <li key={t} className="flex items-center gap-3"><span className="num grid size-6 shrink-0 place-items-center rounded-full border border-ink font-mono text-xs">{i + 1}</span>{t}</li>
+            ))}
+          </ol>
+          <Link href="/trade" className={`${btn} mt-2 self-start bg-card hover:bg-ink hover:text-background`}>
+            See the demo app <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+        <AgentPrompt />
       </section>
 
       <section aria-label="What Aspire provides" className="mt-12 grid gap-6 md:grid-cols-3">

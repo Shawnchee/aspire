@@ -44,8 +44,8 @@ export default function Landing() {
         </div>
 
         <div className="flex flex-wrap justify-center gap-2 rounded-full border border-ink bg-card p-1.5">
-          <Link href="/trade" className={`${pill} bg-foreground text-background hover:bg-background hover:text-foreground`}>Open the board</Link>
-          <Link href="/rfq" className={`${pill} bg-card hover:bg-foreground hover:text-background`}>Custom quote</Link>
+          <Link href="/infra" className={`${pill} bg-foreground text-background hover:bg-background hover:text-foreground`}>Build on Aspire</Link>
+          <Link href="/trade" className={`${pill} bg-card hover:bg-foreground hover:text-background`}>Open the app</Link>
         </div>
       </section>
 
