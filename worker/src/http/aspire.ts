@@ -6,8 +6,9 @@ import type { PoolState } from "../chain/types.js";
 import type { PriceResult, PriceFailure } from "../pricer/consensus.js";
 import { parseQuoteRequest, quotePool } from "../aspire/quote.js";
 import { riskSummary } from "../aspire/summary.js";
-import { parseRfqRequest, quoteRfq, type OptKind } from "../rfq/rfq.js";
+import { parseRfqRequest, quoteRfq, type OptKind, type RfqRequest } from "../rfq/rfq.js";
 import { RfqBook } from "../rfq/store.js";
+import { BoardCache, BOARD_DEFAULT_SIZE, buildBoard, defaultBoardExpiry } from "../rfq/board.js";
 
 export interface AspireDeps {
   keeper: () => HedgeKeeper | null;
@@ -67,30 +68,64 @@ export function aspireRoutes(d: AspireDeps) {
     return c.json(q);
   });
 
+  /** Spot, pool and market, plus a quote function over them (shared by POST /rfq and the board). */
+  async function rfqContext() {
+    const [spot, pool] = await Promise.all([d.spot().catch(() => null), d.pool().catch(() => null)]);
+    if (spot === null) return null;
+    const nowSecs = Math.floor(now() / 1000);
+    const st = d.keeper()?.status();
+    const market = { mark: st?.mark ?? spot, takerFee: st?.config.takerFee ?? 0.00035, lotSol: st?.config.lotSol ?? 0.01, maxNotionalUsd: st?.config.maxNotionalUsd ?? 100 };
+    return {
+      spot,
+      quote: (req: RfqRequest) => {
+        const quick = req.expiry - nowSecs < 3600;
+        return quoteRfq(req, {
+          spot, nowSecs, market,
+          ivs: (kind: OptKind, strike: number, expiry: number) => {
+            const r = d.price(kind, strike, expiry * 1000, 1, quick, spot);
+            return r.ok ? { fairIv: r.fairIv, bidIv: r.bidIv } : { reason: r.reason };
+          },
+          poolCheck: (kind, strike, size, expiry) => {
+            const p = quotePool({ side: kind, strike, size, expiry }, { spot, nowSecs, pool, price: (t, k, e, s, qk) => d.price(t, k, e, s, qk, spot) });
+            return { accepted: p.accepted, premiumUsd: p.premiumUsd, reasons: p.reasons };
+          },
+        });
+      },
+    };
+  }
+
   // ---------------- RFQ: firm quotes for vanilla / vertical / butterfly / condor / iron_condor ----------------
   app.post("/rfq", async (c) => {
     const body = await c.req.json().catch(() => null);
     const req = parseRfqRequest(body);
     if (typeof req === "string") return c.json({ error: req }, 400);
-    const [spot, pool] = await Promise.all([d.spot().catch(() => null), d.pool().catch(() => null)]);
-    if (spot === null) return c.json({ error: "no spot price available" }, 503);
-    const nowSecs = Math.floor(now() / 1000);
-    const st = d.keeper()?.status();
-    const market = { mark: st?.mark ?? spot, takerFee: st?.config.takerFee ?? 0.00035, lotSol: st?.config.lotSol ?? 0.01, maxNotionalUsd: st?.config.maxNotionalUsd ?? 100 };
-    const quick = req.expiry - nowSecs < 3600;
-    const q = quoteRfq(req, {
-      spot, nowSecs, market,
-      ivs: (kind: OptKind, strike: number, expiry: number) => {
-        const r = d.price(kind, strike, expiry * 1000, 1, quick, spot);
-        return r.ok ? { fairIv: r.fairIv, bidIv: r.bidIv } : { reason: r.reason };
-      },
-      poolCheck: (kind, strike, size, expiry) => {
-        const p = quotePool({ side: kind, strike, size, expiry }, { spot, nowSecs, pool, price: (t, k, e, s, qk) => d.price(t, k, e, s, qk, spot) });
-        return { accepted: p.accepted, premiumUsd: p.premiumUsd, reasons: p.reasons };
-      },
-    });
+    const ctx = await rfqContext();
+    if (!ctx) return c.json({ error: "no spot price available" }, 503);
+    const q = ctx.quote(req);
     if ("error" in q) return c.json({ error: q.error }, 422);
     return c.json(book.add(q));
+  });
+
+  // Standing board: pre-priced "sell to the pool" quotes for one expiry. Each cell is a stored RFQ quote; accept it via POST /rfq/:id/accept.
+  const boards = new BoardCache(now);
+  app.get("/board", async (c) => {
+    const nowMs = now();
+    const expRaw = c.req.query("expiry"), sizeRaw = c.req.query("size");
+    const expiry = expRaw === undefined ? defaultBoardExpiry(nowMs) : Number(expRaw);
+    const size = sizeRaw === undefined ? BOARD_DEFAULT_SIZE : Number(sizeRaw);
+    if (!Number.isInteger(expiry) || expiry <= 0) return c.json({ error: "expiry must be unix seconds" }, 400);
+    if (expiry * 1000 <= nowMs) return c.json({ error: "expiry is in the past" }, 400);
+    if (!(size > 0) || size > 1000) return c.json({ error: "size must be in (0, 1000] SOL" }, 400);
+    try {
+      const board = await boards.get(expiry, size, async () => {
+        const ctx = await rfqContext();
+        if (!ctx) throw new Error("no spot price available");
+        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now() }, (req) => { const q = ctx.quote(req); return "error" in q ? q : book.add(q); });
+      });
+      return c.json(board);
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 503);
+    }
   });
 
   app.get("/rfq/:id", (c) => {
