@@ -100,9 +100,17 @@ The worker runs against the real devnet pool and Phoenix's live SOL market. Valu
 | Hedge: price / funding / fees | +$0.1120 / +$0.0009 / −$0.0089 |
 | **Hedged P&L** | **−$0.0072** |
 | Halted / kill switch | no / off |
-| Devnet rounds taken by the pool | **None yet. Pending.** |
+| Devnet rounds taken by the pool | **3** (3 Dec, below) |
 
-**Pending: devnet rounds taken by the pool.** Opening and taking a round needs the devnet Pyth push feed to be under 300 s old. It updates about hourly, so there are gaps. Our Hermes key is not entitled to the SOL feed, so we can't refresh it ourselves. Plan [`8iTH1vjt…`](https://explorer.solana.com/address/8iTH1vjtBehJfxGZQs4UZhcWeFouFo3a7ipnxBwVCs9x?cluster=devnet) is live and waiting. We will add round rows with tx links only once a real round happens. Until then there are none, and the hedge above is sized from free WSOL alone.
+**Devnet rounds taken by the pool (3 Dec 2026).** Each round: a plan owner offers a 10-minute SOL put, the rules desk opens a 30 s auction with premiums from the pricer, and the pool buys it with `pool_take_round`. The pool escrows its own WSOL as the deliverable and pays the premium in USDC; 10% goes to the fee recipient. Premiums below come from the transactions' token balance changes.
+
+| Time (UTC) | Put | Size | Premium paid by pool | Take tx |
+|---|---|---|---|---|
+| 06:20:45 | $67.30, expiry 06:30 | 0.10 SOL | $0.008556 | [`5LiEFPCY…`](https://explorer.solana.com/tx/5LiEFPCY88BixKX6iaNac79RP9LD2Swtw2ZQLHLKaTfR8tB4C2Wsy7ygFqtv6TQ3oLwJDKGhiE9HzXHK7BwSQxDe?cluster=devnet) |
+| 06:50:50 | $68.30, expiry 07:00 | 0.05 SOL | $0.015963 | [`3h7QXMTY…`](https://explorer.solana.com/tx/3h7QXMTYrf1bC4ctGUjN7hewMpMSyCV8Y9QrCziREBZxDoHkcNX9spQmiXBLLthryoW2njUorBfWS4T8MNAzKAGZ?cluster=devnet) |
+| 06:51:01 | $68.30, expiry 07:00 | 0.05 SOL | $0.016407 | [`sojKkDKb…`](https://explorer.solana.com/tx/sojKkDKbJCih4hNhchTLPnENDaCax7KLVi7GKC77fzem6jGVbxdppjScQ5b5afyP9UrsRyJhS7ZVspaBDyfFayY?cluster=devnet) |
+
+Rounds that did not happen are part of the record too. Plans with a $72 strike were cancelled by the keeper because SOL had fallen to about $68: the in-the-money premium broke the pool's on-chain cap of 1.5% of notional. Two plans 1% below spot priced at $0 and the program rejected them (`AuctionParamsInvalid`); the rules desk now skips a zero premium instead. These rounds are **not settled**: settlement samples Pyth Hermes, which our key cannot read (see limits). The live table above was recorded before these rounds, so the hedge there is sized from free WSOL alone.
 
 ### Backtest: hedged vs unhedged (Phoenix SOL history, 96 days)
 
@@ -191,7 +199,8 @@ See [`docs/perps-hackathon/WHATS_NEW.md`](docs/perps-hackathon/WHATS_NEW.md) and
 - **RFQ execution is narrow.** Only a vanilla the requester sells can execute on-chain (devnet). Spreads, butterflies and condors are quote and risk only until the program supports multi-leg settlement.
 - **"Firm" is not enforced on-chain.** The worker honours a quote for 30 s. The program does not know about it, and the round auction sets the final premium.
 - **Hedging lost money in the backtest** (see above). It reduces variance, not cost.
-- **No pool-taken devnet rounds yet** (stale Pyth push feed). Nothing here is claimed as a completed on-chain round.
+- **Only 3 pool-taken devnet rounds, none settled.** They prove open → auction → pool take on-chain; settlement waits on Pyth Hermes.
+- **Devnet price-age limit is 70 minutes.** The devnet Pyth push feed updates about hourly, always just outside the 1-minute round windows, so with a 300 s limit no round could ever open. On 3 Dec we raised the asset's `max_spot_age_secs` to 4,200 s with the admin `update_asset` instruction ([tx](https://explorer.solana.com/tx/4BBdeSi9EgWYuCpCZRci5B2WmyLDkS5qQg2jg9egJnLrtZvUcVk3ZMje4WK7m3EpozysbPbCpk4sLbabYZqjqyM2?cluster=devnet)). Devnet rounds can therefore open against a SOL price up to 70 minutes old. Mainnet would use 30 s.
 - **Simulated hedge.** No Phoenix transactions, so fills assume the mark price with no slippage. That is reasonable at about $25–100 against Phoenix's SOL book, but it is still an assumption. Going live means registering a Phoenix account and swapping the simulated broker for Rise SDK order instructions; the keeper, caps and ledger stay the same.
 - **Pool P&L is a delta approximation:** Σ pool delta × Δprice per 5 s tick. It ignores gamma within a tick and premium decay. Premiums paid are shown separately.
 - **Settlement depends on Pyth Hermes.** The options program samples epochs from Hermes, so rounds can't settle while our Hermes key is not entitled. Opening and taking rounds use the on-chain push feed and still work.
