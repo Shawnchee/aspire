@@ -29,12 +29,13 @@ export interface RfqQuote {
 
 export interface RfqAccept { quote: RfqQuote; next: { network: "devnet"; plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number }; note: string } }
 
-export const STRUCTURES: { id: Structure; label: string; blurb: string }[] = [
-  { id: "vanilla", label: "Vanilla", blurb: "One put or call" },
-  { id: "vertical", label: "Spread", blurb: "Debit vertical: capped gain, capped loss" },
-  { id: "butterfly", label: "Butterfly", blurb: "Pays most if SOL pins the middle strike" },
-  { id: "condor", label: "Condor", blurb: "A wider butterfly: pays inside a range" },
-  { id: "iron_condor", label: "Iron condor", blurb: "Collect a credit while SOL stays in range" },
+/** Plain-English names first; the options term stays as a small tag. Blurbs are for a buyer; selling flips them. */
+export const STRUCTURES: { id: Structure; label: string; term: string; blurb: string; sellBlurb: string }[] = [
+  { id: "vanilla", label: "Up or down", term: "single option", blurb: "Pays if SOL moves your way", sellBlurb: "Get paid now; you owe if SOL moves past the price" },
+  { id: "vertical", label: "Capped bet", term: "spread", blurb: "Cheaper up/down bet, gain capped", sellBlurb: "Get paid now; capped loss if SOL moves past it" },
+  { id: "butterfly", label: "Pin a price", term: "butterfly", blurb: "Pays most if SOL ends near one price", sellBlurb: "Pays if SOL ends away from one price" },
+  { id: "condor", label: "Stay in a range", term: "condor", blurb: "Pays if SOL ends inside a range", sellBlurb: "Pays if SOL breaks out of a range" },
+  { id: "iron_condor", label: "Earn if calm", term: "iron condor", blurb: "Get paid now; keep it if SOL stays in range", sellBlurb: "Pay now; profit if SOL breaks out" },
 ];
 
 /** Strikes for a structure around a centre strike, ascending (same order the worker expects). */
@@ -87,7 +88,7 @@ export function expiryChoices(nowMs: number): { expiry: number; label: string }[
 }
 
 export function sentence(s: Structure, type: OptKind, dir: Direction, k: number[], size: number, expiryLabel: string): string {
-  const name = STRUCTURES.find((x) => x.id === s)!.label.toLowerCase();
+  const name = STRUCTURES.find((x) => x.id === s)!.term;
   const what = s === "iron_condor" ? "iron condor" : s === "vanilla" ? type : `${type} ${name}`;
   return `${dir === "buy" ? "Buy" : "Sell"} ${size} SOL ${what} ${k.map((x) => `$${x}`).join(" / ")}, expiring ${expiryLabel.split(" · ")[0]} 08:00 UTC.`;
 }

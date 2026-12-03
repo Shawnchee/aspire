@@ -125,7 +125,7 @@ export function RfqTerminal() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-4 py-3 sm:px-6">
           <span className="flex items-center gap-2 text-sm font-semibold"><span className="size-2 rounded-full bg-positive" aria-hidden />SOL</span>
           <Seg label="Direction" value={direction} onChange={setDirection} options={[{ v: "buy", label: "Buy" }, { v: "sell", label: "Sell" }]} />
-          {structure !== "iron_condor" && <Seg label="Option type" value={type} onChange={setType} options={[{ v: "call", label: "Calls" }, { v: "put", label: "Puts" }]} />}
+          {structure !== "iron_condor" && <Seg label="Option type" value={type} onChange={setType} options={[{ v: "call", label: "SOL up (call)" }, { v: "put", label: "SOL down (put)" }]} />}
           <span className="ml-auto num text-sm text-muted-foreground">Spot <span className="font-semibold text-foreground">{spot ? `$${spot.toFixed(2)}` : "—"}</span> <span className="text-xs">Phoenix mark</span></span>
         </div>
 
@@ -137,7 +137,8 @@ export function RfqTerminal() {
               className={cn("rounded-xl border px-3 py-2.5 text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", structure === s.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50")}
             >
               <span className="block text-sm font-semibold">{s.label}</span>
-              <span className="block text-[11px] leading-snug text-muted-foreground">{s.blurb}</span>
+              <span className="block text-[11px] leading-snug text-muted-foreground">{direction === "sell" ? s.sellBlurb : s.blurb}</span>
+              <span className="mt-1 block text-[10px] uppercase tracking-wide text-muted-foreground/70">{s.term}</span>
             </button>
           ))}
         </div>
@@ -160,12 +161,12 @@ export function RfqTerminal() {
 
           {/* Centre strike chips */}
           <div className="grid gap-2">
-            <span className="text-xs font-medium text-muted-foreground">{structure === "vanilla" ? "Strike" : structure === "vertical" ? (type === "call" ? "Long strike" : "Long strike (upper)") : "Centre strike"}</span>
+            <span className="text-xs font-medium text-muted-foreground">{structure === "vanilla" ? "SOL price it pays from (strike)" : structure === "vertical" ? "Starts paying at (strike)" : "Middle price (strike)"}</span>
             <div className="flex flex-wrap gap-2">
               {centreChips.map(({ o, k }) => (
                 <button key={o} type="button" onClick={() => setCentreOff(o)} aria-pressed={centreOff === o}
                   className={cn("grid min-w-[72px] justify-items-center rounded-lg border px-3 py-1.5 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", centreOff === o ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50")}>
-                  <span className="text-[10px] text-muted-foreground">{o === 0 ? "ATM" : spot ? `${((k / spot - 1) * 100).toFixed(1)}%` : ""}</span>
+                  <span className="text-[10px] text-muted-foreground">{o === 0 ? "now" : spot ? `${((k / spot - 1) * 100).toFixed(1)}%` : ""}</span>
                   <span className="num text-sm font-semibold">${k}</span>
                 </button>
               ))}
@@ -175,12 +176,12 @@ export function RfqTerminal() {
           <div className="flex flex-wrap items-end gap-5">
             {structure !== "vanilla" && (
               <div className="grid gap-2">
-                <span className="text-xs font-medium text-muted-foreground">Wing width</span>
-                <Seg label="Wing width" value={width} onChange={setWidth} options={WIDTHS.map((w) => ({ v: w, label: `$${w}` }))} />
+                <span className="text-xs font-medium text-muted-foreground">Width between prices</span>
+                <Seg label="Width between prices" value={width} onChange={setWidth} options={WIDTHS.map((w) => ({ v: w, label: `$${w}` }))} />
               </div>
             )}
             <div className="grid gap-2">
-              <label htmlFor="rfq-size" className="text-xs font-medium text-muted-foreground">Size (SOL per structure)</label>
+              <label htmlFor="rfq-size" className="text-xs font-medium text-muted-foreground">Size (SOL)</label>
               <Input id="rfq-size" inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} className="num h-9 w-32" />
             </div>
             <div className="ml-auto flex flex-wrap gap-1.5 text-xs" aria-label="Legs">
