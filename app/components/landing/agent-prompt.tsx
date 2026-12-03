@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const PROMPT = `You are adding SOL options to my app using Aspire (options infrastructure on Solana, v1: SOL).
 
 Aspire gives you three things through one API:
-- Board: standing firm quotes for single puts/calls the pool buys, refreshed every 10 s.
+- Board: standing prices for single puts/calls the pool buys, refreshed every 10 s; taking one re-prices it.
 - RFQ: a firm 30 s quote for any structure (vanilla, vertical, butterfly, condor, iron_condor),
   with max gain, max loss and breakevens.
 - Risk: the market-maker pool's delta and its SOL-PERP hedge (simulated at Phoenix prices).
@@ -21,7 +21,8 @@ Setup
      const aspire = new AspireClient({ baseUrl: process.env.ASPIRE_API_URL });
 
 Build
-- An options screen: list aspire.board() quotes; a "Sell" button takes one cell.
+- An options screen: list aspire.board() prices; a "Sell" button calls
+  aspire.takeBoard({ expiry, size, type, strike }), which re-prices that cell and accepts it.
 - A custom quote form: aspire.rfq({ structure, type, strikes, expiry, size, direction }).
   Show netPremiumUsd, maxGainUsd, maxLossUsd, breakevens and a countdown to expiresAt.
 - Accept with aspire.acceptRfq(id). Only a vanilla the user sells executes (Solana devnet);
@@ -37,14 +38,15 @@ const MCP = `# Claude Code: give your agent Aspire's tools
 claude mcp add aspire -e ASPIRE_API_URL=http://localhost:8799 \\
   -- pnpm --silent --dir /path/to/aspire --filter @aspire/mcp start
 
-# Tools: get_quote, request_rfq, get_board, pool_risk, hedge_status, risk_summary
+# Tools: get_quote, request_rfq, get_board, take_board_quote, pool_risk, hedge_status, risk_summary
 # Then ask: "quote me a 66/68/70 SOL call butterfly for Friday"`;
 
 const SDK = `import { AspireClient } from "@aspire/sdk";
 
 const aspire = new AspireClient({ baseUrl: process.env.ASPIRE_API_URL! });
 
-const board = await aspire.board();              // standing quotes
+const board = await aspire.board();              // standing prices
+await aspire.takeBoard({ expiry: board.expiry, size: 0.1, type: "put", strike: 66 });
 const q = await aspire.rfq({                     // custom quote, firm 30 s
   structure: "butterfly", type: "call",
   strikes: [66, 68, 70], expiry, size: 0.5, direction: "buy",
@@ -52,6 +54,9 @@ const q = await aspire.rfq({                     // custom quote, firm 30 s
 const risk = await aspire.risk();                // pool delta + hedge`;
 
 const CURL = `curl $ASPIRE_API_URL/v1/board
+
+curl -X POST $ASPIRE_API_URL/v1/board/take -H 'content-type: application/json' \\
+  -d '{"expiry":1796976000,"size":0.1,"type":"put","strike":66}'
 
 curl -X POST $ASPIRE_API_URL/v1/rfq -H 'content-type: application/json' \\
   -d '{"structure":"butterfly","type":"call","strikes":[66,68,70],
