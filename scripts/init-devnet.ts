@@ -16,7 +16,9 @@ const SOL_PARAMS = {
   maxSpotMoveBps: 50,
   // Devnet only: the sponsored push feed usually updates every 61–70 s but gaps of 227–320 s were seen on 6 Oct, which
   // left makers unable to take (StalePrice). 300 s is a weaker guard than mainnet's 30 s — stated in the README.
-  maxSpotAgeSecs: 300,
+  // MAX_SPOT_AGE_SECS overrides (devnet only): the push feed went hourly in Dec 2026, landing outside every quick window,
+  // so the demo runs at 4200 s. Weaker guard, stated in the README.
+  maxSpotAgeSecs: Number(process.env.MAX_SPOT_AGE_SECS ?? 300),
   enabled: true,
 };
 
