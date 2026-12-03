@@ -20,6 +20,13 @@ Target length 2:30 (hard cap 3:00). Screen-record at 1080p. Keep two badges visi
 9. Three pool-taken devnet rounds exist (3 Dec, tx links in the README). Say "taken", never "settled": they cannot settle while Hermes refuses our key.
 10. Re-read the numbers on screen just before recording and say what the screen says, not what is written below. Figures below are from 2 Dec 2026.
 
+## Flow (4 Dec): landing → infra → app
+1. **`/` landing (5 s):** "Options liquidity for Solana." The `~/quote` card shows live strikes around the Phoenix mark. Click **Build on Aspire**.
+2. **`/infra` (20 s):** the live `~/hedge-keeper` numbers and the SDK snippet. Scroll to **Add options to your app**, flip through the tabs (Agent prompt, MCP, SDK, curl) and click copy. Say: "Any app or agent plugs in here." Click **See the demo app**.
+3. **`/trade` board (15 s):** ready prices for selling puts and calls to the pool. Click Sell on one at size 0.1 and show the devnet plan. Say: "That's the one-click path. For anything custom, use the RFQ." Then go to `/rfq` and continue with the script below from 0:20.
+
+Re-time the table below by about 20 s to fit this in, so trim the 0:00 to 0:20 intro to one line.
+
 ## Script
 
 | Time | On screen | Voiceover |
