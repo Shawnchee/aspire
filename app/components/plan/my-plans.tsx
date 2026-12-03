@@ -67,7 +67,7 @@ export function MyPlans() {
     );
   }
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-ink bg-card">
       {plans.rows.map((p) => {
         const sell = String(p.side).toLowerCase() === "sell";
         return (

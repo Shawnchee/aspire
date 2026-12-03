@@ -37,7 +37,7 @@ export function PoolStatus() {
   }
   if (!pool) {
     return (
-      <div className="grid gap-2 rounded-2xl border border-border bg-card p-4">
+      <div className="grid gap-2 rounded-lg border border-ink bg-card p-4">
         <Skeleton className="h-4 w-1/2" />
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-4 w-3/5" />
@@ -46,7 +46,7 @@ export function PoolStatus() {
   }
   const usdc = pool.usdcVault + pool.lendFTokens;
   return (
-    <section aria-labelledby="pool-live-h" className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <section aria-labelledby="pool-live-h" className="grid gap-3 rounded-lg border border-ink bg-card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="pool-live-h" className="text-sm font-semibold">
           {pool.paused ? "Pool is paused" : "Pool is live on devnet"}

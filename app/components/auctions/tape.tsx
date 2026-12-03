@@ -84,7 +84,7 @@ export function AuctionTape() {
     );
   if (rounds.rows.length === 0) return <EmptyState title="No rounds yet">Each round shows here once it opens.</EmptyState>;
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+    <div className="overflow-hidden rounded-lg border border-ink bg-card">
       <div className={cn("hidden gap-4 border-b border-border px-5 py-2.5 text-xs font-medium text-muted-foreground sm:grid", COLS)}>
         <span>Time</span>
         <span>Plan</span>

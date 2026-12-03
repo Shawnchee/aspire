@@ -10,7 +10,7 @@ import type { Fill, HedgePnl, RiskLeg } from "./types";
 
 function Panel({ id, title, hint, children }: { id: string; title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="grid content-start gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <section aria-labelledby={id} className="grid content-start gap-3 rounded-lg border border-ink bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={id} className="text-sm font-semibold">
           {title}

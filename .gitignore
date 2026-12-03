@@ -26,3 +26,4 @@ tests/fixtures/
 
 # Aspire hedge ledger / kill-switch file (local state)
 worker/data/
+design-scan-output/

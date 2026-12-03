@@ -343,7 +343,7 @@ export function EarnFlow() {
   return (
     <>
     <div className="mb-6 max-w-2xl">
-      <h1 className="font-display text-2xl leading-tight text-balance sm:text-[28px]">Name your price. Get paid until it fills.</h1>
+      <h1 className="title-box font-display text-2xl leading-tight text-balance sm:text-[28px]">Name your price. Get paid until it fills.</h1>
     </div>
     {mode === "sentence" ? (
       <>
@@ -394,7 +394,7 @@ export function EarnFlow() {
           onDetailed={() => setMode("form")}
         />
         <IntakeBox onApply={applyIntake} />
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="rounded-lg border border-ink bg-card p-5">
           <p className="text-[13px] text-muted-foreground">Paid every round, filled or not. Stop anytime.</p>
           <div className="mt-3 border-t border-border pt-3">
             <HowItWorks />
@@ -411,7 +411,7 @@ export function EarnFlow() {
     <IntakeBox onApply={applyIntake} />
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <form
-        className="min-w-0 self-start rounded-2xl border border-border bg-card"
+        className="min-w-0 self-start rounded-lg border border-ink bg-card"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -648,7 +648,7 @@ export function EarnFlow() {
       </form>
 
       <aside className="lg:sticky lg:top-20 lg:self-start">
-        <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="rounded-lg border border-ink bg-card p-5">
           <p className="text-xs font-medium text-muted-foreground">Your plan</p>
           <p className="mt-2 text-lg leading-snug font-semibold tracking-tight text-balance">
             {sentence ?? <span className="text-muted-foreground">Pick a price and an amount.</span>}

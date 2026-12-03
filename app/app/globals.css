@@ -7,9 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-mono), ui-monospace, monospace;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
+  --font-heading: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-grid: var(--grid);
   --color-positive: var(--positive);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
@@ -53,101 +56,103 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Aspire brand — "Night Ledger" (dark-first terminal neutrals + one evergreen-mint accent).
-   Source of truth: /brand.md. Style language referenced from app/design-reference.md. */
+/* Aspire theme: warm terminal. Layout language from the app.rysk.finance scan (see design.md):
+   greige canvas with a white line grid, cream panels, black ink frames, one green for numbers. */
 :root {
-  /* light */
-  --background: #f5f7f9;
-  --foreground: #0f1720;
-  --card: #ffffff;
-  --card-foreground: #0f1720;
-  --popover: #ffffff;
-  --popover-foreground: #0f1720;
-  --primary: #0b7d5c;
-  --primary-foreground: #ffffff;
-  --secondary: #edf1f5;
-  --secondary-foreground: #0f1720;
-  --muted: #edf1f5;
-  --muted-foreground: #4f5d70;
-  --accent: #e3f4ee;
-  --accent-foreground: #075c44;
-  --destructive: #d42a5b;
-  --positive: #0b7d5c;
-  --warning: #d99a1e;
-  --warning-foreground: #6b4a07;
-  --warning-soft: #fdf3dc;
-  --border: #e1e7ee;
-  --input: #d5dde6;
-  --ring: #0b7d5c;
-  --chart-1: #0b7d5c;
-  --chart-2: #d99a1e;
-  --chart-3: #6a7b91;
-  --chart-4: #5cc9a4;
-  --chart-5: #b8c4d2;
+  --background: #d2cdbf;
+  --foreground: #000000;
+  --ink: #000000;
+  --grid: rgb(255 255 255 / 0.8);
+  --card: #f5f3ec;
+  --card-foreground: #000000;
+  --popover: #f5f3ec;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #f5f3ec;
+  --secondary: #eee9dd;
+  --secondary-foreground: #000000;
+  --muted: #eee9dd;
+  --muted-foreground: #5b574c;
+  --accent: #dcefe2;
+  --accent-foreground: #14653a;
+  --destructive: #d0261a;
+  --positive: #1a7f47;
+  --warning: #e6a300;
+  --warning-foreground: #5c4100;
+  --warning-soft: #fff0c2;
+  --border: #bdb7a7;
+  --input: #000000;
+  --ring: #000000;
+  --chart-1: #2aab63;
+  --chart-2: #ff8a1f;
+  --chart-3: #5b574c;
+  --chart-4: #00bddb;
+  --chart-5: #a3a2a1;
   --radius: 0.5rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f1720;
-  --sidebar-primary: #0b7d5c;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e3f4ee;
-  --sidebar-accent-foreground: #075c44;
-  --sidebar-border: #e1e7ee;
-  --sidebar-ring: #0b7d5c;
-  /* Sentence-builder word pills (/earn): soft fill + deep text per hue. */
-  --pill-amber: #fbe7a6;
-  --pill-amber-fg: #5c4300;
-  --pill-violet: #e3defc;
+  --sidebar: #eee9dd;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #f5f3ec;
+  --sidebar-accent: #dcefe2;
+  --sidebar-accent-foreground: #14653a;
+  --sidebar-border: #bdb7a7;
+  --sidebar-ring: #000000;
+  --pill-amber: #ffeac8;
+  --pill-amber-fg: #5c4100;
+  --pill-violet: #e6e1f5;
   --pill-violet-fg: #3d2f8f;
-  --pill-peach: #fbd9cc;
+  --pill-peach: #ffe0d6;
   --pill-peach-fg: #7a2f12;
-  --pill-mint: #c9f2df;
-  --pill-mint-fg: #075c44;
+  --pill-mint: #d9f0e1;
+  --pill-mint-fg: #14653a;
 }
 
 .dark {
-  --background: #090d10;
-  --foreground: #e6ebf1;
-  --card: #10161d;
-  --card-foreground: #e6ebf1;
-  --popover: #121a22;
-  --popover-foreground: #e6ebf1;
-  --primary: #62e3b6;
-  --primary-foreground: #06120d;
-  --secondary: #19222c;
-  --secondary-foreground: #e6ebf1;
-  --muted: #151d26;
-  --muted-foreground: #90a1b9;
-  --accent: #10261f;
-  --accent-foreground: #8cedc9;
-  --destructive: #f2557f;
-  --positive: #62e3b6;
-  --warning: #f0b43c;
-  --warning-foreground: #f5d48c;
-  --warning-soft: #241c0c;
-  --border: #1f2833;
-  --input: #263140;
-  --ring: #62e3b6;
-  --chart-1: #62e3b6;
-  --chart-2: #f0b43c;
-  --chart-3: #90a1b9;
-  --chart-4: #2f8f6f;
-  --chart-5: #3a4757;
-  --sidebar: #0c1217;
-  --sidebar-foreground: #e6ebf1;
-  --sidebar-primary: #62e3b6;
-  --sidebar-primary-foreground: #06120d;
-  --sidebar-accent: #10261f;
-  --sidebar-accent-foreground: #8cedc9;
-  --sidebar-border: #1f2833;
-  --sidebar-ring: #62e3b6;
+  --background: #151411;
+  --foreground: #f5f3ec;
+  --ink: #f5f3ec;
+  --grid: rgb(255 255 255 / 0.06);
+  --card: #1e1c18;
+  --card-foreground: #f5f3ec;
+  --popover: #1e1c18;
+  --popover-foreground: #f5f3ec;
+  --primary: #f5f3ec;
+  --primary-foreground: #000000;
+  --secondary: #26241f;
+  --secondary-foreground: #f5f3ec;
+  --muted: #26241f;
+  --muted-foreground: #aaa496;
+  --accent: #183223;
+  --accent-foreground: #7fe0a6;
+  --destructive: #ff6a5e;
+  --positive: #45cf80;
+  --warning: #ffc233;
+  --warning-foreground: #ffd98a;
+  --warning-soft: #2e250e;
+  --border: #3b3830;
+  --input: #f5f3ec;
+  --ring: #f5f3ec;
+  --chart-1: #45cf80;
+  --chart-2: #ff9d47;
+  --chart-3: #aaa496;
+  --chart-4: #33cde6;
+  --chart-5: #5c584e;
+  --sidebar: #1e1c18;
+  --sidebar-foreground: #f5f3ec;
+  --sidebar-primary: #f5f3ec;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #183223;
+  --sidebar-accent-foreground: #7fe0a6;
+  --sidebar-border: #3b3830;
+  --sidebar-ring: #f5f3ec;
   --pill-amber: #3a2e0e;
-  --pill-amber-fg: #f5d48c;
+  --pill-amber-fg: #ffd98a;
   --pill-violet: #26213f;
   --pill-violet-fg: #c7bdfb;
   --pill-peach: #3d2219;
   --pill-peach-fg: #f6b9a2;
-  --pill-mint: #10261f;
-  --pill-mint-fg: #8cedc9;
+  --pill-mint: #183223;
+  --pill-mint-fg: #7fe0a6;
 }
 
 @layer base {
@@ -156,29 +161,31 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* White line grid on the greige canvas (90px cells, 2px lines). */
+    background-image: linear-gradient(var(--grid) 2px, transparent 2px), linear-gradient(90deg, var(--grid) 2px, transparent 2px);
+    background-size: 90px 90px;
+    background-position: -2px -2px;
+    background-attachment: fixed;
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
   html {
     @apply font-sans;
-    font-feature-settings: "cv11" 1, "ss01" 1;
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 30%, transparent);
   }
 }
 @layer base {
-  /* Display = Inter semibold with tight tracking (no serif). */
+  /* Display = DM Sans bold, tight. Body and numbers are DM Mono. */
   .font-display {
-    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-    font-weight: 600;
-    letter-spacing: -0.022em;
+    font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
-  /* Numbers: Inter tabular figures. Addresses/hashes use font-mono. */
   .num {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1, "cv11" 1;
   }
   /* Section label: 12px muted caption, the terminal-style eyebrow. */
   .label-caps {
@@ -254,13 +261,41 @@
   /* Compact data table: 12px muted header, hairline rows, right-aligned tabular numbers via .num. */
   .data-table { width: 100%; font-size: 0.8125rem; text-align: left; }
   .data-table thead th {
-    font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground);
-    padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); white-space: nowrap;
+    font-size: 0.75rem; font-weight: 500; color: var(--foreground); background: var(--card);
+    padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--ink); white-space: nowrap;
   }
-  .data-table tbody td, .data-table tbody th { padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .data-table tbody td, .data-table tbody th { padding: 0.75rem; border-bottom: 1px dashed var(--ink); }
   .data-table tbody tr:last-child > * { border-bottom: 0; }
-  .data-table tbody tr { transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }
-  .data-table tbody tr:hover { background: color-mix(in oklab, var(--secondary) 55%, transparent); }
+  .data-table tbody tr:nth-child(odd) { background: var(--secondary); }
+  .data-table tbody tr:nth-child(even) { background: var(--card); }
+  .data-table tbody tr { transition: background-color 100ms ease-in-out; }
+  .data-table tbody tr:hover { background: color-mix(in oklab, var(--secondary), var(--ink) 6%); }
+
+  /* Terminal window panel: black folder tab with a status dot and a ~/path, a black bar, a cream body in an ink frame. */
+  .win { display: flex; flex-direction: column; min-width: 0; }
+  .win-tab {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 0.625rem;
+    height: 2.25rem; padding: 0 2.75rem 0 1rem; margin-bottom: -1px;
+    background: var(--ink); color: var(--background);
+    font-family: var(--font-dm-mono), ui-monospace, monospace; font-size: 0.875rem; line-height: 1;
+    border-radius: 0.5rem 0 0 0;
+    clip-path: polygon(0 0, calc(100% - 1.25rem) 0, 100% 100%, 0 100%);
+  }
+  .dark .win-tab { color: #151411; }
+  .win-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; background: #2aab63; flex-shrink: 0; }
+  .win-dot[data-tone="off"] { background: #a3a2a1; }
+  .win-dot[data-tone="warn"] { background: #ffb801; }
+  .win-bar { height: 0.75rem; background: var(--ink); border-radius: 0 0.5rem 0 0; }
+  .win-body {
+    flex: 1; min-width: 0; background: var(--card); color: var(--card-foreground);
+    border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 0.5rem 0.5rem;
+  }
+  /* Boxed page title, as on the reference. */
+  .title-box {
+    display: inline-block; align-self: flex-start; padding: 0.25rem 1rem 0.375rem;
+    background: var(--secondary); border: 1px solid #ffffff; border-radius: 0.5rem;
+  }
+  .dark .title-box { border-color: var(--border); }
 }
 
 /* Wallet adapter modal, re-skinned to brand tokens. */
@@ -270,14 +305,14 @@
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) * 1.4) !important;
   box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35) !important;
-  font-family: var(--font-inter), ui-sans-serif, system-ui !important;
+  font-family: var(--font-dm-mono), ui-monospace, monospace !important;
 }
 .wallet-adapter-modal-title { color: var(--popover-foreground) !important; font-weight: 600 !important; font-size: 1.125rem !important; }
 .wallet-adapter-modal-button-close { background: var(--muted) !important; }
 .wallet-adapter-modal-button-close svg { fill: var(--muted-foreground) !important; }
 .wallet-adapter-modal-list .wallet-adapter-button {
   color: var(--popover-foreground) !important;
-  font-family: var(--font-inter), ui-sans-serif, system-ui !important;
+  font-family: var(--font-dm-mono), ui-monospace, monospace !important;
   font-weight: 500 !important;
   border-radius: var(--radius) !important;
 }

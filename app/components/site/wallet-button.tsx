@@ -22,9 +22,9 @@ export function WalletButton({ size = "default", className }: { size?: "default"
 
   if (!publicKey) {
     return (
-      <Button variant={size === "lg" ? "default" : "soft"} size={size} className={cn("rounded-full font-semibold", className)} onClick={() => setVisible(true)} disabled={connecting}>
+      <Button variant={size === "lg" ? "default" : "outline"} size={size} className={cn("h-10 px-5 font-mono font-normal", size === "lg" && "h-11", className)} onClick={() => setVisible(true)} disabled={connecting}>
         <Wallet aria-hidden />
-        {connecting ? "Connecting…" : "Connect wallet"}
+        {connecting ? "Connecting…" : "Connect"}
       </Button>
     );
   }
@@ -32,8 +32,8 @@ export function WalletButton({ size = "default", className }: { size?: "default"
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size={size} className={cn("rounded-full gap-2", className)}>
-          <span className="size-2 rounded-full bg-primary" aria-hidden />
+        <Button variant="outline" size={size} className={cn("h-10 gap-2 px-4", className)}>
+          <span className="size-2 rounded-full bg-[#2aab63]" aria-hidden />
           <span className="font-mono text-xs">{shortAddr(addr)}</span>
           <span className="sr-only">Wallet menu{wallet ? ` (${wallet.adapter.name})` : ""}</span>
         </Button>

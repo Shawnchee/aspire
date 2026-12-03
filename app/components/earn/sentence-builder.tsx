@@ -72,7 +72,7 @@ function Pill({
           role="dialog"
           aria-label={ariaLabel}
           style={{ left: shift }}
-          className="absolute top-full z-30 mt-2 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-xl border border-border bg-popover p-2 text-left font-sans text-sm font-normal tracking-normal text-popover-foreground shadow-xl"
+          className="absolute top-full z-30 mt-2 grid w-64 max-w-[calc(100vw-2rem)] gap-1 rounded-lg border border-ink bg-popover p-2 text-left font-sans text-sm font-normal tracking-normal text-popover-foreground shadow-xl"
         >
           {children(() => setOpen(false))}
         </span>
@@ -191,7 +191,7 @@ export function SentenceBuilder(p: SentenceBuilderProps) {
   const roundEnd = est ? (p.quick ? new Date(est.expiry * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : dateShort(est.expiry)) : null;
 
   return (
-    <section aria-labelledby="sentence-h" className="mb-6 rounded-2xl border border-border bg-card p-5 sm:p-8">
+    <section aria-labelledby="sentence-h" className="mb-6 rounded-lg border border-ink bg-card p-5 sm:p-8">
       <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
         <span id="sentence-h" className="rounded-full bg-secondary px-2.5 py-1 font-medium text-foreground">
           {buy ? "Buy plan" : "Sell plan"}

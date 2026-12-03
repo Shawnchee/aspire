@@ -23,7 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
   // "devnet" must appear in the URL: Wallet Standard wallets pick their chain from it (getChainForEndpoint), else mainnet.
   const endpoint = RPC_URL ?? (typeof window !== "undefined" ? `${window.location.origin}/api/rpc?cluster=devnet` : "https://api.devnet.solana.com");
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
       <ConnectionProvider endpoint={endpoint} config={{ commitment: "confirmed", wsEndpoint: "wss://api.devnet.solana.com/" }}>
         <WalletProvider wallets={wallets} autoConnect>
           <WalletModalProvider>

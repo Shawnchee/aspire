@@ -38,7 +38,7 @@ function Stats({ status, risk }: { status: HedgeStatus | null; risk: Risk | null
         ? { label: "Halted", cls: "text-destructive", sub: status.haltReason ?? "no reason given" }
         : { label: "Running", cls: "text-positive", sub: `rebalances outside ±${status.config.bandSol} SOL` };
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink bg-border sm:grid-cols-3 lg:grid-cols-5">
       <StatCell label="Pool delta" value={sol(poolDelta)} sub={poolUsd != null ? `≈ ${signedUsd(poolUsd)}` : undefined} />
       <StatCell
         label="Hedge position (SOL-PERP)"
@@ -133,7 +133,7 @@ export function HedgeDashboard() {
       <Stats status={a.status} risk={a.risk} />
 
       {a.summary?.text && (
-        <section aria-labelledby="summary-h" className="grid gap-1.5 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        <section aria-labelledby="summary-h" className="grid gap-1.5 rounded-lg border border-ink bg-card p-4 sm:p-5">
           <h2 id="summary-h" className="text-sm font-semibold">
             In plain English
           </h2>

@@ -351,7 +351,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
       {!notFound && (
       <>
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink bg-border lg:grid-cols-4">
         <div className="bg-card p-4">
           <Stat label="Earned so far" value={roundRows.length ? usdc(earned) : "—"} sub="after Aspire's fee" />
         </div>
@@ -394,7 +394,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
         </div>
       </div>
 
-      <section aria-labelledby="round-h" className="grid gap-5 rounded-2xl border border-border bg-card p-4 sm:p-5">
+      <section aria-labelledby="round-h" className="grid gap-5 rounded-lg border border-ink bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="round-h" className="text-sm font-semibold">
             {latest ? "Current round" : "Waiting for the first round"}
@@ -479,7 +479,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
       </section>
 
       {roundRows.length > 1 && (
-        <section aria-labelledby="hist-h" className="overflow-hidden rounded-2xl border border-border bg-card">
+        <section aria-labelledby="hist-h" className="overflow-hidden rounded-lg border border-ink bg-card">
           <h2 id="hist-h" className="px-4 pt-4 pb-2 text-sm font-semibold sm:px-5">
             Past rounds
           </h2>

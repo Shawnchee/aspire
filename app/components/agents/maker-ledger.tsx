@@ -32,7 +32,7 @@ export function MakerLedger() {
     }
   }
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-ink bg-card">
       {[...by.entries()].map(([m, t]) => (
         <li key={m} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-[13px] sm:px-5">
           <span className="font-medium">

@@ -44,7 +44,7 @@ export function AuctionStats() {
 
   return (
     <section aria-label="Totals" className="mb-8 grid gap-2">
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink bg-border lg:grid-cols-4">
         <div className="bg-card p-4">
           <Stat label="Rounds paid" value={filled} />
         </div>

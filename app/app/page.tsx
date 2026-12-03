@@ -1,24 +1,25 @@
 import Link from "next/link";
-import { ArrowRight, Bot, Layers, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { LiveStats } from "@/components/landing/live-stats";
+import { Window } from "@/components/site/bits";
 
 const PILLARS = [
   {
-    icon: Layers,
+    tab: "~/rfq",
     title: "RFQ for option structures",
     body: "Vanillas, spreads, butterflies, condors and iron condors on SOL. Firm 30-second quotes with every leg priced from Deribit, OKX, Bybit and Binance implied vols.",
     href: "/rfq",
     cta: "Request a quote",
   },
   {
-    icon: ShieldCheck,
+    tab: "~/hedge",
     title: "Delta hedge on Phoenix",
     body: "The options pool's SOL exposure is offset with SOL-PERP at Phoenix's live mark. Band rebalancing, a $100 notional cap and a kill switch. Hedged vs unhedged P&L on one page.",
     href: "/hedge",
     cta: "See the hedge",
   },
   {
-    icon: Bot,
+    tab: "~/api",
     title: "API, SDK and MCP",
     body: "The same quote is one HTTP call, one SDK method or one MCP tool. Any app, bot or AI agent can price and request structures without building an options desk.",
     href: "/rfq#api",
@@ -47,80 +48,66 @@ const STEPS = [
   { title: "Hedge", body: "Aspire's delta change is sized in Phoenix SOL-PERP lots and rebalanced in a band." },
 ];
 
+const btn = "inline-flex h-11 items-center gap-2 rounded-lg border border-ink px-5 font-mono text-sm transition-colors duration-100 ease-in-out focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px";
+
 export default function Home() {
   return (
-    <>
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-12 pb-12 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:pt-20 lg:pb-16">
-        <div>
-          <p className="mb-4 inline-flex rounded-full border border-warning/40 bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning-foreground">
-            Options: Solana devnet · Hedge: simulated at Phoenix mainnet prices
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <section className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-start">
+        <div className="flex flex-col gap-4">
+          <p className="self-start rounded border border-ink bg-[#fff0c2] px-2 py-0.5 font-mono text-xs text-black">
+            options: solana devnet · hedge: simulated at phoenix mainnet prices
           </p>
-          <h1 className="font-display text-[40px] leading-[1.02] tracking-[-0.035em] text-balance sm:text-6xl lg:text-[60px]">
+          <h1 className="title-box font-display text-[34px] leading-[1.05] text-balance sm:text-5xl lg:text-[56px]">
             Options infrastructure for Solana.
           </h1>
-          <p className="mt-5 max-w-xl text-base text-pretty text-muted-foreground sm:text-lg">
+          <p className="max-w-xl rounded-lg border border-ink/15 bg-card/90 px-4 py-3 text-sm text-pretty text-muted-foreground sm:text-[15px]">
             Firm quotes on SOL spreads, butterflies and condors, delta-hedged with SOL-PERP on Phoenix. One API, SDK and MCP tool for any app or agent.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/rfq"
-              className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px"
-            >
+          <div className="flex flex-wrap gap-3">
+            <Link href="/rfq" className={`${btn} bg-ink text-background hover:bg-ink/80`}>
               Request a quote <ArrowRight className="size-4" aria-hidden />
             </Link>
-            <Link
-              href="/hedge"
-              className="inline-flex h-12 items-center rounded-xl bg-secondary px-6 font-medium transition-colors duration-150 hover:bg-secondary/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
+            <Link href="/hedge" className={`${btn} bg-card hover:bg-ink hover:text-background`}>
               See the hedge
             </Link>
           </div>
           <LiveStats />
         </div>
-        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-          <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-            <span className="text-xs font-medium text-muted-foreground">@aspire/sdk</span>
-            <span className="text-[11px] text-muted-foreground">also: REST · MCP request_rfq</span>
-          </div>
-          <pre className="overflow-x-auto bg-muted/30 p-4 font-mono text-[12px] leading-relaxed whitespace-pre"><code>{SNIPPET}</code></pre>
-        </div>
+        <Window title="~/sdk" actions={<span className="font-mono text-[11px] text-foreground/70">also: REST · MCP request_rfq</span>}>
+          <pre className="overflow-x-auto p-4 font-mono text-[12.5px] leading-relaxed whitespace-pre"><code>{SNIPPET}</code></pre>
+        </Window>
       </section>
 
-      <section aria-label="What Aspire provides" className="border-y border-border bg-card">
-        <ul className="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-3">
-          {PILLARS.map((p) => (
-            <li key={p.title} className="flex flex-col gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <p.icon className="size-4" aria-hidden />
-              </span>
-              <h2 className="text-base font-semibold tracking-tight">{p.title}</h2>
-              <p className="text-sm text-pretty text-muted-foreground">{p.body}</p>
-              <Link href={p.href} className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                {p.cta} <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <section aria-label="What Aspire provides" className="mt-12 grid gap-6 md:grid-cols-3">
+        {PILLARS.map((p) => (
+          <Window key={p.title} title={p.tab} bodyClassName="flex flex-col gap-3 p-4">
+            <h2 className="font-display text-lg">{p.title}</h2>
+            <p className="text-sm text-pretty text-muted-foreground">{p.body}</p>
+            <Link href={p.href} className={`${btn} mt-auto h-10 self-start bg-card hover:bg-ink hover:text-background`}>
+              {p.cta} <ArrowRight className="size-3.5" aria-hidden />
+            </Link>
+          </Window>
+        ))}
       </section>
 
-      <section aria-labelledby="how-h" className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h2 id="how-h" className="text-sm font-semibold">How a quote works</h2>
-        <ol className="mt-4 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-3">
+      <Window title="~/how-a-quote-works" className="mt-12">
+        <ol className="grid sm:grid-cols-3">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="grid grid-cols-[2rem_1fr] gap-3 bg-card p-4">
-              <span className="num grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{i + 1}</span>
+            <li key={s.title} className="grid grid-cols-[2rem_1fr] gap-3 border-ink p-4 not-last:border-b not-last:border-dashed sm:not-last:border-r sm:not-last:border-b-0">
+              <span className="num grid size-7 place-items-center rounded-full border border-ink font-mono text-xs">{i + 1}</span>
               <div>
-                <h3 className="text-sm font-semibold">{s.title}</h3>
+                <h3 className="font-display text-base">{s.title}</h3>
                 <p className="mt-1 text-sm text-pretty text-muted-foreground">{s.body}</p>
               </div>
             </li>
           ))}
         </ol>
-        <p className="mt-6 text-sm text-muted-foreground">
-          Built on it: <Link href="/earn" className="font-medium text-foreground underline-offset-4 hover:underline">Earn</Link>, where users sell SOL puts and calls to Aspire&apos;s
+        <p className="border-t border-ink px-4 py-3 text-sm text-muted-foreground">
+          Built on it: <Link href="/earn" className="text-foreground underline underline-offset-4 hover:no-underline">Earn</Link>, where users sell SOL puts and calls to Aspire&apos;s
           options pool on devnet. Only a vanilla the requester sells executes on-chain today; structures are quote and risk only.
         </p>
-      </section>
-    </>
+      </Window>
+    </div>
   );
 }

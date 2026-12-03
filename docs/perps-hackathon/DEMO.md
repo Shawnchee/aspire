@@ -8,8 +8,8 @@ Target length 2:30 (hard cap 3:00). Screen-record at 1080p. Keep two badges visi
    `PORT=8799 pnpm --filter @aspire/worker dev`
 2. Check it: `curl -s localhost:8799/v1/hedge/status` shows `"mode":"simulated"`, `halted:false`, and one fill.
 3. Start the app (from `app/`):
-   `WORKER_URL=http://localhost:8799 npx next dev --webpack -p 3100`
-   Open `http://localhost:3100/rfq` and `http://localhost:3100/hedge` in two tabs.
+   `WORKER_URL=http://localhost:8799 npx next dev --webpack -p 3000`
+   Open `http://localhost:3000/rfq` and `http://localhost:3000/hedge` in two tabs.
 4. MCP config. Claude Code:
    `claude mcp add aspire -e ASPIRE_API_URL=http://localhost:8799 -- pnpm --silent --dir "$PWD" --filter @aspire/mcp start`
    Claude Desktop (`claude_desktop_config.json`): server `aspire`, command `pnpm`, args `["--silent","--dir","/ABSOLUTE/PATH/TO/aspire","--filter","@aspire/mcp","start"]`, env `ASPIRE_API_URL=http://localhost:8799`. Restart Desktop, then confirm the `aspire` tools show up (`request_rfq` among them).

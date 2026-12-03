@@ -112,7 +112,7 @@ export function RunDetail({ run, trigger, onChainMemoHash }: { run: DeskRunRow; 
               <p className="text-xs text-muted-foreground">Every number came from these code tools.</p>
               <ul className="grid gap-2">
                 {traces.map((t, i) => (
-                  <li key={i} className="rounded-xl border border-border p-3">
+                  <li key={i} className="rounded-lg border border-ink p-3">
                     <details>
                       <summary className="flex cursor-pointer items-center gap-2 text-sm">
                         {t.ok === false ? <X className="size-4 text-destructive" aria-hidden /> : <Check className="size-4 text-primary" aria-hidden />}

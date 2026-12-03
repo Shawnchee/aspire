@@ -217,7 +217,7 @@ export function Review({ goal, asset, draft, sentence, patience, horizonEnd, spo
           )}
 
           {/* Outcomes */}
-          <section aria-labelledby="sc-h" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+          <section aria-labelledby="sc-h" className="rounded-lg border border-ink bg-card p-4 sm:p-5">
             <h2 id="sc-h" className="text-sm font-semibold">
               At the check{checkAt ? `, ${dateShort(checkAt)}` : ""}
             </h2>
@@ -261,7 +261,7 @@ export function Review({ goal, asset, draft, sentence, patience, horizonEnd, spo
 
           {/* Desk: collapsed by default */}
           {(steps.length > 0 || state.status === "running") && (
-            <details className="group rounded-2xl border border-border bg-card">
+            <details className="group rounded-lg border border-ink bg-card">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-5 [&::-webkit-details-marker]:hidden">
                 <span className="flex items-center gap-2">
                   {state.status === "running" && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />}
@@ -311,7 +311,7 @@ export function Review({ goal, asset, draft, sentence, patience, horizonEnd, spo
 
         {/* Commit */}
         <aside className="lg:sticky lg:top-20 lg:self-start">
-          <div className="grid gap-4 rounded-2xl border border-border bg-card p-4">
+          <div className="grid gap-4 rounded-lg border border-ink bg-card p-4">
             <div className="swap-panel">
               <p className="text-xs font-medium text-muted-foreground">You set aside</p>
               <p className="num mt-1 text-[26px] leading-tight font-semibold tracking-tight">{lockLabel}</p>

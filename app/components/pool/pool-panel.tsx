@@ -58,7 +58,7 @@ export function PoolPanel() {
   };
 
   return (
-    <form onSubmit={submit} className="grid content-start gap-3 rounded-2xl border border-border bg-card p-4">
+    <form onSubmit={submit} className="grid content-start gap-3 rounded-lg border border-ink bg-card p-4">
       <div role="tablist" className="flex gap-1">
         {(["deposit", "withdraw"] as const).map((m) => (
           <Button key={m} type="button" role="tab" aria-selected={mode === m} variant="ghost" className={cn("h-9 rounded-full px-4 capitalize", mode === m ? "bg-secondary text-primary hover:bg-secondary hover:text-primary" : "text-muted-foreground")} onClick={() => setMode(m)}>

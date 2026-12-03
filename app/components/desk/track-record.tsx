@@ -77,7 +77,7 @@ export function TrackRecord() {
       {rounds.rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border p-5 text-sm text-muted-foreground">No finished rounds yet.</p>
       ) : (
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink bg-border sm:grid-cols-5">
           {cells.map(([label, value, sub]) => (
             <div key={label} className="bg-card p-4 last:col-span-2 sm:last:col-span-1">
               <p className="text-xs text-muted-foreground">{label}</p>

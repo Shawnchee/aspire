@@ -1,13 +1,8 @@
 # Aspire logo assets
 
-Generated with the built-in imagegen tool. The transparent source is preserved in `aspire-mark-source.png`; `aspire-mark.png` is the optimized UI mark. App Router icons are derived from the same image: favicon (16, 32, 48 px), PNG icon (512 px), and an opaque dark Apple touch icon (180 px).
+The mark is a staircase climbing to an arrow tip (aspire: to rise), drawn with square-capped 3.5-unit strokes on a 32-unit grid. Source of truth is the SVG in `components/site/wordmark.tsx` (`AspireMark`, drawn in `currentColor`).
 
-## Generation prompt
+- `aspire-mark.png` (256 px, transparent, black stroke) is used by the share image (`lib/brand-image.tsx`).
+- `app/icon.png` (96 px) and `app/apple-icon.png` (180 px) put the black mark on cream `#eee9dd`.
 
-Use case: logo-brand
-Asset type: production logo symbol for Aspire, a Solana app where users name a price and earn while waiting.
-Primary request: create one distinctive compact lowercase b monogram with two bold interlocking rounded bands suggesting patient cycles and a price order filling. Simple silhouette, large open counters, excellent legibility at 24 pixels.
-Style/medium: crisp flat vector-like raster logo, premium financial interface.
-Color palette: solid evergreen mint #39D9A0 mark, matching the site's dark navy and evergreen identity.
-Composition/framing: one centered symbol occupying 80% of a square canvas, balanced generous margins.
-Constraints: actual transparent background; symbol only; no wordmark, lettering beyond the monogram, no gradients, shadows, mockups, thin lines, border or watermark.
+The PNGs are rendered from the same SVG path with headless Chromium.

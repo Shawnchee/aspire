@@ -70,7 +70,7 @@ export function IntakeBox({ onApply }: { onApply: (f: IntakeFields) => void }) {
   };
 
   return (
-    <section aria-labelledby="intake-h" className="mb-6 grid gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <section aria-labelledby="intake-h" className="mb-6 grid gap-3 rounded-lg border border-ink bg-card p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <Sparkles className="size-4 text-primary" aria-hidden />
         <h2 id="intake-h" className="text-sm font-semibold">

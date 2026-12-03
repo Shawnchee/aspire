@@ -52,7 +52,7 @@ function AuctionCard({ r, now }: { r: DecodedRound; now: number }) {
   };
 
   return (
-    <li className="grid min-w-0 gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <li className="grid min-w-0 gap-4 rounded-lg border border-ink bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary" className="rounded-full">
           {put ? "Put" : "Call"} · strike {usdcPrice(r.strike)}

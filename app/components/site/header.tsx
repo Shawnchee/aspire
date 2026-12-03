@@ -21,23 +21,21 @@ export function SiteHeader() {
   const path = usePathname();
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/plans" && path.startsWith("/plan/"));
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-ink bg-secondary">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
         <Link href="/" className="rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label="Aspire home">
           <Wordmark />
         </Link>
-        <span className="hidden rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-foreground sm:inline">
-          Devnet
-        </span>
-        <nav aria-label="Main" className="ml-1 hidden items-center gap-0.5 md:flex">
+        <span className="hidden rounded border border-ink px-1.5 py-0.5 font-mono text-[11px] sm:inline">devnet</span>
+        <nav aria-label="Main" className="ml-2 hidden items-center gap-5 md:flex">
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
               aria-current={active(n.href) ? "page" : undefined}
               className={cn(
-                "rounded-full px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                active(n.href) && "bg-secondary text-primary hover:text-primary",
+                "rounded-sm py-1.5 font-ui text-[15px] text-foreground underline-offset-[6px] transition-colors duration-100 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                active(n.href) && "underline",
               )}
             >
               {n.label}
@@ -64,7 +62,7 @@ export function SiteHeader() {
                   <Link
                     key={n.href}
                     href={n.href}
-                    className={cn("rounded-lg px-3 py-2.5 text-[15px] font-medium", active(n.href) ? "bg-secondary text-primary" : "text-muted-foreground")}
+                    className={cn("rounded-lg px-3 py-2.5 font-ui text-[15px]", active(n.href) ? "bg-secondary underline underline-offset-4" : "text-foreground")}
                   >
                     {n.label}
                   </Link>

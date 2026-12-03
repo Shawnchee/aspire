@@ -241,7 +241,7 @@ export function DeskFeed() {
         <EmptyState title={filter === "all" ? "No decisions yet" : "Nothing here yet"}>New decisions appear here live.</EmptyState>
       ) : (
         <div className="grid gap-3">
-          <ol className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          <ol className="divide-y divide-border overflow-hidden rounded-lg border border-ink bg-card">
             {shown.slice(0, limit).map((r) => {
               const d = describe(r);
               return (

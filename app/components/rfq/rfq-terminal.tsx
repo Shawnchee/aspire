@@ -119,7 +119,7 @@ export function RfqTerminal() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+      <div className="overflow-hidden rounded-lg border border-ink bg-card shadow-sm">
         {/* Selector bar */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-border px-4 py-3 sm:px-6">
           <span className="flex items-center gap-2 text-sm font-semibold"><span className="size-2 rounded-full bg-positive" aria-hidden />SOL</span>
@@ -260,7 +260,7 @@ export function RfqTerminal() {
 
       {/* Right rail: Aspire's side + developer view */}
       <div className="grid content-start gap-6">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+        <div className="rounded-lg border border-ink bg-card p-4 shadow-sm">
           <h3 className="text-sm font-semibold">Aspire&apos;s side</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">Aspire takes the other side of every leg, then neutralises the delta with SOL-PERP on Phoenix.</p>
           {quote ? (

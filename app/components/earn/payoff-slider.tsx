@@ -31,7 +31,7 @@ export function PayoffSlider({ goal, symbol, strike, size, lockTotal, premiumNet
   const when = checkAt ? `on ${dateShort(checkAt)}` : "at the check";
 
   return (
-    <section aria-labelledby="payoff-h" className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <section aria-labelledby="payoff-h" className="rounded-lg border border-ink bg-card p-4 sm:p-5">
       <h2 id="payoff-h" className="text-sm font-semibold">
         Try a price
       </h2>

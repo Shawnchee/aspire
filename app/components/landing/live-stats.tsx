@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Window } from "@/components/site/bits";
 
 type Status = { mark: number; poolDeltaSol: number; netDeltaSol: number; halted: boolean; position: { sizeSol: number } };
 
@@ -26,16 +27,16 @@ export function LiveStats() {
     { k: "Net delta", v: `${f(s.netDeltaSol)} SOL` },
   ];
   return (
-    <div className="mt-8 max-w-xl overflow-hidden rounded-xl border border-border bg-card">
-    <dl className="grid grid-cols-2 gap-px border-b border-border bg-border sm:grid-cols-4" aria-live="polite">
+    <Window title="~/hedge-keeper" tone={s.halted ? "warn" : undefined} className="mt-4 max-w-xl">
+    <dl className="grid grid-cols-2 gap-px border-b border-dashed border-ink bg-ink/20 sm:grid-cols-4" aria-live="polite">
       {items.map((i) => (
         <div key={i.k} className="bg-card px-3 py-2.5">
           <dt className="text-[11px] text-muted-foreground">{i.k}</dt>
-          <dd className="num mt-0.5 text-sm font-semibold tabular-nums">{i.v}</dd>
+          <dd className="num mt-0.5 text-sm font-medium">{i.v}</dd>
         </div>
       ))}
     </dl>
     <p className="px-3 py-2 text-[11px] text-muted-foreground">Live from the hedge keeper{s.halted ? " · halted" : ""}. Hedge simulated at Phoenix prices.</p>
-    </div>
+    </Window>
   );
 }
