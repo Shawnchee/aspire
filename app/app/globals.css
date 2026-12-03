@@ -56,103 +56,103 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Aspire theme: warm terminal. Layout language from the app.rysk.finance scan (see design.md):
-   greige canvas with a white line grid, cream panels, black ink frames, one green for numbers. */
+/* Aspire theme: cool terminal. Layout language from the app.rysk.finance scan (see design.md),
+   recoloured: mist-blue canvas with a white line grid, pale panels, midnight-navy ink, one petrol-teal accent. */
 :root {
-  --background: #d2cdbf;
-  --foreground: #000000;
-  --ink: #000000;
-  --grid: rgb(255 255 255 / 0.8);
-  --card: #f5f3ec;
-  --card-foreground: #000000;
-  --popover: #f5f3ec;
-  --popover-foreground: #000000;
-  --primary: #000000;
-  --primary-foreground: #f5f3ec;
-  --secondary: #eee9dd;
-  --secondary-foreground: #000000;
-  --muted: #eee9dd;
-  --muted-foreground: #5b574c;
-  --accent: #dcefe2;
-  --accent-foreground: #14653a;
-  --destructive: #d0261a;
-  --positive: #1a7f47;
-  --warning: #e6a300;
-  --warning-foreground: #5c4100;
-  --warning-soft: #fff0c2;
-  --border: #bdb7a7;
-  --input: #000000;
-  --ring: #000000;
-  --chart-1: #2aab63;
-  --chart-2: #ff8a1f;
-  --chart-3: #5b574c;
-  --chart-4: #00bddb;
-  --chart-5: #a3a2a1;
+  --background: #c8d3dc;
+  --foreground: #0d1b2a;
+  --ink: #0d1b2a;
+  --grid: rgb(255 255 255 / 0.75);
+  --card: #f4f7f9;
+  --card-foreground: #0d1b2a;
+  --popover: #f4f7f9;
+  --popover-foreground: #0d1b2a;
+  --primary: #0d1b2a;
+  --primary-foreground: #f4f7f9;
+  --secondary: #e4ebf0;
+  --secondary-foreground: #0d1b2a;
+  --muted: #e4ebf0;
+  --muted-foreground: #46586a;
+  --accent: #d3eaf0;
+  --accent-foreground: #0b5568;
+  --destructive: #c0271f;
+  --positive: #17703a;
+  --warning: #d98e04;
+  --warning-foreground: #5c3d00;
+  --warning-soft: #fdf0c9;
+  --border: #aab8c4;
+  --input: #0d1b2a;
+  --ring: #0d1b2a;
+  --chart-1: #0e7490;
+  --chart-2: #e8772e;
+  --chart-3: #46586a;
+  --chart-4: #3f8fd2;
+  --chart-5: #94a3b0;
   --radius: 0.5rem;
-  --sidebar: #eee9dd;
-  --sidebar-foreground: #000000;
-  --sidebar-primary: #000000;
-  --sidebar-primary-foreground: #f5f3ec;
-  --sidebar-accent: #dcefe2;
-  --sidebar-accent-foreground: #14653a;
-  --sidebar-border: #bdb7a7;
-  --sidebar-ring: #000000;
-  --pill-amber: #ffeac8;
-  --pill-amber-fg: #5c4100;
-  --pill-violet: #e6e1f5;
-  --pill-violet-fg: #3d2f8f;
-  --pill-peach: #ffe0d6;
+  --sidebar: #e4ebf0;
+  --sidebar-foreground: #0d1b2a;
+  --sidebar-primary: #0d1b2a;
+  --sidebar-primary-foreground: #f4f7f9;
+  --sidebar-accent: #d3eaf0;
+  --sidebar-accent-foreground: #0b5568;
+  --sidebar-border: #aab8c4;
+  --sidebar-ring: #0d1b2a;
+  --pill-amber: #fdecc8;
+  --pill-amber-fg: #5c3d00;
+  --pill-violet: #dbe4f3;
+  --pill-violet-fg: #27406b;
+  --pill-peach: #fde0d6;
   --pill-peach-fg: #7a2f12;
-  --pill-mint: #d9f0e1;
-  --pill-mint-fg: #14653a;
+  --pill-mint: #d3eaf0;
+  --pill-mint-fg: #0b5568;
 }
 
 .dark {
-  --background: #151411;
-  --foreground: #f5f3ec;
-  --ink: #f5f3ec;
+  --background: #0b131b;
+  --foreground: #e8eef3;
+  --ink: #e8eef3;
   --grid: rgb(255 255 255 / 0.06);
-  --card: #1e1c18;
-  --card-foreground: #f5f3ec;
-  --popover: #1e1c18;
-  --popover-foreground: #f5f3ec;
-  --primary: #f5f3ec;
-  --primary-foreground: #000000;
-  --secondary: #26241f;
-  --secondary-foreground: #f5f3ec;
-  --muted: #26241f;
-  --muted-foreground: #aaa496;
-  --accent: #183223;
-  --accent-foreground: #7fe0a6;
-  --destructive: #ff6a5e;
-  --positive: #45cf80;
+  --card: #121c26;
+  --card-foreground: #e8eef3;
+  --popover: #121c26;
+  --popover-foreground: #e8eef3;
+  --primary: #e8eef3;
+  --primary-foreground: #0b131b;
+  --secondary: #19252f;
+  --secondary-foreground: #e8eef3;
+  --muted: #19252f;
+  --muted-foreground: #9fb0bf;
+  --accent: #0f3340;
+  --accent-foreground: #6fd3ea;
+  --destructive: #ff7a70;
+  --positive: #4fd68a;
   --warning: #ffc233;
   --warning-foreground: #ffd98a;
   --warning-soft: #2e250e;
-  --border: #3b3830;
-  --input: #f5f3ec;
-  --ring: #f5f3ec;
-  --chart-1: #45cf80;
+  --border: #2c3b49;
+  --input: #e8eef3;
+  --ring: #e8eef3;
+  --chart-1: #4cc3de;
   --chart-2: #ff9d47;
-  --chart-3: #aaa496;
-  --chart-4: #33cde6;
-  --chart-5: #5c584e;
-  --sidebar: #1e1c18;
-  --sidebar-foreground: #f5f3ec;
-  --sidebar-primary: #f5f3ec;
-  --sidebar-primary-foreground: #000000;
-  --sidebar-accent: #183223;
-  --sidebar-accent-foreground: #7fe0a6;
-  --sidebar-border: #3b3830;
-  --sidebar-ring: #f5f3ec;
+  --chart-3: #9fb0bf;
+  --chart-4: #6fb0ee;
+  --chart-5: #566574;
+  --sidebar: #121c26;
+  --sidebar-foreground: #e8eef3;
+  --sidebar-primary: #e8eef3;
+  --sidebar-primary-foreground: #0b131b;
+  --sidebar-accent: #0f3340;
+  --sidebar-accent-foreground: #6fd3ea;
+  --sidebar-border: #2c3b49;
+  --sidebar-ring: #e8eef3;
   --pill-amber: #3a2e0e;
   --pill-amber-fg: #ffd98a;
-  --pill-violet: #26213f;
-  --pill-violet-fg: #c7bdfb;
+  --pill-violet: #1d2a40;
+  --pill-violet-fg: #a9c4f0;
   --pill-peach: #3d2219;
   --pill-peach-fg: #f6b9a2;
-  --pill-mint: #183223;
-  --pill-mint-fg: #7fe0a6;
+  --pill-mint: #0f3340;
+  --pill-mint-fg: #6fd3ea;
 }
 
 @layer base {
@@ -281,9 +281,9 @@
     border-radius: 0.5rem 0 0 0;
     clip-path: polygon(0 0, calc(100% - 1.25rem) 0, 100% 100%, 0 100%);
   }
-  .dark .win-tab { color: #151411; }
-  .win-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; background: #2aab63; flex-shrink: 0; }
-  .win-dot[data-tone="off"] { background: #a3a2a1; }
+  .dark .win-tab { color: #0b131b; }
+  .win-dot { width: 0.625rem; height: 0.625rem; border-radius: 9999px; background: #17a2b8; flex-shrink: 0; }
+  .win-dot[data-tone="off"] { background: #94a3b0; }
   .win-dot[data-tone="warn"] { background: #ffb801; }
   .win-bar { height: 0.75rem; background: var(--ink); border-radius: 0 0.5rem 0 0; }
   .win-body {

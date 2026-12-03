@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://bide-token.vercel.app"),
   title: { default: "Aspire — Options infrastructure on Solana, hedged on Phoenix.", template: "%s · Aspire" },
   description:
-    "Set the price you want to buy or sell SOL at and a deadline. Aspire pays you upfront every round while you wait, and your funds earn Jupiter Lend interest. Solana devnet.",
+    "Options RFQ on Solana devnet, delta-hedged with a simulated Phoenix SOL-PERP position. API, SDK and MCP.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

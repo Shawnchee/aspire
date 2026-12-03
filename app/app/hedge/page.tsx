@@ -13,8 +13,7 @@ export default function HedgePage() {
             Options: Solana devnet · Hedge: simulated at Phoenix mainnet prices
           </span>
         </p>
-        The pool buys options from users, so it is long options (long gamma). Aspire offsets the pool&apos;s SOL exposure with a SOL-PERP position to remove
-        price risk. That earns money when SOL moves more than the option prices implied, and costs time decay, fees and funding when it doesn&apos;t.
+        The pool is long options (long gamma). A SOL-PERP position offsets its SOL delta. It gains when SOL moves more than priced in, and pays decay, fees and funding when it doesn&apos;t.
       </PageHeader>
       <HedgeDashboard />
     </div>

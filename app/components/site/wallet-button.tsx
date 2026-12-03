@@ -33,7 +33,7 @@ export function WalletButton({ size = "default", className }: { size?: "default"
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size={size} className={cn("h-10 gap-2 px-4", className)}>
-          <span className="size-2 rounded-full bg-[#2aab63]" aria-hidden />
+          <span className="size-2 rounded-full bg-[#17a2b8]" aria-hidden />
           <span className="font-mono text-xs">{shortAddr(addr)}</span>
           <span className="sr-only">Wallet menu{wallet ? ` (${wallet.adapter.name})` : ""}</span>
         </Button>

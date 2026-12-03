@@ -22,44 +22,39 @@ export function HowItWorks() {
           <section className="grid gap-2">
             <h3 className="font-medium">&ldquo;Buy cheaper&rdquo; is a cash-secured put</h3>
             <p className="text-muted-foreground">
-              Each round, you sell a put option at your price. A buyer pays you a premium upfront. Your USDC sits in Jupiter Lend as
-              collateral. At expiry, if the settlement price is below your price, you buy the SOL at exactly your price; otherwise you keep
-              your USDC. You keep the premium either way.
+              You sell a put at your price and get a premium upfront. Your USDC sits in Jupiter Lend as collateral. At expiry, if SOL
+              settles below your price you buy it at your price; otherwise you keep your USDC. The premium is yours either way.
             </p>
           </section>
           <section className="grid gap-2">
             <h3 className="font-medium">&ldquo;Sell higher&rdquo; is a covered call</h3>
             <p className="text-muted-foreground">
-              Same idea in reverse: your SOL (as WSOL in Jupiter Lend) backs a call option at your sell price.
+              Reverse: your SOL (WSOL in Jupiter Lend) backs a call at your sell price.
             </p>
           </section>
           <section className="grid gap-2">
             <h3 className="font-medium">Who pays you, and how much</h3>
             <p className="text-muted-foreground">
-              A Dutch auction starts at 1.3× the fair value from real exchange option quotes (Deribit, OKX, Bybit, Binance) and falls to a
-              floor near the best exchange bid. Any wallet can take it. If no one does, a public backstop pool buys at the floor. Aspire keeps
-              10% of each premium as its fee; every number we show you is after that fee.
+              A Dutch auction starts at 1.3× fair value (Deribit, OKX, Bybit, Binance quotes) and falls to a floor near the best bid. Any wallet
+              can take it; otherwise the backstop pool buys at the floor. Aspire keeps 10% of each premium; numbers shown are after that fee.
             </p>
           </section>
           <section className="grid gap-2">
             <h3 className="font-medium">How the price is checked</h3>
             <p className="text-muted-foreground">
-              Settlement uses the median of Pyth price samples taken in a short window right before expiry — once, at the end of the round.
-              It is not triggered when the price touches your level mid-round.
+              Settlement uses the median of Pyth samples just before expiry. Touching your price mid-round does nothing.
             </p>
           </section>
           <section className="grid gap-2">
             <h3 className="font-medium">The desk can&apos;t break your limits</h3>
             <p className="text-muted-foreground">
-              A rules desk picks each round&apos;s strike, expiry and size, and premiums come from the pricer, never from an AI model. Your limits (price, deadline, minimum pay)
-              are stored in the Solana program, which rejects anything outside them. Every decision memo is hashed on-chain.
+              Rules and a pricer set each round, no AI model. Your limits (price, deadline, minimum pay) are enforced by the Solana program. Decision memos are hashed on-chain.
             </p>
           </section>
           <section className="grid gap-2">
             <h3 className="font-medium">Risks, plainly</h3>
             <p className="text-muted-foreground">
-              If you&apos;re buying and the price crashes far below your level, you still buy at your price. If you&apos;re selling and the
-              price rockets, you still sell at your price. This runs on Solana devnet with test tokens and has not been audited.
+              A crash still fills your buy at your price; a rally still fills your sell at your price. Solana devnet, test tokens, unaudited.
             </p>
           </section>
         </div>

@@ -48,6 +48,11 @@ Also loaded: Bodoni Moda 400/700 and a self-hosted `parabole` display face (mark
 | --rysk-fMUQaR | #FF3425 | Red / negative |
 | --rysk-QMCLK | #FFB801 | Amber / warning |
 
+### Aspire palette (recoloured; Rysk values above are the reference scan only)
+Light: canvas `#c8d3dc` (grid `rgb(255 255 255 / .75)`), panel `#f4f7f9`, header/alt row `#e4ebf0`, ink `#0d1b2a`, muted text `#46586a`, border `#aab8c4`, accent petrol teal `#0e7490` (soft `#d3eaf0`, text `#0b5568`, dot `#17a2b8`), positive `#17703a`, negative `#c0271f`, warning `#d98e04` (soft `#fdf0c9`, text `#5c3d00`).
+Dark: canvas `#0b131b`, panel `#121c26`, alt `#19252f`, ink/text `#e8eef3`, muted `#9fb0bf`, border `#2c3b49`, accent `#4cc3de` (soft `#0f3340`, text `#6fd3ea`), positive `#4fd68a`, negative `#ff7a70`, warning `#ffc233`.
+Contrast (text on panel / alt row): light muted 6.81 / 6.09, positive 5.72 / 5.11, negative 5.50 / 4.91; dark muted 7.74 / 7.01, positive 9.28 / 8.40, negative 6.78 / 6.14.
+
 ## Components
 - **Header** — cream `#eee9dd`, 1px black bottom border, nav in DM Sans 16px, active link underlined. `pages/home/desktop.png`.
 - **Connect button** — white fill, 1px black border, 8px radius, ~170×50px, DM Mono 16px. Hover inverts (black fill, white text).
@@ -79,7 +84,7 @@ Transitions: `color 0.1s cubic-bezier(0.4,0,0.2,1)` on links; `all 0.1s ease-in-
 - og:image `https://app.rysk.finance/rysk_v12_full.webp`, theme-color `#eee9dd`.
 
 ## Implementation Notes (Aspire)
-- Tokens wired in `app/app/globals.css` (light theme = canvas `#d2cdbf`, card `#f5f3ec`, header `#eee9dd`, ink `#000`, positive `#2aab63`).
+- Tokens wired in `app/app/globals.css` (light theme = canvas `#c8d3dc`, card `#f4f7f9`, header `#e4ebf0`, ink `#0d1b2a`, accent `#0e7490`, positive `#17703a`; see "Aspire palette").
 - Fonts via `next/font/google`: DM Mono (body), DM Sans (titles, nav).
 - Grid: CSS `background-image` with two 1px white linear gradients on the body.
 - `<Window title="~/quote">` component for the folder-tab panel; `.data-table` gets dashed rows.

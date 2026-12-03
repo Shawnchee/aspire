@@ -61,7 +61,7 @@ function Charts({ history }: { history: HistoryPoint[] | null }) {
   if (history.length < 2)
     return (
       <Panel id="charts-h" title="Delta and P&L over time">
-        <p className="text-[13px] text-muted-foreground">Not enough history yet. Points are recorded about once a minute while the keeper runs.</p>
+        <p className="text-[13px] text-muted-foreground">Not enough history yet (one point a minute).</p>
       </Panel>
     );
   const ts = history.map((p) => p.ts);

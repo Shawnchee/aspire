@@ -36,7 +36,7 @@ export function LiveStats() {
         </div>
       ))}
     </dl>
-    <p className="px-3 py-2 text-[11px] text-muted-foreground">Live from the hedge keeper{s.halted ? " · halted" : ""}. Hedge simulated at Phoenix prices.</p>
+    <p className="px-3 py-2 text-[11px] text-muted-foreground">Live from the hedge keeper{s.halted ? " · halted" : ""}. Simulated at Phoenix prices.</p>
     </Window>
   );
 }

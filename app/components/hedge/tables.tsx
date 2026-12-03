@@ -75,7 +75,7 @@ export function FillsTable({ fills }: { fills: Fill[] }) {
   return (
     <Panel id="fills-h" title="Hedge fills" hint="simulated at Phoenix mainnet prices; no transactions">
       {rows.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">No fills yet. The keeper trades when net delta drifts outside its band.</p>
+        <p className="text-[13px] text-muted-foreground">No fills yet. The keeper trades when net delta leaves its band.</p>
       ) : (
         <div className="-mx-4 overflow-x-auto sm:-mx-5">
           <table className="data-table min-w-[40rem]">
@@ -127,7 +127,7 @@ export function LegsTable({ legs, warnings }: { legs: RiskLeg[]; warnings: strin
   return (
     <Panel id="legs-h" title="Risk legs" hint="live option rounds held by the pool (Solana devnet)">
       {legs.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">No live option legs. Pool delta comes from the SOL it holds.</p>
+        <p className="text-[13px] text-muted-foreground">No live option legs.</p>
       ) : (
         <div className="-mx-4 overflow-x-auto sm:-mx-5">
           <table className="data-table min-w-[44rem]">
