@@ -17,7 +17,7 @@ Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026). Opti
 1. **Users sell options to the pool.** Aspire's options pool buys puts and calls from users (`pool_take_round`), so it is long options.
 2. **The risk engine measures the pool's SOL exposure** every 5 s:
    `delta = free WSOL + Σ live puts × size × (1 + Δput) + Σ live calls × size × Δcall + WSOL owed from exercised calls`
-   It uses Black deltas with implied vol from Aspire's 4-venue consensus (Deribit, OKX, Bybit, Binance).
+   It uses Black deltas with implied vol from Aspire's venue consensus (Deribit, OKX, Bybit, Binance; at least two must have usable quotes for the expiry).
 3. **The hedge keeper holds the opposite SOL-PERP position**, sized in Phoenix lots (0.01 SOL). It rebalances only when the gap is more than 0.05 SOL. A hard $100 notional cap is set in code. It halts when the Phoenix price or the devnet snapshot is stale, or the risk inputs are incomplete. A kill switch flattens the position.
 4. **The ledger records every fill and funding accrual.** It reports P&L by component: pool price P&L (unhedged), hedge price P&L, funding and fees, plus hedged vs unhedged totals. When hedging loses, it says so.
 5. **Infrastructure for other apps and agents:**

@@ -7,7 +7,7 @@ const PILLARS = [
   {
     tab: "~/rfq",
     title: "RFQ for option structures",
-    body: "Vanillas, spreads, butterflies and condors on SOL. Firm 30 s quotes, priced from Deribit, OKX, Bybit and Binance vols.",
+    body: "Vanillas, spreads, butterflies and condors on SOL. Firm 30 s quotes, priced from a consensus of Deribit, OKX, Bybit and Binance vols (two must agree).",
     href: "/rfq",
     cta: "Request a quote",
   },
@@ -44,7 +44,7 @@ q.hedge.perpSol;   // Aspire's Phoenix hedge`;
 
 const STEPS = [
   { title: "Request", body: "Ask for a structure: legs, expiry, size, side." },
-  { title: "Price", body: "Each leg priced from four venues' vols." },
+  { title: "Price", body: "Each leg priced from venue vols; at least two must agree." },
   { title: "Hedge", body: "Delta change sized in SOL-PERP lots, rebalanced in a band." },
 ];
 

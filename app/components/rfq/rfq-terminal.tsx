@@ -78,7 +78,8 @@ export function RfqTerminal() {
   const [type, setType] = useState<OptKind>("call");
   const [direction, setDirection] = useState<Direction>("buy");
   const [expiries] = useState(() => expiryChoices(Date.now()));
-  const [expiry, setExpiry] = useState(expiries[1]?.expiry ?? expiries[0].expiry);
+  // Default to the first Friday at least 2.5 days out: short expiries are often listed by only one venue, and the pricer needs two.
+  const [expiry, setExpiry] = useState(() => (expiries.find((e) => new Date(e.expiry * 1000).getUTCDay() === 5 && e.expiry * 1000 - Date.now() >= 2.5 * 86_400_000) ?? expiries[expiries.length - 1]).expiry);
   const [centreOff, setCentreOff] = useState(0); // $ offset from ATM
   const [width, setWidth] = useState(2);
   const [size, setSize] = useState("0.5");
@@ -198,8 +199,8 @@ export function RfqTerminal() {
           right={quote && <span className={cn("num text-xs font-medium", expired ? "text-destructive" : "text-muted-foreground")}>{acc.kind === "ok" ? "accepted" : expired ? "expired" : `firm for ${secsLeft}s`}</span>}
         >
           {q.kind === "idle" && <p className="text-sm text-muted-foreground">Firm for 30 s: the worker honours it; not enforced on-chain.</p>}
-          {q.kind === "loading" && <p className="text-sm text-muted-foreground">Pricing legs from four venues…</p>}
-          {q.kind === "error" && <p className="text-sm text-destructive">No quote: {q.msg}</p>}
+          {q.kind === "loading" && <p className="text-sm text-muted-foreground">Pricing legs from venue vols…</p>}
+          {q.kind === "error" && <p className="text-sm text-destructive" title={q.msg}>No quote: {friendlyRfqError(q.msg)}</p>}
           {quote && (
             <div className="grid gap-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -281,4 +282,10 @@ export function RfqTerminal() {
       </div>
     </div>
   );
+}
+
+/** Plain-English version of the worker's 422 reasons; the raw text stays in the tooltip. */
+function friendlyRfqError(msg: string): string {
+  if (/need ≥\d+ venues/.test(msg)) return "too few option venues quote this expiry right now (Aspire needs two to agree). Pick a later expiry.";
+  return msg;
 }

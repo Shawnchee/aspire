@@ -86,6 +86,15 @@ test("execution: only a vanilla the requester sells can go on-chain, and only if
   assert.deepEqual(quoteRfq(rq({ expiry: NOW - 1 }), deps()), { error: "expiry is in the past" });
 });
 
+test("pricing: refuses a quote where the summed bid/ask leaves the requester no way to win", () => {
+  // Very wide vols (bid 0.6 vs fair 1.4) on a narrow sold fly: the requester would pay to sell it.
+  const wide = () => ({ fairIv: 1.4, bidIv: 0.6 });
+  const q = quoteRfq(rq({ structure: "butterfly", strikes: [70, 72, 74], direction: "sell" }), deps({ ivs: wide }));
+  assert.ok("error" in q && /no fair two-sided quote/.test(q.error));
+  const normal = ok(quoteRfq(rq({ structure: "butterfly", strikes: [68, 72, 76], direction: "sell" }), deps()));
+  assert.ok(normal.maxGainUsd! > 0 && normal.netPremiumUsd < 0, "a normal sold fly is a credit with positive max gain");
+});
+
 test("quote book: live → expired after TTL; accept once", () => {
   let t = NOW * 1000;
   const book = new RfqBook(() => t, 30);

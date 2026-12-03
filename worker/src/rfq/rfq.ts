@@ -162,6 +162,10 @@ export function quoteRfq(req: RfqRequest, d: RfqDeps): RfqQuote | { error: strin
   const requesterDeltaSol = priced.reduce((a, l) => a + l.qty * l.deltaPerUnit * req.size, 0);
   const aspireDeltaChangeSol = -requesterDeltaSol;
   const { maxGainUsd, maxLossUsd, breakevens } = payoffAnalytics(legs, req.size, netPremiumUsd);
+  // Bid/ask on every leg can add up to more than the structure is worth (wide vols, many legs, narrow wings).
+  // Then the requester could only lose (or, mirrored, only win): refuse rather than show a one-sided quote.
+  if (maxGainUsd !== null && maxGainUsd <= 0) return { error: "no fair two-sided quote: the bid/ask on these legs is wider than the structure is worth; widen the wings or pick another expiry" };
+  if (maxLossUsd !== null && maxLossUsd <= 0) return { error: "no quote: the legs as priced would be riskless for the requester" };
 
   let execution: RfqQuote["execution"];
   if (req.structure === "vanilla" && req.direction === "sell") {

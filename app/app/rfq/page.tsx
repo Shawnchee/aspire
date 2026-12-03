@@ -13,7 +13,7 @@ export default function RfqPage() {
             Options: Solana devnet · Hedge: simulated at Phoenix mainnet prices
           </span>
         </p>
-        Firm 30 s quotes on SOL vanillas, spreads, butterflies and condors, priced from four venues&apos; vols. Same quote via API, SDK or MCP.
+        Firm 30 s quotes on SOL vanillas, spreads, butterflies and condors, priced from up to four venues&apos; vols (two must agree). Same quote via API, SDK or MCP.
       </PageHeader>
       <RfqTerminal />
     </div>
