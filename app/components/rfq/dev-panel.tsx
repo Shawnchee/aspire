@@ -25,7 +25,7 @@ export function DevPanel({ request, quote }: { request: Record<string, unknown> 
     setTimeout(() => setCopied(false), 1200);
   };
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <div id="api" className="scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div>
           <h3 className="text-sm font-semibold">Same quote, as an API</h3>

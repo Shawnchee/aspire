@@ -190,7 +190,7 @@ export function Review({ goal, asset, draft, sentence, patience, horizonEnd, spo
             : finalStatus === "skip" || finalStatus === "vetoed"
               ? (data?.final?.reason ?? "Your funds earn Jupiter Lend interest meanwhile.")
               : state.status === "running"
-                ? "The AI desk checks live markets. About a minute."
+                ? "The desk prices the round from live markets. A few seconds."
                 : "The desk prices each round when it opens."}
         </p>
       </div>
@@ -265,7 +265,7 @@ export function Review({ goal, asset, draft, sentence, patience, horizonEnd, spo
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-5 [&::-webkit-details-marker]:hidden">
                 <span className="flex items-center gap-2">
                   {state.status === "running" && <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden />}
-                  {state.status === "running" ? "The AI is checking" : "See what the AI checked"}
+                  {state.status === "running" ? "The desk is checking" : "See what the desk checked"}
                   {steps.length > 0 && <span className="num text-muted-foreground">({steps.length} steps)</span>}
                 </span>
                 <ChevronDown className="size-4 text-muted-foreground transition-transform duration-200 group-open:rotate-180" aria-hidden />

@@ -17,9 +17,9 @@ export async function brandImage(width: number, height: number) {
           Aspire
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ fontSize: square ? 60 : 64, lineHeight: 1.1 }}>Name your price.</div>
-          <div style={{ fontSize: square ? 60 : 64, lineHeight: 1.1, color: "#62e3b6" }}>Get paid until it fills.</div>
-          <div style={{ fontSize: 26, color: "#90a1b9", marginTop: 20 }}>SOL · Solana devnet</div>
+          <div style={{ fontSize: square ? 60 : 64, lineHeight: 1.1 }}>Options infrastructure</div>
+          <div style={{ fontSize: square ? 60 : 64, lineHeight: 1.1, color: "#62e3b6" }}>for Solana.</div>
+          <div style={{ fontSize: 26, color: "#90a1b9", marginTop: 20 }}>RFQ · Phoenix hedge · API, SDK, MCP</div>
         </div>
       </div>
     ),

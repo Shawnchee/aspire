@@ -1,6 +1,6 @@
 import { brandImage } from "@/lib/brand-image";
 
-export const alt = "Aspire — Name your price. Get paid until it fills.";
+export const alt = "Aspire — Options infrastructure for Solana, hedged on Phoenix.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 

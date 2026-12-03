@@ -49,9 +49,9 @@ export function HowItWorks() {
             </p>
           </section>
           <section className="grid gap-2">
-            <h3 className="font-medium">The AI desk can&apos;t break your limits</h3>
+            <h3 className="font-medium">The desk can&apos;t break your limits</h3>
             <p className="text-muted-foreground">
-              Two AI models pick each round&apos;s timing and size: one proposes, one judges risk. Your limits (price, deadline, minimum pay)
+              A rules desk picks each round&apos;s strike, expiry and size, and premiums come from the pricer, never from an AI model. Your limits (price, deadline, minimum pay)
               are stored in the Solana program, which rejects anything outside them. Every decision memo is hashed on-chain.
             </p>
           </section>
