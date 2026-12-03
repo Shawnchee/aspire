@@ -67,6 +67,9 @@ test("sell plan opens a call; skips paused, filled, unsettled and unpriceable pl
   assert.equal((await run(plan({ side: "wheel", size_filled: "100000000" }))).final.status, "flip");
   assert.equal((await run(plan({ pending_settlement: "R" }))).final.status, "skip");
   assert.equal((await run(plan(), { error: "fewer than 2 venues" })).final.status, "skip");
+  const zero = await run(plan(), { premium_start: "0", premium_floor: "0" });
+  assert.equal(zero.final.status, "skip");
+  assert.match(zero.final.reason, /premium rounds to zero/);
 });
 
 test("a chain rejection is not retried with new numbers", async () => {

@@ -60,6 +60,8 @@ export function createRulesDesk(tools: DeskTools, now: () => number = Date.now):
     const grid = await tools.price_grid({ asset: plan.asset, kind: isPut ? "put" : "call", strikes: [strike], expiries: [expiry], size });
     const cell = grid.cells.find((c) => c.strike === strike && c.expiry === expiry) ?? grid.cells[0];
     if (!cell || cell.error) return { final: skip(`pricer could not price the round${cell?.error ? `: ${cell.error}` : ""}`), plan };
+    // The program requires premium_floor > 0 (AuctionParamsInvalid). A strike far from spot near expiry prices to 0: skip, no doomed tx.
+    if (BigInt(cell.premium_floor) <= 0n) return { final: skip("premium rounds to zero: strike is too far from spot for this expiry"), plan };
 
     const proposal: QuantProposal = {
       action: "open", strike, size, expiry, auction_secs: DEFAULT_AUCTION_SECS[plan.quick ? "Quick" : "Std"],
