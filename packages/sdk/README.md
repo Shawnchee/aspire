@@ -27,7 +27,7 @@ const { text } = await aspire.summary();     // plain-English, deterministic
 try { await aspire.fills(20); } catch (e) { if (e instanceof AspireApiError) console.error(e.status, e.serverError); }
 ```
 
-Methods: `quote`, `risk`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `summary`. Errors throw `AspireApiError` with `status` (0 = network error), `path` and the server's `error` string.
+Methods: `quote`, `risk`, `board`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `summary`. Errors throw `AspireApiError` with `status` (0 = network error), `path` and the server's `error` string.
 
 ### RFQ (option structures)
 ```ts
@@ -36,6 +36,14 @@ q.netPremiumUsd; q.maxLossUsd; q.breakevens; q.hedge.perpSol; q.execution.onchai
 if (q.execution.onchain) await aspire.acceptRfq(q.id); // returns the devnet plan to create; signs nothing
 ```
 Only a vanilla the requester sells executes on-chain (devnet). Spreads, butterflies and condors are quote and risk only.
+
+### Standing board (one-click quotes)
+```ts
+const b = await aspire.board({ size: 0.1 });         // expiry optional: first Friday >= 2.5 days out; must be a listed expiry
+const cell = b.puts.find((c) => c.accepted);          // puts below spot, calls above; premiumUsd = what you receive (indicative)
+if (cell) await aspire.takeBoard({ expiry: b.expiry, size: b.size, type: cell.type, strike: cell.strike }); // re-prices, stores your own firm quote, accepts; returns the devnet plan
+```
+Board prices are cached (about 10 s) and shared, and store nothing. `takeBoard` re-prices that one cell through the RFQ path and creates a fresh 30 s quote just for you (held by the worker, not signed, not enforced on-chain). Cells the pool refuses or the pricer cannot price carry `reasons`.
 
 ## Optional: `@aspire/sdk/solana`
 

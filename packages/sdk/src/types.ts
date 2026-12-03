@@ -224,3 +224,47 @@ export interface RfqAccept {
   quote: RfqQuote;
   next: { network: "devnet"; plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number }; note: string };
 }
+
+// ---------------- Standing board ----------------
+/** GET /v1/board query. Both optional: expiry must be a listed one (default: first Friday 08:00 UTC at least 2.5 days out); size 0.01 to 10 SOL in 0.01 lots, default 0.1. */
+export interface BoardParams {
+  /** unix secs */
+  expiry?: number;
+  /** SOL per option */
+  size?: number;
+}
+
+/** POST /v1/board/take body: re-prices one cell and returns the accepted quote plus the devnet plan. */
+export interface BoardTakeParams {
+  expiry: number;
+  size: number;
+  type: OptionSide;
+  strike: number;
+}
+
+/** One indicative "sell to the pool" cell. Prices are shared and cached; `takeBoard` re-prices and may differ slightly. */
+export interface BoardCell {
+  type: OptionSide;
+  strike: number;
+  /** USD the requester receives; null when the pricer could not price this cell (see `reasons`). */
+  premiumUsd: number | null;
+  /** true only if the pool would take it now. */
+  accepted: boolean;
+  /** Pool refusal or pricing failure; empty when accepted. */
+  reasons: string[];
+  /** Requester delta in SOL for this size; null when unpriced. */
+  deltaSol: number | null;
+}
+
+/** Standing board: indicative cached prices for puts below spot and calls above it. Nothing is stored until a cell is taken. */
+export interface Board {
+  expiry: number;
+  spot: number;
+  size: number;
+  /** unix ms */
+  generatedAt: number;
+  /** unix ms; after this the board is stale. */
+  validUntil: number;
+  puts: BoardCell[];
+  calls: BoardCell[];
+}

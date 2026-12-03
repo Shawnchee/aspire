@@ -108,6 +108,28 @@ test("rfq POSTs a JSON body; acceptRfq POSTs to the quote; getRfq encodes the id
   assert.throws(() => c.rfq({ structure: "vanilla", type: "put", strikes: [-1], expiry: 1, size: 1 }), /strikes/);
 });
 
+test("board GETs /v1/board with optional expiry and size and validates them", async () => {
+  const seen: string[] = [];
+  const f: FetchLike = async (url) => { seen.push(url); return new Response(JSON.stringify({ puts: [], calls: [] }), { status: 200 }); };
+  const c = new AspireClient({ baseUrl: "http://w.test", fetch: f });
+  await c.board();
+  await c.board({ expiry: 1796803200.9, size: 0.25 });
+  assert.deepEqual(seen, ["http://w.test/v1/board", "http://w.test/v1/board?expiry=1796803200&size=0.25"]);
+  assert.throws(() => c.board({ size: 0 }), /size/);
+  assert.throws(() => c.board({ expiry: -1 }), /expiry/);
+});
+
+test("takeBoard POSTs /v1/board/take and validates input", async () => {
+  const seen: { url: string; method?: string; body?: string }[] = [];
+  const f: FetchLike = async (url, init) => { seen.push({ url, method: init?.method, body: init?.body }); return new Response(JSON.stringify({ quote: {}, next: {} }), { status: 200 }); };
+  const c = new AspireClient({ baseUrl: "http://w.test", fetch: f });
+  await c.takeBoard({ expiry: 1796803200.5, size: 0.1, type: "put", strike: 72 });
+  assert.deepEqual([seen[0].url, seen[0].method], ["http://w.test/v1/board/take", "POST"]);
+  assert.deepEqual(JSON.parse(seen[0].body!), { expiry: 1796803200, size: 0.1, type: "put", strike: 72 });
+  assert.throws(() => c.takeBoard({ expiry: 1, size: 0.1, type: "x" as any, strike: 72 }), /type/);
+  assert.throws(() => c.takeBoard({ expiry: 1, size: 0, type: "put", strike: 72 }), /size/);
+});
+
 test("rfq surfaces the server's 409 reason for quote-only structures", async () => {
   const c = new AspireClient({ baseUrl: "http://w.test", fetch: fakeFetch(409, { error: "not executable: quote and risk only" }) });
   await assert.rejects(c.acceptRfq("q1"), (e: unknown) => e instanceof AspireApiError && e.status === 409 && /quote and risk only/.test(e.message));

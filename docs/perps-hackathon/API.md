@@ -97,6 +97,23 @@ The stored quote; `status` is `live`, `expired` (after 30 s) or `accepted`.
 ## POST /v1/rfq/:id/accept
 For a live quote with `execution.onchain: true`: marks it accepted and returns the devnet plan to create, `{ "quote": …, "next": { "network": "devnet", "plan": { "side": "buy", "strike": 70, "size": 0.1, "expiry": 1796… }, "note": "…" } }`. The requester signs the plan; the round auction sets the final on-chain premium. `409` for quote-only structures or an already accepted quote, `410` when expired, `404` unknown id.
 
+## GET /v1/board
+Standing quote board: indicative "sell to the pool" prices for single puts and calls at one expiry. Board for one-click trades, RFQ for anything custom. Query: `expiry` (unix secs; must be a listed expiry: the next three daily 08:00 UTC plus the next two Fridays; default the first Friday at least 2.5 days out) and `size` (SOL, rounded to 0.01 lots, 0.01 to 10, default 0.1). `400` otherwise.
+```json
+{
+  "expiry": 1796803200, "spot": 72.3, "size": 0.1, "generatedAt": 1796000000000, "validUntil": 1796000010000,
+  "puts":  [{ "type": "put",  "strike": 72, "premiumUsd": 0.1481, "accepted": true,  "reasons": [], "deltaSol": 0.046 }],
+  "calls": [{ "type": "call", "strike": 74, "premiumUsd": 0.0937, "accepted": false, "reasons": ["…"], "deltaSol": -0.037 }]
+}
+```
+- Five strikes on the $2 grid below spot (puts) and five above (calls); $1 grid under $40. `premiumUsd` is what the requester receives.
+- The board is priced through the same code as `POST /v1/rfq`, cached about 10 s per (expiry, size) with a bounded cache, and shared by all viewers. It **stores no quotes** and never touches the RFQ book, so prices are indicative until taken.
+- `accepted: true` means the pool would take it now (devnet). A refused cell keeps its price and the pool's `reasons`. A cell that cannot be priced has `premiumUsd: null` and the reason (for example "need ≥2 venues"); it does not fail the board. Very far out-of-the-money cells at small sizes are refused by the RFQ one-sided-quote check.
+
+## POST /v1/board/take
+Take one board cell. Body `{ "expiry": 1796803200, "size": 0.1, "type": "put", "strike": 72 }` (same expiry and size rules as the board). The worker re-prices that cell through the RFQ path, stores a **fresh firm quote for the taker** (30 s, like `POST /v1/rfq`) and accepts it at once, returning the same body as `POST /v1/rfq/:id/accept` (`quote` plus the devnet `next.plan`). The price can differ slightly from the board's. `409` (with the pool's reason) if the pool would not take it now, `422` if it cannot be priced, `400` on bad input.
+These are standing firm quotes held by the worker. They are not cryptographically pre-signed and nothing is enforced on-chain.
+
 ## GET /v1/summary
 Plain-English risk summary built from the numbers above (deterministic template; no LLM sets anything). `{ "text": "…", "at": 1796… }`
 

@@ -1,4 +1,4 @@
-import type { Fill, HedgeStatus, HistoryPoint, Quote, QuoteParams, Risk, RfqAccept, RfqParams, RfqQuote, Summary } from "./types.js";
+import type { Board, BoardParams, BoardTakeParams, Fill, HedgeStatus, HistoryPoint, Quote, QuoteParams, Risk, RfqAccept, RfqParams, RfqQuote, Summary } from "./types.js";
 
 export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; signal?: AbortSignal; body?: string }) => Promise<Response>;
 
@@ -90,6 +90,30 @@ export class AspireClient {
   /** Accept a live, on-chain-executable quote. Returns the devnet plan to create; signs nothing. */
   acceptRfq(id: string): Promise<RfqAccept> {
     return this.send<RfqAccept>("POST", `/v1/rfq/${encodeURIComponent(id)}/accept`);
+  }
+
+  /** Standing quote board: cached, indicative "sell to the pool" prices for puts and calls at one listed expiry. Stores nothing. */
+  board(p: BoardParams = {}): Promise<Board> {
+    const qs = new URLSearchParams();
+    if (p.expiry !== undefined) {
+      if (!Number.isFinite(p.expiry) || p.expiry <= 0) throw new Error("board: expiry must be a positive number");
+      qs.set("expiry", String(Math.trunc(p.expiry)));
+    }
+    if (p.size !== undefined) {
+      if (!Number.isFinite(p.size) || p.size <= 0) throw new Error("board: size must be a positive number");
+      qs.set("size", String(p.size));
+    }
+    const q = qs.toString();
+    return this.get<Board>(`/v1/board${q ? `?${q}` : ""}`);
+  }
+
+  /** Take one board cell: the worker re-prices it, stores a fresh firm 30 s quote for you and accepts it. Returns the devnet plan; signs nothing. Throws 409 if the pool would not take it. */
+  takeBoard(p: BoardTakeParams): Promise<RfqAccept> {
+    if (!SIDES.has(p.type)) throw new Error(`takeBoard: type must be "put" or "call", got ${String(p.type)}`);
+    for (const k of ["strike", "size", "expiry"] as const) {
+      if (!Number.isFinite(p[k]) || p[k] <= 0) throw new Error(`takeBoard: ${k} must be a positive number`);
+    }
+    return this.send<RfqAccept>("POST", "/v1/board/take", { ...p, expiry: Math.trunc(p.expiry) });
   }
 
   private get<T>(path: string): Promise<T> {
