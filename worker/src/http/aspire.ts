@@ -7,8 +7,8 @@ import type { PriceResult, PriceFailure } from "../pricer/consensus.js";
 import { parseQuoteRequest, quotePool } from "../aspire/quote.js";
 import { riskSummary } from "../aspire/summary.js";
 import { parseRfqRequest, quoteRfq, type OptKind, type RfqRequest } from "../rfq/rfq.js";
-import { RfqBook } from "../rfq/store.js";
-import { BoardCache, BOARD_DEFAULT_SIZE, buildBoard, defaultBoardExpiry } from "../rfq/board.js";
+import { RfqBook, type StoredQuote } from "../rfq/store.js";
+import { BoardCache, BOARD_DEFAULT_SIZE, buildBoard, defaultBoardExpiry, listedExpiries, normalizeBoardSize } from "../rfq/board.js";
 
 export interface AspireDeps {
   keeper: () => HedgeKeeper | null;
@@ -106,26 +106,59 @@ export function aspireRoutes(d: AspireDeps) {
     return c.json(book.add(q));
   });
 
-  // Standing board: pre-priced "sell to the pool" quotes for one expiry. Each cell is a stored RFQ quote; accept it via POST /rfq/:id/accept.
+  // Standing board: indicative "sell to the pool" prices for one listed expiry, cached ~10 s and shared. Stores no quotes.
+  // POST /board/take re-prices one cell and stores a fresh firm quote for the taker (like POST /rfq), then accepts it.
   const boards = new BoardCache(now);
-  app.get("/board", async (c) => {
-    const nowMs = now();
-    const expRaw = c.req.query("expiry"), sizeRaw = c.req.query("size");
+  const listed = () => listedExpiries(now());
+  const parseBoardInput = (expRaw: unknown, sizeRaw: unknown, nowMs: number): { expiry: number; size: number } | string => {
     const expiry = expRaw === undefined ? defaultBoardExpiry(nowMs) : Number(expRaw);
-    const size = sizeRaw === undefined ? BOARD_DEFAULT_SIZE : Number(sizeRaw);
-    if (!Number.isInteger(expiry) || expiry <= 0) return c.json({ error: "expiry must be unix seconds" }, 400);
-    if (expiry * 1000 <= nowMs) return c.json({ error: "expiry is in the past" }, 400);
-    if (!(size > 0) || size > 1000) return c.json({ error: "size must be in (0, 1000] SOL" }, 400);
+    if (!Number.isInteger(expiry) || expiry <= 0) return "expiry must be unix seconds";
+    if (!listed().includes(expiry)) return `expiry must be a listed expiry: ${listed().join(", ")}`;
+    const size = normalizeBoardSize(sizeRaw === undefined ? BOARD_DEFAULT_SIZE : Number(sizeRaw));
+    if (size === null) return "size must be between 0.01 and 10 SOL";
+    return { expiry, size };
+  };
+  const acceptBody = (q: StoredQuote) => ({
+    quote: q,
+    next: {
+      network: "devnet",
+      plan: { side: q.legs[0].kind === "put" ? "buy" : "sell", strike: q.legs[0].strike, size: q.request.size, expiry: q.request.expiry },
+      note: "Create an Aspire plan with these parameters (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The round auction sets the final premium; this quote is Aspire's firm price for the package, honoured off-chain.",
+    },
+  });
+
+  app.get("/board", async (c) => {
+    const inp = parseBoardInput(c.req.query("expiry"), c.req.query("size"), now());
+    if (typeof inp === "string") return c.json({ error: inp }, 400);
     try {
-      const board = await boards.get(expiry, size, async () => {
+      const board = await boards.get(inp.expiry, inp.size, async () => {
         const ctx = await rfqContext();
         if (!ctx) throw new Error("no spot price available");
-        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now() }, (req) => { const q = ctx.quote(req); return "error" in q ? q : book.add(q); });
+        return buildBoard({ ...inp, spot: ctx.spot, nowMs: now() }, ctx.quote);
       });
       return c.json(board);
     } catch (e) {
       return c.json({ error: (e as Error).message }, 503);
     }
+  });
+
+  app.post("/board/take", async (c) => {
+    const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!b || typeof b !== "object") return c.json({ error: "body must be a JSON object" }, 400);
+    const inp = parseBoardInput(b.expiry, b.size, now());
+    if (typeof inp === "string") return c.json({ error: inp }, 400);
+    const type = b.type, strike = Number(b.strike);
+    if (type !== "put" && type !== "call") return c.json({ error: "type must be put or call" }, 400);
+    if (!(strike > 0) || !Number.isFinite(strike)) return c.json({ error: "strike must be a positive number" }, 400);
+    const ctx = await rfqContext();
+    if (!ctx) return c.json({ error: "no spot price available" }, 503);
+    const q = ctx.quote({ structure: "vanilla", type, strikes: [strike], expiry: inp.expiry, size: inp.size, direction: "sell" });
+    if ("error" in q) return c.json({ error: q.error }, 422);
+    if (!q.execution.onchain) return c.json({ error: `not executable: ${q.execution.reason}`, quote: q }, 409);
+    const stored = book.add(q);
+    const r = book.accept(stored.id);
+    if (!r.ok) return c.json({ error: r.error }, r.code);
+    return c.json(acceptBody(r.quote));
   });
 
   app.get("/rfq/:id", (c) => {
@@ -138,16 +171,7 @@ export function aspireRoutes(d: AspireDeps) {
     if (cur && cur.status === "live" && !cur.execution.onchain) return c.json({ error: `not executable: ${cur.execution.reason}`, quote: cur }, 409);
     const r = book.accept(c.req.param("id"));
     if (!r.ok) return c.json({ error: r.error }, r.code);
-    const q = r.quote;
-    const leg = q.legs[0];
-    return c.json({
-      quote: q,
-      next: {
-        network: "devnet",
-        plan: { side: leg.kind === "put" ? "buy" : "sell", strike: leg.strike, size: q.request.size, expiry: q.request.expiry },
-        note: "Create an Aspire plan with these parameters (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The round auction sets the final premium; this quote is Aspire's firm price for the package, honoured off-chain.",
-      },
-    });
+    return c.json(acceptBody(r.quote));
   });
 
   app.get("/summary", (c) => {

@@ -1,8 +1,7 @@
 // Standing quote board: pre-priced "sell to the pool" quotes for single puts and calls around spot, for one expiry.
-// Every cell is a real RFQ vanilla SELL quote made through quoteRfq and saved in the RFQ book, so POST /v1/rfq/:id/accept works on it.
-// "Standing" means the worker holds a firm quote (30 s) for each cell; nothing here is signed or enforced on-chain.
+// Cells are priced through quoteRfq (same path as POST /v1/rfq) but the board stores NOTHING: it caches prices only, shared by all viewers.
+// Taking a cell (POST /v1/board/take) re-prices that one cell and stores a fresh firm RFQ quote for the taker. Nothing is signed or enforced on-chain.
 import type { OptKind, RfqQuote, RfqRequest } from "./rfq.js";
-import type { StoredQuote } from "./store.js";
 
 export const BOARD_DEFAULT_SIZE = 0.1;
 export const BOARD_CACHE_MS = 10_000;
@@ -13,8 +12,6 @@ export interface BoardCell {
   strike: number;
   /** USD the requester receives for selling this option to the pool; null when the pricer could not price it. */
   premiumUsd: number | null;
-  /** RFQ id; POST /v1/rfq/:id/accept. null when the cell could not be priced. */
-  id: string | null;
   /** true only when the pool would take it now (the accept route returns the devnet plan). */
   accepted: boolean;
   /** Why the pool refuses, or why the cell could not be priced. Empty when accepted. */
@@ -28,8 +25,8 @@ export interface Board {
   spot: number;
   size: number;
   generatedAt: number;
-  /** ms epoch; the earliest time any cell's quote stops being firm. */
-  firmUntil: number;
+  /** ms epoch; after this the board is stale and the next request re-prices. Cell prices are indicative until taken. */
+  validUntil: number;
   puts: BoardCell[];
   calls: BoardCell[];
 }
@@ -59,29 +56,52 @@ export function defaultBoardExpiry(nowMs: number): number {
   return t;
 }
 
-export type CellQuoter = (req: RfqRequest) => StoredQuote | { error: string };
+export type CellQuoter = (req: RfqRequest) => RfqQuote | { error: string };
+
+export const BOARD_MIN_SIZE = 0.01;
+export const BOARD_MAX_SIZE = 10;
+export const BOARD_MAX_CACHED = 24;
+
+/** Round to 0.01 SOL lots; null when outside [0.01, 10] or not a number. */
+export function normalizeBoardSize(x: number): number | null {
+  if (!Number.isFinite(x)) return null;
+  const r = Math.round(x * 100) / 100;
+  return r >= BOARD_MIN_SIZE && r <= BOARD_MAX_SIZE ? r : null;
+}
+
+/** Listed expiries: next three daily 08:00 UTC plus the next two Fridays (mirrors the app's expiryChoices). */
+export function listedExpiries(nowMs: number): number[] {
+  const out = new Set<number>();
+  const d0 = new Date(nowMs);
+  let t = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate(), 8) / 1000;
+  if (t * 1000 <= nowMs + 3600_000) t += 86_400;
+  for (let i = 0; i < 3; i++) out.add(t + i * 86_400);
+  let f = t;
+  while (new Date(f * 1000).getUTCDay() !== 5) f += 86_400;
+  out.add(f);
+  out.add(f + 7 * 86_400);
+  return [...out].sort((a, b) => a - b);
+}
 
 export function buildBoard(p: { expiry: number; size: number; spot: number; nowMs: number }, quote: CellQuoter): Board {
   const { puts, calls } = boardStrikes(p.spot);
-  let firmUntil = Infinity;
   const cell = (type: OptKind, strike: number): BoardCell => {
-    let r: StoredQuote | { error: string };
+    let r: RfqQuote | { error: string };
     try { r = quote({ structure: "vanilla", type, strikes: [strike], expiry: p.expiry, size: p.size, direction: "sell" }); }
     catch (e) { r = { error: `quote failed: ${(e as Error).message}` }; }
-    if ("error" in r) return { type, strike, premiumUsd: null, id: null, accepted: false, reasons: [r.error], deltaSol: null };
-    firmUntil = Math.min(firmUntil, r.expiresAt);
+    if ("error" in r) return { type, strike, premiumUsd: null, accepted: false, reasons: [r.error], deltaSol: null };
     const q: RfqQuote = r;
     return {
-      type, strike, id: r.id, premiumUsd: Math.round(-q.netPremiumUsd * 1e4) / 1e4,
+      type, strike, premiumUsd: Math.round(-q.netPremiumUsd * 1e4) / 1e4,
       accepted: q.execution.onchain, reasons: q.execution.onchain ? [] : q.execution.pool?.reasons.length ? q.execution.pool.reasons : [q.execution.reason],
       deltaSol: Math.round(q.requesterDeltaSol * 1e6) / 1e6,
     };
   };
   const pc = puts.map((k) => cell("put", k)), cc = calls.map((k) => cell("call", k));
-  return { expiry: p.expiry, spot: p.spot, size: p.size, generatedAt: p.nowMs, firmUntil: Number.isFinite(firmUntil) ? firmUntil : p.nowMs, puts: pc, calls: cc };
+  return { expiry: p.expiry, spot: p.spot, size: p.size, generatedAt: p.nowMs, validUntil: p.nowMs + BOARD_CACHE_MS, puts: pc, calls: cc };
 }
 
-/** Per-(expiry,size) cache. Concurrent callers share one build; a board is never served past its own firmUntil. */
+/** Per-(expiry,size) price cache, bounded to BOARD_MAX_CACHED entries. Concurrent callers share one build; stale boards are never served. */
 export class BoardCache {
   private m = new Map<string, { board: Board; at: number }>();
   private inflight = new Map<string, Promise<Board>>();
@@ -91,12 +111,12 @@ export class BoardCache {
     const key = `${expiry}|${size}`;
     const hit = this.m.get(key);
     const t = this.now();
-    if (hit && t - hit.at < this.ttlMs && t < hit.board.firmUntil) return hit.board;
+    if (hit && t - hit.at < this.ttlMs && t < hit.board.validUntil) return hit.board;
     const running = this.inflight.get(key);
     if (running) return running;
     const p = build().then((board) => {
       this.m.set(key, { board, at: this.now() });
-      if (this.m.size > 50) this.m.delete(this.m.keys().next().value!);
+      if (this.m.size > BOARD_MAX_CACHED) this.m.delete(this.m.keys().next().value!);
       return board;
     }).finally(() => this.inflight.delete(key));
     this.inflight.set(key, p);
