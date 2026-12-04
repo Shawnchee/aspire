@@ -63,7 +63,7 @@ export function startHedge(o: { sched: Scheduler; snapshots: SnapshotCache; pric
   log.info("board quote signer", { publicKey: signer.publicKey, ephemeral, quoteTtlSecs });
 
   const routes = aspireRoutes({
-    signer, quoteTtlSecs,
+    signer, quoteTtlSecs, sharedSecret: readEnv("WORKER_SHARED_SECRET"),
     keeper: () => keeper,
     pool: async () => (await o.snapshots.get().catch(() => o.snapshots.peek()))?.pool ?? null,
     spot: async () => keeper?.status().mark ?? (await phoenix.markPrice("SOL")).mark,

@@ -9,9 +9,10 @@ import { riskSummary } from "../aspire/summary.js";
 import { parseRfqRequest, quoteRfq, type OptKind, type RfqRequest } from "../rfq/rfq.js";
 import { RfqBook, type StoredQuote } from "../rfq/store.js";
 import { SlidingLimiter, clientKey } from "./limits.js";
+import { secretOk } from "./server.js";
 import { utils } from "@anchor-lang/core";
 import { BoardCache, BOARD_CACHE_MS, BOARD_SIGNED_SIZES, BOARD_DEFAULT_SIZE, BOARD_MAX_CACHED, buildBoard, listedExpiries, normalizeBoardSize, pickBestExpiry, type CellSigner } from "../rfq/board.js";
-import { MESSAGE_FORMAT, SignedQuoteStore, clampTtlSecs, loadQuoteSigner, type QuoteSigner, type SignedQuoteBody } from "../rfq/signer.js";
+import { MESSAGE_FORMAT, SignedQuoteStore, clampTtlSecs, loadQuoteSigner, signedQuotaPerBoard, type QuoteSigner, type SignedQuoteBody } from "../rfq/signer.js";
 
 export interface AspireDeps {
   keeper: () => HedgeKeeper | null;
@@ -28,6 +29,10 @@ export interface AspireDeps {
   signedQuotes?: SignedQuoteStore;
   /** Max POST /board/take attempts per client IP per minute (default 10). */
   takePerIpPerMinute?: number;
+  /** Max POST /board/take attempts in total per minute (default 30). */
+  takeGlobalPerMinute?: number;
+  /** WORKER_SHARED_SECRET: X-Client-IP is trusted only on requests that present it. */
+  sharedSecret?: string;
 }
 
 const clampInt = (v: string | undefined, def: number, max: number) => {
@@ -127,16 +132,23 @@ export function aspireRoutes(d: AspireDeps) {
   // premium: it verifies the signature, expiry and single use, then re-checks only the pool's capacity. It never re-prices.
   const signer = d.signer ?? loadQuoteSigner(undefined).signer;
   const ttlMs = clampTtlSecs(d.quoteTtlSecs) * 1000;
-  const signed = d.signedQuotes ?? new SignedQuoteStore(now);
-  const boards = new BoardCache(now);
+  const perBoardQuota = signedQuotaPerBoard(ttlMs / 1000);
+  const signed = d.signedQuotes ?? new SignedQuoteStore(now, perBoardQuota * 24, perBoardQuota);
+  // Signed boards and indicative boards live in separate caches, so indicative sizes can never push a signed board out. The signed cache
+  // holds at most 5 listed expiries x 4 signed sizes = 20 live keys (cap 24), and `lastSigned` independently allows one signed rebuild
+  // per (expiry, size) per 30 s, so no cache churn can cause extra signing.
+  const signedBoards = new BoardCache(now);
+  const indicativeBoards = new BoardCache(now);
+  const lastSigned = new Map<string, number>();
   const bestCache = new Map<number, { at: number; res: ReturnType<typeof pickBestExpiry> & { size: number; byExpiry: { expiry: number; accepted: number; total: number }[] } }>();
   const listed = () => listedExpiries(now());
-  const signCellFor = (gen: number): CellSigner => (cell) => {
+  const signCell: CellSigner = (cell) => {
     const { quote, signature } = signer.signQuote({ ...cell, validUntil: now() + ttlMs });
-    const r = signed.add(quote, signature, `${cell.expiry}|${cell.size}`, gen);
+    const r = signed.add(quote, signature, `${cell.expiry}|${cell.size}`);
     return r.ok ? { quote, signature } : { error: r.reason };
   };
   const takeLimiter = new SlidingLimiter(d.takePerIpPerMinute ?? 10, 60_000, now);
+  const takeGlobalLimiter = new SlidingLimiter(d.takeGlobalPerMinute ?? 30, 60_000, now);
   const validWallet = (v: unknown): v is string => {
     if (typeof v !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) return false;
     try { return utils.bytes.bs58.decode(v).length === 32; } catch { return false; }
@@ -177,11 +189,17 @@ export function aspireRoutes(d: AspireDeps) {
       const expiry = expRaw === undefined ? (await bestExpiry(size)).expiry : Number(expRaw);
       if (!Number.isInteger(expiry) || expiry <= 0) return c.json({ error: "expiry must be unix seconds" }, 400);
       if (!listed().includes(expiry)) return c.json({ error: `expiry must be a listed expiry: ${listed().join(", ")}` }, 400);
-      const board = await boards.get(expiry, size, async () => {
+      const signable = BOARD_SIGNED_SIZES.includes(size);
+      const cache = signable ? signedBoards : indicativeBoards;
+      const board = await cache.get(expiry, size, async () => {
         const ctx = await rfqContext();
         if (!ctx) throw new Error("no spot price available");
-        const signable = BOARD_SIGNED_SIZES.includes(size);
-        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now(), signer: signer.publicKey, ...(signable ? {} : { unsignedReason: `indicative only: quotes are signed for sizes ${BOARD_SIGNED_SIZES.join(", ")} SOL` }) }, ctx.quote, signable ? signCellFor(signed.beginGeneration()) : undefined);
+        const key = `${expiry}|${size}`;
+        let unsignedReason: string | undefined;
+        if (!signable) unsignedReason = `indicative only: quotes are signed for sizes ${BOARD_SIGNED_SIZES.join(", ")} SOL`;
+        else if (now() - (lastSigned.get(key) ?? -Infinity) < BOARD_CACHE_MS) unsignedReason = "this board was signed less than 30 s ago; the next set of quotes is signed shortly";
+        else { lastSigned.set(key, now()); if (lastSigned.size > 64) lastSigned.delete(lastSigned.keys().next().value!); }
+        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now(), signer: signer.publicKey, ...(unsignedReason ? { unsignedReason } : {}) }, ctx.quote, unsignedReason ? undefined : signCell);
       });
       return c.json(board);
     } catch (e) {
@@ -190,10 +208,14 @@ export function aspireRoutes(d: AspireDeps) {
   });
 
   app.post("/board/take", async (c) => {
-    const ip = clientKey(c.req.header("x-client-ip"));
-    const wait = takeLimiter.check(ip);
+    // X-Client-IP is only believed when the request carries the worker shared secret (i.e. it came through the app's proxy);
+    // anyone else shares one bucket. A global limiter caps total take attempts too.
+    const trusted = secretOk(c.req.header("authorization") ?? c.req.header("x-worker-secret"), d.sharedSecret);
+    const ip = trusted ? clientKey(c.req.header("x-client-ip")) : "direct";
+    const wait = Math.max(takeLimiter.check(ip), takeGlobalLimiter.check("*"));
     if (wait > 0) return c.json({ error: `too many take attempts; retry in ${wait}s` }, 429, { "Retry-After": String(wait) });
     takeLimiter.hit(ip);
+    takeGlobalLimiter.hit("*");
     const b = (await c.req.json().catch(() => null)) as { quote?: Record<string, unknown>; signature?: unknown; taker?: unknown } | null;
     const q = b?.quote, sig = b?.signature;
     const bad = (m: string) => c.json({ error: m }, 400);

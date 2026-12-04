@@ -82,46 +82,36 @@ export interface StoredSigned {
   signature: string;
   /** (expiry, size) board this quote belongs to. */
   boardKey: string;
-  /** Board generation that issued it (see beginGeneration). */
-  gen: number;
   takenAt: number | null;
   /** Wallet that took it (base58), recorded at take time. */
   taker: string | null;
 }
 
-export const SIGNED_STORE_CAP = 2_000;
-export const SIGNED_PER_BOARD_QUOTA = 60;
+/** Live quotes one board can hold: one signed rebuild per 30 s, 10 cells each, for the whole TTL, plus headroom. */
+export const signedQuotaPerBoard = (ttlSecs: number, cells = 10, rebuildSecs = 30) => Math.ceil(ttlSecs / rebuildSecs) * cells + cells;
 
 /**
- * Bounded store of issued board quotes (insertion order = age). Making room: expired quotes go first (oldest first), then the oldest
- * UNTAKEN quotes of the same (expiry, size) board. A board is held to a quota so one board cannot push out the others. When nothing
- * can be evicted, add() returns a reason; the board then says so (never a silent refusal).
+ * Bounded store of issued board quotes. Only EXPIRED quotes are ever purged: a live quote (taken or not) is never evicted, so every
+ * quote shown on a board stays takeable until its own validUntil. Each (expiry, size) board has a quota; when the quota or the store
+ * is full of live quotes, add() refuses with a reason and the board is served with unsigned prices and that reason.
  */
 export class SignedQuoteStore {
   private m = new Map<string, StoredSigned>();
-  private gens = 0;
-  constructor(private now: () => number = Date.now, readonly cap = SIGNED_STORE_CAP, readonly perBoard = SIGNED_PER_BOARD_QUOTA) {}
+  constructor(private now: () => number = Date.now, readonly cap = 2_000, readonly perBoard = signedQuotaPerBoard(QUOTE_TTL_DEFAULT_SECS)) {}
 
   get size() { return this.m.size; }
-
-  /** A new board build calls this once; quotes issued by the same build are never evicted to make room for each other. */
-  beginGeneration(): number { return ++this.gens; }
 
   private purgeExpired() {
     const t = this.now();
     for (const [id, s] of this.m) if (s.quote.validUntil <= t) this.m.delete(id);
   }
   private count(boardKey: string) { let n = 0; for (const s of this.m.values()) if (s.boardKey === boardKey) n++; return n; }
-  private evictOldestUntaken(boardKey: string, gen: number): boolean {
-    for (const [id, s] of this.m) if (s.boardKey === boardKey && s.takenAt === null && s.gen < gen) { this.m.delete(id); return true; }
-    return false;
-  }
 
-  add(quote: SignedQuoteBody, signature: string, boardKey: string, gen = this.gens): { ok: true } | { ok: false; reason: string } {
+  add(quote: SignedQuoteBody, signature: string, boardKey: string): { ok: true } | { ok: false; reason: string } {
     if (this.m.size >= this.cap || this.count(boardKey) >= this.perBoard) this.purgeExpired();
-    while (this.count(boardKey) >= this.perBoard) if (!this.evictOldestUntaken(boardKey, gen)) return { ok: false, reason: "this board's signed-quote quota is used up by quotes that were already taken" };
-    while (this.m.size >= this.cap) if (!this.evictOldestUntaken(boardKey, gen)) return { ok: false, reason: "the signed-quote store is full" };
-    this.m.set(quote.quoteId, { quote, signature, boardKey, gen, takenAt: null, taker: null });
+    if (this.count(boardKey) >= this.perBoard) return { ok: false, reason: "this board's signed-quote quota is full of live quotes" };
+    if (this.m.size >= this.cap) return { ok: false, reason: "the signed-quote store is full of live quotes" };
+    this.m.set(quote.quoteId, { quote, signature, boardKey, takenAt: null, taker: null });
     return { ok: true };
   }
 
