@@ -20,7 +20,7 @@ export interface PlanState {
   pubkey: string; owner: string; asset: string; side: PlanSide; phase: PlanPhase; quick: boolean;
   targetStrike: bigint; exitStrike: bigint; strikeMin: bigint; strikeMax: bigint; callStrikeMin: bigint; callStrikeMax: bigint;
   lockStrike: boolean; sizeTotal: bigint; sizeFilled: bigint; collateralPrincipal: bigint; lendShares: bigint;
-  pendingSettlement: string | null; minPremiumBpsPerDay: number; maxExpirySecs: number; horizonEnd: number;
+  pendingSettlement: string | null; minPremiumBpsPerDay: number; maxExpirySecs: number; horizonEnd: number; createdAt?: number;
   maxRoundsPerDay: number; roundsToday: number; dayIndex: number; roundCount: number;
   activeRound: string | null; paused: boolean; status: PlanStatus;
 }

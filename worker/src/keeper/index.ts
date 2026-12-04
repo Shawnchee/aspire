@@ -238,7 +238,7 @@ export class Keeper {
     if (!type) return;
     const strike = type === "put" ? p.targetStrike : p.exitStrike;
     const size = p.sizeTotal - p.sizeFilled;
-    const res = takeReservation(p.owner, type, strike, size);
+    const res = takeReservation(p.owner, type, strike, size, p.createdAt === undefined ? undefined : p.createdAt * 1000);
     if (!res) return;
     const floor = BigInt(Math.floor(res.premiumUsd * 1e6)).toString();
     r.final.proposal = { ...prop, strike: strike.toString(), size: size.toString(), expiry: res.expiry, premium_floor: floor, premium_start: floor, rationale: `${prop.rationale} [board quote: signed expiry and premium]` };

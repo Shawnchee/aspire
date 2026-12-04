@@ -240,7 +240,7 @@ export function aspireRoutes(d: AspireDeps) {
     if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
     st.takenAt = now();
     st.taker = taker;
-    addReservation({ taker, type: quote.type, strike: quote.strike, size: quote.size, expiry: quote.expiry, premiumUsd: quote.premiumUsd, takenAt: st.takenAt });
+    addReservation({ taker, type: quote.type, strike: quote.strike, size: quote.size, expiry: quote.expiry, premiumUsd: quote.premiumUsd, validUntil: quote.validUntil, takenAt: st.takenAt });
     // The program's plan states a minimum premium as whole bps of notional per day (u16), so it cannot encode an exact USD price.
     // Round DOWN so the plan never demands more than the signed price; the worker honours the exact signed premium off-chain and
     // the on-chain round auction sets the actual premium.

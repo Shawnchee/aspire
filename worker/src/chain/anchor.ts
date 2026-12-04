@@ -35,7 +35,7 @@ export function normPlan(pubkey: PublicKey, a: any): PlanState {
     callStrikeMin: big(a.callStrikeMin), callStrikeMax: big(a.callStrikeMax), lockStrike: !!a.lockStrike,
     sizeTotal: big(a.sizeTotal), sizeFilled: big(a.sizeFilled), collateralPrincipal: big(a.collateralPrincipal), lendShares: big(a.lendShares),
     pendingSettlement: optPk(a.pendingSettlement), minPremiumBpsPerDay: num(a.minPremiumBpsPerDay), maxExpirySecs: num(a.maxExpirySecs),
-    horizonEnd: num(a.horizonEnd), maxRoundsPerDay: num(a.maxRoundsPerDay), roundsToday: num(a.roundsToday), dayIndex: num(a.dayIndex),
+    horizonEnd: num(a.horizonEnd), createdAt: num(a.createdAt), maxRoundsPerDay: num(a.maxRoundsPerDay), roundsToday: num(a.roundsToday), dayIndex: num(a.dayIndex),
     roundCount: num(a.roundCount), activeRound: optPk(a.activeRound), paused: !!a.paused, status: enumName(a.status) as any,
   };
 }

@@ -7,10 +7,14 @@ export interface Reservation {
   size: number; // SOL
   expiry: number; // unix secs
   premiumUsd: number; // gross premium the pool pays
+  validUntil: number; // ms: the quote's firm deadline; the plan must be created by then
   takenAt: number; // ms
 }
 
-const TTL_MS = 30 * 60_000; // the plan must be created and opened within 30 min of reserving
+// The plan must be CREATED before the quote's validUntil (+ a small slot-clock grace), else the signed price would be a free option
+// on later spot moves. TTL only bounds how long the keeper may take to open the round after that.
+export const CREATE_GRACE_MS = 30_000;
+const TTL_MS = 15 * 60_000;
 const items: Reservation[] = [];
 
 export function addReservation(r: Reservation): void {
@@ -21,8 +25,10 @@ export function addReservation(r: Reservation): void {
 }
 
 /** Find and remove the reservation that matches a plan (owner, option type, strike, size). */
-export function takeReservation(owner: string, type: "put" | "call", strikeMicro: bigint, sizeBase: bigint, now = Date.now()): Reservation | null {
+export function takeReservation(owner: string, type: "put" | "call", strikeMicro: bigint, sizeBase: bigint, planCreatedAtMs: number | undefined, now = Date.now()): Reservation | null {
+  if (planCreatedAtMs === undefined) return null;
   const i = items.findIndex((r) => r.taker === owner && r.type === type && now - r.takenAt <= TTL_MS
+    && planCreatedAtMs >= r.takenAt - CREATE_GRACE_MS && planCreatedAtMs <= r.validUntil + CREATE_GRACE_MS
     && BigInt(Math.round(r.strike * 1e6)) === strikeMicro && BigInt(Math.round(r.size * 1e9)) === sizeBase);
   return i < 0 ? null : items.splice(i, 1)[0]!;
 }
