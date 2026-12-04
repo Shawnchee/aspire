@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pct, usd } from "@/lib/format";
@@ -74,6 +76,9 @@ function Section({ title, right, children, className }: { title: string; right?:
 export function RfqTerminal() {
   const spot = useSpot();
   const now = useNow();
+  const { publicKey } = useWallet();
+  const { setVisible } = useWalletModal();
+  const pendingAccept = useRef<string | null>(null);
   const [structure, setStructure] = useState<Structure>("butterfly");
   const [type, setType] = useState<OptKind>("call");
   const [direction, setDirection] = useState<Direction>("buy");
@@ -116,7 +121,13 @@ export function RfqTerminal() {
     catch (e) { setQ({ key, s: { kind: "error", msg: e instanceof Error ? e.message : "quote failed" } }); }
   }
 
-  async function accept(id: string) {
+  // Accept needs a wallet: without one, open the wallet modal and accept once it connects (if the quote is still firm).
+  function accept(id: string) {
+    if (!publicKey) { pendingAccept.current = id; setVisible(true); return; }
+    void doAccept(id);
+  }
+
+  async function doAccept(id: string) {
     setAcc({ id, s: { kind: "loading" } });
     try { setAcc({ id, s: { kind: "ok", a: await postJson<RfqAccept>(`/api/aspire/rfq/${id}/accept`) } }); }
     catch (e) { setAcc({ id, s: { kind: "error", msg: e instanceof Error ? e.message : "accept failed" } }); }
@@ -126,6 +137,13 @@ export function RfqTerminal() {
   const acc: AccState = quote && accs.id === quote.id ? accs.s : { kind: "idle" };
   const secsLeft = quote ? Math.max(0, Math.ceil((quote.expiresAt - now) / 1000)) : 0;
   const expired = quote ? secsLeft === 0 && acc.kind !== "ok" : false;
+  useEffect(() => {
+    const id = pendingAccept.current;
+    if (!publicKey || !id) return;
+    pendingAccept.current = null;
+    if (quote && quote.id === id && quote.expiresAt > Date.now()) void doAccept(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicKey]);
   const centreChips = atm === null ? [] : [-3, -2, -1, 0, 1, 2, 3].map((o) => ({ o, k: atm + o }));
 
   return (
@@ -253,7 +271,7 @@ export function RfqTerminal() {
             </Button>
           ) : quote.execution.onchain ? (
             <Button className="h-11 w-full rounded-xl" onClick={() => accept(quote.id)} disabled={acc.kind === "loading" || acc.kind === "ok"}>
-              {acc.kind === "ok" ? "Accepted" : acc.kind === "loading" ? "Accepting…" : "Accept · execute on devnet"}
+              {acc.kind === "ok" ? "Accepted" : acc.kind === "loading" ? "Accepting…" : publicKey ? "Accept · execute on devnet" : "Connect wallet to accept"}
             </Button>
           ) : (
             <div className="grid gap-2">

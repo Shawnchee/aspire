@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import type { PublicKey } from "@solana/web3.js";
 import { BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -79,6 +81,9 @@ function Side({ title, cells, onTake, taken, now, canTake, signer }: { title: st
 
 export function QuoteBoard() {
   const { publicKey } = useWallet();
+  const { setVisible } = useWalletModal();
+  // A Sell clicked before a wallet is connected: open the wallet modal, then take it once the wallet connects.
+  const pending = useRef<Cell | null>(null);
   const [expiries] = useState(() => expiryChoices(Date.now()));
   // null = let the worker pick the expiry with the most takeable quotes right now.
   const [picked, setPicked] = useState<number | null>(null);
@@ -114,12 +119,19 @@ export function QuoteBoard() {
   }, [load]);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
-  async function take(c: Cell) {
-    if (!c.quote || !c.signature || !publicKey) return;
+  function take(c: Cell) {
+    if (!c.quote || !c.signature) return;
+    if (!publicKey) { pending.current = c; setVisible(true); return; }
+    void takeAs(c, publicKey);
+  }
+
+  async function takeAs(c: Cell, pk: PublicKey) {
+    if (!c.quote || !c.signature) return;
+    if (c.quote.validUntil <= Date.now()) { setTaken({ key: `${c.type}-${c.strike}`, state: "error", msg: "quote expired while connecting; pick a fresh one" }); return; }
     const key = `${c.type}-${c.strike}`;
     setTaken({ key, state: "loading" });
     try {
-      const res = await fetch("/api/aspire/board/take", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quote: c.quote, signature: c.signature, taker: publicKey.toBase58() }), cache: "no-store" });
+      const res = await fetch("/api/aspire/board/take", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quote: c.quote, signature: c.signature, taker: pk.toBase58() }), cache: "no-store" });
       if (!res.ok) throw new Error(await errorOf(res));
       setTaken({ key, state: "ok", a: (await res.json()) as TakeResult });
       void load();
@@ -127,6 +139,14 @@ export function QuoteBoard() {
       setTaken({ key, state: "error", msg: e instanceof Error ? e.message : "could not sell" });
     }
   }
+
+  useEffect(() => {
+    const c = pending.current;
+    if (!publicKey || !c) return;
+    pending.current = null;
+    void takeAs(c, publicKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicKey]);
 
   const shown = board && board.size === sizeN && (picked === null || board.expiry === picked) ? board : null;
   const expiry = picked ?? shown?.expiry ?? null;
@@ -155,13 +175,18 @@ export function QuoteBoard() {
       {!sizeOk && <p className="text-sm text-destructive">Size must be between 0.01 and 10 SOL.</p>}
       {err && <p className="text-sm text-destructive">Board unavailable: {err}</p>}
       {shown?.notice && <p className="text-sm text-muted-foreground">{friendly([shown.notice])}</p>}
-      {!publicKey && <p className="text-sm font-medium">Connect a wallet to take.</p>}
+      {!publicKey && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-ink bg-secondary px-3 py-2 text-sm">
+          <span>Connect a wallet to take a quote. Sell opens it too.</span>
+          <Button size="sm" variant="outline" onClick={() => setVisible(true)}>Connect wallet</Button>
+        </div>
+      )}
 
       {!shown && !err && sizeOk && <p className="text-sm text-muted-foreground">Loading prices…</p>}
       {shown && (
         <div className="grid gap-5 md:grid-cols-2">
-          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake={!!publicKey} signer={shown.signer} />
-          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake={!!publicKey} signer={shown.signer} />
+          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake signer={shown.signer} />
+          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake signer={shown.signer} />
         </div>
       )}
 
