@@ -11,7 +11,7 @@ Submissions close **Tue 8 Dec 2026, 4:00 pm ET** (21:00 UTC; Wed 5 am MYT).
 - `HACKATHON.md`, `SPEC.md`, `BUILD.md` and `HANDOFF.md` are **history**: the TOKEN2049 entry that produced Aspire's options program (built before the hackathon, tag `pre-perps-hackathon`). They are not the current plan.
 
 ## Rules
-- **Only work after tag `pre-perps-hackathon` (`664074d`) is scored.** Build new modules (`worker/src/risk/`, `worker/src/phoenix/`, the hedge keeper, the SDK, the MCP server). Don't rewrite the options program. Keep a running "what's new" list for the README.
+- **Only work after tag `pre-perps-hackathon` (`664074d`) is scored.** Build new modules (`worker/src/risk/`, `worker/src/phoenix/`, the hedge keeper, the SDK, the MCP server). Changing the options program is allowed (user decision 2026-12-04). Keep a running "what's new" list for the README.
 - **No mainnet transactions, ever** (user decision 2026-12-02). The Phoenix hedge is **simulated**: real sizing from the devnet pool, fills at Phoenix mainnet live mark + taker fee + real funding. Label it `mode: "simulated"` everywhere. Caps stay in code: max hedge notional $100, kill switch.
 - **No LLM in sizing or pricing.** AI is only for the MCP tools and plain-English risk summaries.
 - **Honesty:** never fake data or tx links. If hedged loses to unhedged, show it. Mark anything unverified.
