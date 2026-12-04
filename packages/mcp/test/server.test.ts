@@ -38,12 +38,14 @@ const seen: string[] = [];
 let api: Server;
 let client: Client;
 
-const TAKE = { quote: { id: "t1", netPremiumUsd: -0.1481 }, next: { network: "devnet", plan: { side: "buy", strike: 72, size: 0.1, expiry: 1796803200 }, note: "n." } };
+const SQ = { v: 1, quoteId: "q-1", asset: "SOL", type: "put", strike: 72, expiry: 1796803200, size: 0.1, direction: "sell", premiumUsd: 0.1481, validUntil: 1796000120000, signer: "SIGNER1" };
+const TAKE = { quote: SQ, signature: "SIG1", takenAt: 1796000000000, next: { network: "devnet", plan: { side: "buy", strike: 72, size: 0.1, expiry: 1796803200, premiumUsd: 0.1481, minPremiumBpsPerDay: 25 }, priceNote: "Rounded down to whole bps.", note: "n." } };
 const BOARD = {
-  expiry: 1796803200, spot: 72.3, size: 0.1, generatedAt: 1796000000000, validUntil: 1796000010000,
-  puts: [{ type: "put", strike: 72, premiumUsd: 0.1481, accepted: true, reasons: [], deltaSol: 0.046 }],
+  expiry: 1796803200, spot: 72.3, size: 0.1, generatedAt: 1796000000000, signer: "SIGNER1", refreshAt: 1796000030000,
+  puts: [{ type: "put", strike: 72, premiumUsd: 0.1481, accepted: true, reasons: [], deltaSol: 0.046, quote: SQ, signature: "SIG1" }],
   calls: [{ type: "call", strike: 74, premiumUsd: 0.0937, accepted: false, reasons: ["open notional cap"], deltaSol: -0.037 }, { type: "call", strike: 76, premiumUsd: null, accepted: false, reasons: ["need ≥2 venues"], deltaSol: null }],
 };
+let lastTakeBody = "";
 
 before(async () => {
   api = createHttpServer((req, res) => {
@@ -56,7 +58,9 @@ before(async () => {
     if (u.pathname === "/v1/quote") return u.searchParams.get("strike") === "1" ? send(400, { error: "strike out of range" }) : send(200, QUOTE);
     if (u.pathname === "/v1/rfq" && req.method === "POST") return send(200, RFQ);
     if (u.pathname === "/v1/board") return send(200, BOARD);
-    if (u.pathname === "/v1/board/take" && req.method === "POST") return send(200, TAKE);
+    if (u.pathname === "/v1/board/take" && req.method === "POST") {
+      let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => { lastTakeBody = b; send(200, TAKE); }); return;
+    }
     if (u.pathname === "/v1/risk") return send(200, RISK);
     if (u.pathname === "/v1/hedge/status") return send(200, STATUS);
     if (u.pathname === "/v1/summary") return send(200, { text: "Pool is long 0.35 SOL, hedged.", at: 1 });
@@ -105,17 +109,20 @@ test("get_board calls /v1/board and lists takeable, refused and unpriced cells",
   const r = await client.callTool({ name: "get_board", arguments: { size: 0.1, expiry_unix_secs: 1796803200 } });
   assert.ok(!r.isError, text(r));
   const lines = text(r).split("\n");
-  assert.match(lines[0], /1\/3 cells takeable/);
-  assert.match(lines[1], /put \$72\.00: you receive \$0\.15 \(takeable\)/);
+  assert.match(lines[0], /1\/3 cells have a signed firm quote/);
+  assert.match(lines[1], /put \$72\.00: you receive \$0\.15 \(signed, firm until 2026-/);
   assert.match(lines[2], /call \$74\.00: you receive \$0\.09 \(not takeable: open notional cap\)/);
   assert.match(lines[3], /unpriced \(not takeable: need ≥2 venues\)/);
   assert.ok(seen.includes("/v1/board?expiry=1796803200&size=0.1"));
 });
 
-test("take_board_quote POSTs /v1/board/take and reports the devnet plan", async () => {
-  const r = await client.callTool({ name: "take_board_quote", arguments: { type: "put", strike: 72, expiry_unix_secs: 1796803200, size: 0.1 } });
+test("take_board_quote POSTs the signed quote and reports the signed price and plan", async () => {
+  const r = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "SIG1" } });
   assert.ok(!r.isError, text(r));
-  assert.match(text(r), /you receive \$0\.15 for 0\.1 SOL put \$72\.00.*buy plan at \$72\.00/);
+  assert.deepEqual(JSON.parse(lastTakeBody), { quote: SQ, signature: "SIG1" });
+  assert.match(text(r), /Taken at the signed price: you receive \$0\.15 for 0\.1 SOL put \$72\.00.*buy plan at \$72\.00.*25 bps\/day.*Rounded down/);
+  const bad = await client.callTool({ name: "take_board_quote", arguments: { quote: { ...SQ, premiumUsd: -1 }, signature: "x" } });
+  assert.equal(bad.isError, true);
 });
 
 test("get_quote calls /v1/quote and returns summary + JSON", async () => {
