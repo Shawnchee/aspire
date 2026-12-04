@@ -1,6 +1,6 @@
 # Demo video script (2:30)
 
-Target length 2:30 (hard cap 3:00). Screen-record at 1080p. Keep two badges visible all the time: **OPTIONS: SOLANA DEVNET** and **HEDGE: SIMULATED, PHOENIX MAINNET PRICES, NO MAINNET TX**. Add them as a lower-third overlay in editing.
+Target length 2:45 (hard cap 3:00). Screen-record at 1080p. Keep two badges visible all the time: **OPTIONS: SOLANA DEVNET** and **HEDGE: SIMULATED, PHOENIX MAINNET PRICES, NO MAINNET TX**. Add them as a lower-third overlay in editing.
 
 ## Pre-recording checklist
 
@@ -20,23 +20,20 @@ Target length 2:30 (hard cap 3:00). Screen-record at 1080p. Keep two badges visi
 9. Three pool-taken devnet rounds exist (3 Dec, tx links in the README). Say "taken", never "settled": they cannot settle while Hermes refuses our key.
 10. Re-read the numbers on screen just before recording and say what the screen says, not what is written below. Figures below are from 2 Dec 2026.
 
-## Flow (4 Dec): landing → infra → app
-1. **`/` landing (5 s):** "Options liquidity for Solana." The `~/quote` card shows live strikes around the Phoenix mark. Click **Build on Aspire**.
-2. **`/infra` (20 s):** the live `~/hedge-keeper` numbers and the SDK snippet. Scroll to **Add options to your app**, flip through the tabs (Agent prompt, MCP, SDK, curl) and click copy. Say: "Any app or agent plugs in here." Click **See the demo app**.
-3. **`/trade` board (15 s):** ready prices for selling puts and calls to the pool. Click Sell on one at size 0.1 and show the devnet plan. Say: "That's the one-click path. For anything custom, use the RFQ." Then go to `/rfq` and continue with the script below from 0:20.
+## Script (5 Dec, API first): landing → infra + live API → app
 
-Re-time the table below by about 20 s to fit this in, so trim the 0:00 to 0:20 intro to one line.
-
-## Script
+Live: app `https://aspire-options.vercel.app`, API `https://aspire-worker.onrender.com`. Warm the API 2 min before recording (`curl …/v1/board/signer`; a cold start takes ~50 s). Keep a terminal tab ready.
 
 | Time | On screen | Voiceover |
 |---|---|---|
-| 0:00 to 0:20 | Title card "Aspire: options RFQ with a built-in hedge" (or the home page: hero, live hedge numbers, SDK snippet). Then a plain slide: "Who takes the other side of an option on Solana?" with the two badges. | "Anyone can ask for an option quote on Solana. Nobody can answer, because whoever takes the other side can't hedge it. Aspire is that counterparty. Its pool takes the other side and hedges the delta with SOL-PERP priced on Phoenix." |
-| 0:20 to 1:00 | `/rfq`. Choose butterfly, calls, the ATM centre strike with $2 wings (66/68/70 at SOL ≈ $68), size 0.5, the default Friday expiry. Click request firm quote. Show the 30 s countdown. Pan across: payoff chart, net premium, max loss, max gain, breakevens (read them off the screen), then the "Aspire's side" panel (its delta change and the Phoenix hedge), then the API panel with the same request as JSON. Zoom on `execution.onchain: false`. | "Here I build a butterfly. One click, one firm quote. Net cost, max loss, max gain, breakevens. This panel is Aspire's side: its delta change, and the perp it would hold to hedge it. This one is tiny, so the hedge is zero lots. And here is the same call as an API request. I want to be clear about the limits. Only a vanilla that you sell can execute on-chain today, on devnet. This butterfly is quote and risk only. And 'firm' means our worker honours it for 30 seconds. The program doesn't enforce it." |
-| 1:00 to 1:25 | Claude Code or Claude Desktop with the `aspire` MCP connected. Type the prompt from the checklist. Show the `request_rfq` tool call, the result, and the model reading out the premium, max loss and hedge. | "Now an agent. Claude has Aspire as an MCP server. I ask for the same butterfly in plain English. It calls `request_rfq`, gets the same quote, and reads it back. The model doesn't price anything. Pricing and hedge sizing are plain code, no LLM." |
-| 1:25 to 1:55 | `/hedge`. Point at: pool delta (devnet), Phoenix mark and funding, the hedge position in lots, net delta near zero, the fill row marked simulated, then the hedged vs unhedged P&L chart. Show the `mode: simulated` label. | "This is the pool behind the quotes. Its delta, measured every five seconds from the devnet pool. The hedge keeper holds the opposite SOL-PERP position, with fills simulated at Phoenix's live mainnet mark, plus its 3.5 basis point fee and real funding. No mainnet transactions. Hedged and unhedged P&L are shown side by side, and it says so when hedging loses." |
-| 1:55 to 2:15 | The backtest table (README or `backtest.txt`). Highlight Total row (−$39.61 unhedged, −$44.64 hedged) and std-dev row ($1.17 vs $0.65). | "We backtested 96 days of Phoenix SOL candles. I'll show you the result straight. Hedging lost more than not hedging: minus $44.64 against minus $39.61, mostly fees. It cut daily swings by 44%. The pool was long options and SOL realised less vol than it paid for. Hedging doesn't fix that. It removes the directional risk." |
-| 2:15 to 2:30 | Slide with three bullets: "Multi-leg settlement on-chain, starting with vertical spreads" · "Real Phoenix execution with a program-owned hedge account" · "Settlement from a Pyth plan that includes crypto feeds". Final card: repo URL and `@aspire/sdk` · `@aspire/mcp`. Keep badges up. | "Next: settle multi-leg structures on-chain, starting with vertical spreads, and move from simulated fills to real Phoenix execution. The pool has taken real rounds on devnet; settlement waits on Pyth access. What works is the quote, the risk and the hedge, as infrastructure any app or agent can call. Aspire." |
+| 0:00 to 0:15 | `/` landing: "Options liquidity for Solana." Live strikes around the Phoenix mark. Click **Build on Aspire**. | "Options on Solana need a counterparty that can hedge. Aspire is that counterparty, as an API." |
+| 0:15 to 0:45 | Terminal: `curl https://aspire-worker.onrender.com/v1/board` and show signed quotes (premium, `validUntil`, signature). Then `/infra` → **Add options to your app**: flip the Agent prompt / MCP / SDK / curl tabs, click copy. | "This is the live API. Signed quotes for puts and calls, priced from the median of four venues: Deribit, OKX, Bybit and Binance. No install: any app or agent calls it over REST, or uses our SDK or MCP server. Here's the prompt a builder pastes into their agent." |
+| 0:45 to 1:05 | `/trade`. Click Sell at 0.1 SOL, connect the wallet, sign, then show the devnet tx link and **View plan**. | "Here's an app built on that API. Pick a signed quote, sign in your wallet, done. A devnet plan opens, and the pool is the buyer." |
+| 1:05 to 1:35 | `/rfq`. Bought call butterfly, ATM ± $2, 0.5 SOL, default Friday. Show the firm quote and countdown, the payoff, "Aspire's side" (delta + hedge), then the API panel. Zoom on `execution.onchain: false`. | "Anything custom goes through the RFQ: spreads, butterflies, condors. One firm quote, and the pool's hedge beside it. Same thing as one API call. Limits: only a sold put or call executes on devnet today. This butterfly is quote and risk only, and firm means our worker honours it, not the program." |
+| 1:35 to 1:55 | Claude with the `aspire` MCP: ask for the same butterfly. Show the `request_rfq` call and the answer. | "Agents get the same quote through MCP. The model prices nothing. Pricing and hedge sizing are plain code." |
+| 1:55 to 2:15 | `/hedge`: pool delta, Phoenix mark, hedge in lots, net delta near zero, `mode: simulated`, hedged vs unhedged P&L. | "This is the protocol's side. Every five seconds the keeper holds the opposite SOL-PERP, with fills simulated at Phoenix's live mark, fee and funding. No mainnet transactions." |
+| 2:15 to 2:30 | Backtest table: Total −$39.61 unhedged vs −$44.64 hedged; std dev $1.17 vs $0.65. | "Straight result over 96 days: hedging lost a bit more, mostly fees, and cut daily swings by 44%. It removes direction risk, not vol risk." |
+| 2:30 to 2:45 | Card: "v1 SOL → BTC, ETH next · real Phoenix execution · on-chain multi-leg". App + API URLs, repo. Badges up. | "v1 is SOL. Next: more assets, real Phoenix execution, multi-leg settlement on-chain. The API is live today. Aspire." |
 
 ## Notes for the take
 
