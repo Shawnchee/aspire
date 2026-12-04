@@ -12,7 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { Addr, EmptyState, ExplorerLink, Stat } from "@/components/site/bits";
 import { RunDetail } from "@/components/desk/run-detail";
 import { DEFAULT_FEE_BPS } from "@/lib/constants";
-import { PROGRAM_NOT_READY, type DecodedPlan } from "@/lib/aspire-client";
+import { PROGRAM_NOT_READY, type DecodedPlan, type DecodedRound } from "@/lib/aspire-client";
 import { dateShort, dateTimeUtc, duration, fromBase, toBig, toUnix, usd, usdc, usdcPrice } from "@/lib/format";
 import { epochPda, LEND_EXCHANGE_PRICE_PRECISION, LEND_MARKETS, LENDING_TOKEN_EXCHANGE_PRICE_OFFSET } from "@aspire/shared";
 import { fmtPrice, fmtSize } from "@/lib/plan-math";
@@ -129,6 +129,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
   const [chainPlan, setChainPlan] = useState<DecodedPlan | null | "missing" | "loading">("loading");
   const [busy, setBusy] = useState<null | "pause" | "close">(null);
   const [tick, setTick] = useState(0);
+  const [chainRound, setChainRound] = useState<DecodedRound | null>(null);
 
   const plans = useTable<PlanRow>({ table: "plans", eq: [["plan_pubkey", id]], limit: 1, realtimeFilter: `plan_pubkey=eq.${id}` });
   const rounds = useTable<RoundRow>({
@@ -203,6 +204,23 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
       alive = false;
     };
   }, [id, connection, client, busy, tick]);
+
+  // Without the data feed, read the plan's active round from chain (status + premium paid), refreshed every 10 s.
+  const activeRoundKey = chainPlan && typeof chainPlan === "object" ? chainPlan.activeRound : null;
+  useEffect(() => {
+    if (!client || !activeRoundKey) { setChainRound(null); return; }
+    let alive = true;
+    const load = () => client.fetchRound(connection, new PublicKey(activeRoundKey)).then((r) => alive && setChainRound(r)).catch(() => {});
+    load();
+    const t = setInterval(load, 10_000);
+    return () => { alive = false; clearInterval(t); };
+  }, [client, connection, activeRoundKey]);
+  // Poll the plan while it waits for the pool, so a new round shows up without a reload.
+  useEffect(() => {
+    if (dataConfigured || !(chainPlan && typeof chainPlan === "object") || chainPlan.activeRound) return;
+    const t = setInterval(() => setTick((x) => x + 1), 15_000);
+    return () => clearInterval(t);
+  }, [dataConfigured, chainPlan]);
 
   // A freshly created plan can take a few seconds to be readable; keep checking.
   useEffect(() => {
@@ -354,7 +372,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink bg-border lg:grid-cols-4">
         <div className="bg-card p-4">
-          <Stat label="Earned so far" value={roundRows.length ? usdc(earned) : "—"} sub="after Aspire's fee" />
+          <Stat label="Earned so far" value={roundRows.length ? usdc(earned) : chainRound && chainRound.premiumPaid > 0n ? usd(Number(chainRound.premiumPaid - chainRound.feePaid) / 1e6) : "—"} sub="after Aspire's fee" />
         </div>
         <div className="bg-card p-4">
           <Stat
@@ -398,7 +416,7 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
       <section aria-labelledby="round-h" className="grid gap-5 rounded-lg border border-ink bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="round-h" className="text-sm font-semibold">
-            {latest ? "Current round" : "Waiting for the first round"}
+            {latest || chainRound ? "Current round" : "Waiting for the first round"}
           </h2>
           {latestRun && (
             <RunDetail
@@ -417,9 +435,11 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
             {!decoded
               ? "Reading the plan from devnet…"
               : decoded.activeRound
-                ? "The pool took this. A round is live; your pay arrives when it settles."
+                ? chainRound?.status === "live"
+                  ? `The pool took this and paid ${usd(Number(chainRound.premiumPaid - chainRound.feePaid) / 1e6)} after Aspire's fee. Option live until ${dateTimeUtc(chainRound.expiry)}.`
+                  : "A round is open. The pool takes it in a few minutes."
                 : decoded.status === "active"
-                  ? `Waiting for the pool to take it. Your ${decoded.side === "sell" ? `${fmtSize(Number(decoded.collateralPrincipal) / 1e9)} SOL` : `${(Number(decoded.collateralPrincipal) / 1e6).toFixed(2)} USDC`} stays locked in the lend vault until then. You can close and withdraw any time before a round starts.`
+                  ? `Waiting for the pool to take it (usually within ~6 minutes). Your ${decoded.side === "sell" ? `${fmtSize(Number(decoded.collateralPrincipal) / 1e9)} SOL` : `${(Number(decoded.collateralPrincipal) / 1e6).toFixed(2)} USDC`} stays locked in the lend vault until then. You can close and withdraw any time before a round starts.`
                   : `Plan ${decoded.status}.`}
           </p>
         ) : rounds.status === "loading" ? (

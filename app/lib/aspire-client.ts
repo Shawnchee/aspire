@@ -61,6 +61,8 @@ export interface DecodedRound {
   poolDelaySecs: number;
   premiumStart: bigint;
   premiumFloor: bigint;
+  premiumPaid: bigint;
+  feePaid: bigint;
   spotAtOpen: bigint;
   maker: string | null;
   status: "auction" | "live" | "cancelled" | "resolved" | "settled" | "unwound";
@@ -116,6 +118,7 @@ export interface AspireProgramClient {
   fetchPlan(conn: Connection, plan: PublicKey): Promise<DecodedPlan | null>;
   /** All plans owned by a wallet, read straight from chain (no data feed needed). */
   fetchPlansByOwner(conn: Connection, owner: PublicKey): Promise<DecodedPlan[]>;
+  fetchRound(conn: Connection, round: PublicKey): Promise<DecodedRound | null>;
   /** Asset.strike_tick from chain (null if the Asset account doesn't exist yet). */
   fetchStrikeTick(conn: Connection, mint: PublicKey): Promise<bigint | null>;
   /** Config.fee_bps from chain. */
@@ -148,6 +151,8 @@ function toRound(pubkey: PublicKey, r: RoundAccount): DecodedRound {
     poolDelaySecs: r.poolDelaySecs,
     premiumStart: big(r.premiumStart),
     premiumFloor: big(r.premiumFloor),
+    premiumPaid: big(r.premiumPaid),
+    feePaid: big(r.feePaid),
     spotAtOpen: big(r.spotAtOpen),
     maker: r.maker.equals(PublicKey.default) ? null : r.maker.toBase58(),
     status: name(r.status) as DecodedRound["status"],
@@ -230,6 +235,10 @@ function makeClient(conn: Connection): AspireProgramClient {
     async fetchPlan(_c, plan) {
       const p = await aspire.program.account.plan.fetchNullable(plan);
       return p ? toPlan(plan, p) : null;
+    },
+    async fetchRound(_c, round) {
+      const r = await aspire.program.account.round.fetchNullable(round);
+      return r ? toRound(round, r) : null;
     },
     async fetchPlansByOwner(_c, owner) {
       // Plan.owner is the first field, right after the 8-byte discriminator.

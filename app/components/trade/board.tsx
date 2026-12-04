@@ -16,6 +16,7 @@ import { buildDraft } from "@/lib/plan-math";
 import { buildCreatePlanTx, explainTxError } from "@/lib/tx";
 import { sendAndConfirm } from "@/lib/send";
 import { planPda } from "@aspire/shared";
+import { useProgram } from "@/hooks/use-program";
 import { ExplorerLink } from "@/components/site/bits";
 import { cn } from "@/lib/utils";
 import { expiryChoices, type OptKind } from "@/components/rfq/model";
@@ -49,7 +50,7 @@ function lockOf(c: { type: OptKind; strike: number }, size: number): string {
   return c.type === "put" ? `${(c.strike * size).toFixed(2)} USDC` : `${size} SOL`;
 }
 
-function Side({ title, cells, onTake, taken, now, canTake, signer, size }: { title: string; cells: Cell[]; onTake: (c: Cell) => void; taken: Taken | null; now: number; canTake: boolean; signer: string; size: number }) {
+function Side({ title, cells, onTake, taken, now, canTake, signer, size, feeBps }: { title: string; cells: Cell[]; onTake: (c: Cell) => void; taken: Taken | null; now: number; canTake: boolean; signer: string; size: number; feeBps: number }) {
   return (
     <div className="min-w-0">
       <h3 className="mb-2 font-mono text-xs text-foreground/70">{title}</h3>
@@ -67,7 +68,7 @@ function Side({ title, cells, onTake, taken, now, canTake, signer, size }: { tit
                   <td className="num font-medium">${c.strike}</td>
                   <td className="num text-right text-muted-foreground">{lockOf(c, size)}</td>
                   <td className="num text-right">
-                    {c.premiumUsd === null ? "—" : usd(c.premiumUsd)}
+                    <span title={c.premiumUsd === null ? undefined : `Pool pays ${usd(c.premiumUsd)}; Aspire keeps ${feeBps / 100}%`}>{c.premiumUsd === null ? "—" : usd(c.premiumUsd * (1 - feeBps / 10_000))}</span>
                     {c.quote && (
                       <span className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px] font-normal text-muted-foreground">
                         <span title={`Signed by Aspire · key ${signer.slice(0, 6)}…`} className="inline-flex items-center gap-0.5 rounded-full border border-ink/30 px-1.5 py-px">
@@ -108,6 +109,13 @@ export function QuoteBoard() {
   const [now, setNow] = useState(() => Date.now());
   const [taken, setTaken] = useState<Taken | null>(null);
   const seq = useRef(0);
+  // Aspire's fee (Config.fee_bps) comes out of the premium; "You receive" shows the amount after it.
+  const program = useProgram();
+  const [feeBps, setFeeBps] = useState(1000);
+  useEffect(() => {
+    if (program.status !== "ready") return;
+    program.client.fetchFeeBps(connection).then(setFeeBps).catch(() => {});
+  }, [program, connection]);
 
   const sizeN = Math.round(Number(sizeText) * 100) / 100;
   const sizeOk = Number.isFinite(sizeN) && sizeN >= 0.01 && sizeN <= 10;
@@ -227,8 +235,8 @@ export function QuoteBoard() {
       {!shown && !err && sizeOk && <p className="text-sm text-muted-foreground">Loading prices…</p>}
       {shown && (
         <div className="grid gap-5 md:grid-cols-2">
-          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake signer={shown.signer} size={shown.size} />
-          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake signer={shown.signer} size={shown.size} />
+          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake signer={shown.signer} size={shown.size} feeBps={feeBps} />
+          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake signer={shown.signer} size={shown.size} feeBps={feeBps} />
         </div>
       )}
 
@@ -236,13 +244,13 @@ export function QuoteBoard() {
       {taken?.state === "error" && <p className="text-sm text-destructive">{taken.msg}</p>}
       {taken?.state === "ok" && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-ink bg-secondary p-3 text-sm">
-          <span>Plan open: sell {taken.a.next.plan.size} SOL {taken.a.quote.type} at ${taken.a.next.plan.strike} for <b className="num">{usd(taken.a.quote.premiumUsd)}</b>. Paid when the pool takes it.</span>
+          <span>Plan open: sell {taken.a.next.plan.size} SOL {taken.a.quote.type} at ${taken.a.next.plan.strike} for <b className="num">{usd(taken.a.quote.premiumUsd * (1 - feeBps / 10_000))}</b> after fees. Paid when the pool takes it, in a few minutes.</span>
           <ExplorerLink sig={taken.sig} />
           <Link href={`/plan/${taken.plan}`} className="underline underline-offset-4 hover:no-underline">Track it</Link>
         </div>
       )}
 
-      <p className="text-xs text-muted-foreground" title={taken?.state === "ok" ? taken.a.next.priceNote : undefined}>Signed by Aspire, firm until the timer ends. Devnet; hedge simulated at Phoenix prices.</p>
+      <p className="text-xs text-muted-foreground" title={taken?.state === "ok" ? taken.a.next.priceNote : undefined}>Signed by Aspire, firm until the timer ends. You receive the premium after Aspire&apos;s {feeBps / 100}% fee. Devnet; hedge simulated at Phoenix prices.</p>
       <p className="text-sm">Need a spread, butterfly or condor? <Link href="/rfq" className="text-primary underline-offset-4 hover:underline">Request a custom quote.</Link></p>
     </Window>
   );
