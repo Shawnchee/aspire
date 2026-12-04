@@ -48,7 +48,7 @@ pub const STD_GRACE_SECS: u32 = 3_600;
 pub const STD_POOL_DELAY_SECS: u32 = 60;
 pub const STD_AUCTION_SECS_MIN: u32 = 10;
 pub const STD_AUCTION_SECS_MAX: u32 = 1_800;
-/// open_round allowed iff (now - 08:00 UTC) mod 86400 < STD_AUCTION_WINDOW_SECS
+/// Std expiries are at 08:00 UTC. STD_AUCTION_WINDOW_SECS is no longer enforced by open_round (2026-12-05).
 pub const STD_EXPIRY_TOD_SECS: i64 = 28_800; // 08:00 UTC
 pub const STD_AUCTION_WINDOW_SECS: i64 = 1_800;
 pub const STD_MIN_SECS_TO_EXPIRY: i64 = 12 * 3_600;

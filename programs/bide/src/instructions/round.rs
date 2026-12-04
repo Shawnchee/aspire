@@ -93,8 +93,8 @@ pub fn open_round(ctx: Context<OpenRound>, args: OpenRoundArgs) -> Result<()> {
     require!(epoch.kind == want, BideError::EpochKindMismatch);
     let pool_delay = match epoch.kind {
         EpochKind::Std => {
-            let tod = (now - STD_EXPIRY_TOD_SECS).rem_euclid(SECS_PER_DAY);
-            require!(tod < STD_AUCTION_WINDOW_SECS, BideError::OutsideAuctionWindow);
+            // Std rounds open at any time of day (2026-12-05): the pool is the buyer at a pre-signed price, so there
+            // is no daily maker auction to batch. Expiry stays 08:00 UTC, ≥ 12 h away, before the sampling window.
             require!(
                 args.auction_secs >= STD_AUCTION_SECS_MIN && args.auction_secs <= STD_AUCTION_SECS_MAX,
                 BideError::AuctionParamsInvalid

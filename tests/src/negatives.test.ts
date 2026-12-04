@@ -115,14 +115,14 @@ test("std epoch: schedule check, 08:00 UTC auction window, ≥12 h to expiry", a
   shiftPushFeed(env, SOL_FEED, env.now() - 5);
   assert.ok((env.now() - 28800) % 86400 < 1800, "inside std window");
   env.send([(await openRound(w, plan, epoch, expiry, { strike, size: 100_000_000n, auctionSecs: 60 })).ix], [agent]);
-  // cancel it (owner) and try outside the window
+  // cancel it (owner) and open again outside 08:00–08:30: allowed since 2026-12-05 (pool-priced rounds open any time)
   const r = env.decode<any>("plan", plan);
   const { roundPda } = await import("@aspire/shared");
   const round0 = roundPda(plan, 0)[0];
   env.send([await env.client.cancelRound(w.user.publicKey, round0, env.decode<any>("round", round0))], [w.user]);
   env.setTime(next0800 + 1900);
   shiftPushFeed(env, SOL_FEED, env.now() - 5);
-  env.expectFail([(await openRound(w, plan, epoch, expiry, { strike, size: 100_000_000n, auctionSecs: 60 })).ix], [agent], "OutsideAuctionWindow");
+  env.send([(await openRound(w, plan, epoch, expiry, { strike, size: 100_000_000n, auctionSecs: 60 })).ix], [agent]);
   void r;
 });
 
