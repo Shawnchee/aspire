@@ -1,6 +1,18 @@
 # Aspire public API (worker, v1)
 
-Base URL: the worker (`http://127.0.0.1:8787` locally, `WORKER_URL` in the app). All routes are public `GET`, read-only, JSON, CORS `*`. No secret.
+## Quickstart
+
+**Hosted (devnet):** `https://aspire-worker.onrender.com`. It runs on Render's free plan, so the first call after a quiet period can take about 50 s. Locally: `http://127.0.0.1:8787`.
+
+| Way in | Install | First call |
+|---|---|---|
+| REST | none | `curl https://aspire-worker.onrender.com/v1/board` |
+| TypeScript SDK | clone this repo, `pnpm install`; the package is `packages/sdk` (not on npm) | `new AspireClient({ baseUrl: "https://aspire-worker.onrender.com" }).board()` |
+| MCP (Claude, agents) | clone this repo, `pnpm install` | `claude mcp add aspire -e ASPIRE_API_URL=https://aspire-worker.onrender.com -- pnpm --silent --dir "$PWD" --filter @aspire/mcp start` |
+
+Main routes: `GET /v1/board` (signed quotes), `POST /v1/board/take`, `POST /v1/rfq` (custom firm quote), `POST /v1/rfq/:id/accept`, `GET /v1/risk`, `GET /v1/hedge/status`. Only a single put or call the user sells executes on devnet. Everything else is quote-only.
+
+Reads are public `GET`, JSON, CORS `*`, and need no secret. The POST routes are listed below.
 Numbers are JS numbers (USD in dollars, SOL in whole SOL), timestamps are unix **ms** unless named `*Secs`.
 
 **Hedge mode is `"simulated"`.** The keeper sizes a real hedge from the real devnet pool, but fills are simulated at Phoenix **mainnet** live prices (mark, 3.5 bps taker fee, real hourly funding). No mainnet transactions. Every response that carries hedge data has `mode: "simulated"` and `venue: "phoenix-mainnet-prices"`; UIs must show that label.

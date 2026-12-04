@@ -14,8 +14,8 @@ Aspire gives you three things through one API:
 - Risk: the market-maker pool's delta and its SOL-PERP hedge (simulated at Phoenix prices).
 
 Setup
-1. Clone github.com/Shawnchee/aspire and run pnpm install.
-2. Set ASPIRE_API_URL to the Aspire worker (local: http://localhost:8799).
+1. Clone github.com/Shawnchee/aspire and run pnpm install (the SDK is packages/sdk; not on npm).
+2. Set ASPIRE_API_URL=https://aspire-worker.onrender.com (hosted devnet worker; first call may take ~50 s).
 3. Use the TypeScript SDK in packages/sdk:
      import { AspireClient } from "@aspire/sdk";
      const aspire = new AspireClient({ baseUrl: process.env.ASPIRE_API_URL });
@@ -35,7 +35,7 @@ Rules
 - Label it: options on devnet, hedge simulated at Phoenix mainnet prices.`;
 
 const MCP = `# Claude Code: give your agent Aspire's tools
-claude mcp add aspire -e ASPIRE_API_URL=http://localhost:8799 \\
+claude mcp add aspire -e ASPIRE_API_URL=https://aspire-worker.onrender.com \\
   -- pnpm --silent --dir /path/to/aspire --filter @aspire/mcp start
 
 # Tools: get_quote, request_rfq, get_board, take_board_quote, pool_risk, hedge_status, risk_summary

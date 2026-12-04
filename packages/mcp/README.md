@@ -18,14 +18,14 @@ API errors (HTTP status + server `error`) come back as `isError` tool results.
 
 ## Config
 
-`ASPIRE_API_URL` = worker base URL (default `http://127.0.0.1:8787`).
+`ASPIRE_API_URL` = worker base URL: hosted devnet `https://aspire-worker.onrender.com`, or local `http://127.0.0.1:8787` (the default).
 
 ### Claude Code
 
 From the repo root (use `--silent`: pnpm's script banner on stdout would break the stdio protocol):
 
 ```bash
-claude mcp add aspire -e ASPIRE_API_URL=http://127.0.0.1:8787 -- pnpm --silent --dir "$PWD" --filter @aspire/mcp start
+claude mcp add aspire -e ASPIRE_API_URL=https://aspire-worker.onrender.com -- pnpm --silent --dir "$PWD" --filter @aspire/mcp start
 ```
 
 ### Claude Desktop (`claude_desktop_config.json`)
@@ -36,7 +36,7 @@ claude mcp add aspire -e ASPIRE_API_URL=http://127.0.0.1:8787 -- pnpm --silent -
     "aspire": {
       "command": "pnpm",
       "args": ["--silent", "--dir", "/ABSOLUTE/PATH/TO/aspire", "--filter", "@aspire/mcp", "start"],
-      "env": { "ASPIRE_API_URL": "http://127.0.0.1:8787" }
+      "env": { "ASPIRE_API_URL": "https://aspire-worker.onrender.com" }
     }
   }
 }

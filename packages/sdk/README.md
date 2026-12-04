@@ -9,7 +9,7 @@ All numbers come from rules (Black-Scholes, pool caps, band rebalancing). No LLM
 ## Install (in this monorepo)
 
 ```bash
-pnpm add @aspire/sdk --workspace --filter <your-package>
+pnpm add @aspire/sdk --workspace --filter <your-package>   # inside this repo; not published to npm
 ```
 
 ## Usage
@@ -17,7 +17,7 @@ pnpm add @aspire/sdk --workspace --filter <your-package>
 ```ts
 import { AspireClient, AspireApiError } from "@aspire/sdk";
 
-const aspire = new AspireClient({ baseUrl: "http://127.0.0.1:8787" });
+const aspire = new AspireClient({ baseUrl: "https://aspire-worker.onrender.com" })   // hosted devnet worker; local: http://127.0.0.1:8787;
 const expiry = Math.floor(Date.now() / 1000) + 3 * 86400;
 const q = await aspire.quote({ side: "put", strike: 70, size: 0.5, expiry });
 console.log(q.accepted ? `pool pays $${q.premiumUsd}` : `rejected: ${q.reasons.join(", ")}`);
