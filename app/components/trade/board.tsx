@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Window } from "@/components/site/bits";
 import { usd } from "@/lib/format";
-import { ASSETS } from "@/lib/constants";
+import { ASSETS, USDC_MINT } from "@/lib/constants";
+import { LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { buildDraft } from "@/lib/plan-math";
 import { buildCreatePlanTx, explainTxError } from "@/lib/tx";
 import { sendAndConfirm } from "@/lib/send";
@@ -43,13 +44,18 @@ function friendly(reasons: string[]): string {
   return r || "The pool won't take this now.";
 }
 
-function Side({ title, cells, onTake, taken, now, canTake, signer }: { title: string; cells: Cell[]; onTake: (c: Cell) => void; taken: Taken | null; now: number; canTake: boolean; signer: string }) {
+/** What the seller locks until expiry: a put is cash-secured (strike × size in USDC), a call is covered (size in SOL). */
+function lockOf(c: { type: OptKind; strike: number }, size: number): string {
+  return c.type === "put" ? `${(c.strike * size).toFixed(2)} USDC` : `${size} SOL`;
+}
+
+function Side({ title, cells, onTake, taken, now, canTake, signer, size }: { title: string; cells: Cell[]; onTake: (c: Cell) => void; taken: Taken | null; now: number; canTake: boolean; signer: string; size: number }) {
   return (
     <div className="min-w-0">
       <h3 className="mb-2 font-mono text-xs text-foreground/70">{title}</h3>
       <div className="overflow-x-auto rounded-lg border border-ink">
         <table className="data-table">
-          <thead><tr><th>Price</th><th className="text-right">You receive</th><th><span className="sr-only">Action</span></th></tr></thead>
+          <thead><tr><th>Price</th><th className="text-right">You lock</th><th className="text-right">You receive</th><th><span className="sr-only">Action</span></th></tr></thead>
           <tbody>
             {cells.map((c) => {
               const key = `${c.type}-${c.strike}`;
@@ -59,6 +65,7 @@ function Side({ title, cells, onTake, taken, now, canTake, signer }: { title: st
               return (
                 <tr key={key} title={ok ? undefined : [...c.reasons].join("; ")} className={cn(!ok && "text-muted-foreground")}>
                   <td className="num font-medium">${c.strike}</td>
+                  <td className="num text-right text-muted-foreground">{lockOf(c, size)}</td>
                   <td className="num text-right">
                     {c.premiumUsd === null ? "—" : usd(c.premiumUsd)}
                     {c.quote && (
@@ -133,12 +140,27 @@ export function QuoteBoard() {
     void takeAs(c, publicKey);
   }
 
+  async function shortfall(q: SignedQuote, pk: PublicKey): Promise<string | null> {
+    if (q.type === "put") {
+      const need = q.strike * q.size;
+      const r = await connection.getParsedTokenAccountsByOwner(pk, { mint: USDC_MINT });
+      const have = r.value.reduce((s, a) => s + Number(a.account.data.parsed?.info?.tokenAmount?.uiAmount ?? 0), 0);
+      return have + 1e-9 < need ? `This put locks ${need.toFixed(2)} devnet USDC; your wallet has ${have.toFixed(2)}. Get devnet USDC at faucet.circle.com (Solana Devnet), or sell a call instead.` : null;
+    }
+    const need = q.size + 0.01; // collateral plus rent and fees
+    const have = (await connection.getBalance(pk)) / LAMPORTS_PER_SOL;
+    return have < need ? `This call locks ${q.size} SOL (plus ~0.01 for fees); your wallet has ${have.toFixed(3)} devnet SOL. Get some at faucet.solana.com.` : null;
+  }
+
   async function takeAs(c: Cell, pk: PublicKey) {
     if (!c.quote || !c.signature) return;
     if (c.quote.validUntil <= Date.now()) { setTaken({ key: `${c.type}-${c.strike}`, state: "error", msg: "quote expired while connecting; pick a fresh one" }); return; }
     const key = `${c.type}-${c.strike}`;
     setTaken({ key, state: "loading", stage: "reserving" });
     try {
+      // 0. Check the wallet holds the collateral before reserving the quote, so a short wallet doesn't burn it.
+      const short = await shortfall(c.quote, pk);
+      if (short) { setTaken({ key, state: "error", msg: short }); return; }
       // 1. Reserve the signed quote for this wallet (single use, honoured at the signed price).
       const res = await fetch("/api/aspire/board/take", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quote: c.quote, signature: c.signature, taker: pk.toBase58() }), cache: "no-store" });
       if (!res.ok) throw new Error(await errorOf(res));
@@ -154,6 +176,7 @@ export function QuoteBoard() {
       setTaken({ key, state: "ok", a, sig, plan: planPda(pk, draft.args.nonce)[0].toBase58() });
       void load();
     } catch (e) {
+      console.error("[aspire] sell failed", e, (e as { logs?: string[] })?.logs);
       const { message, cancelled } = explainTxError(e);
       setTaken({ key, state: "error", msg: cancelled ? "Cancelled in your wallet." : message || (e instanceof Error ? e.message : "could not sell") });
     }
@@ -204,8 +227,8 @@ export function QuoteBoard() {
       {!shown && !err && sizeOk && <p className="text-sm text-muted-foreground">Loading prices…</p>}
       {shown && (
         <div className="grid gap-5 md:grid-cols-2">
-          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake signer={shown.signer} />
-          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake signer={shown.signer} />
+          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake signer={shown.signer} size={shown.size} />
+          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake signer={shown.signer} size={shown.size} />
         </div>
       )}
 
