@@ -1,4 +1,5 @@
 // Aspire public API (docs/perps-hackathon/API.md): read routes plus RFQ quotes, CORS open, no secret. Nothing here signs a transaction.
+import { addReservation } from "../rfq/reservations.js";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { HedgeKeeper } from "../hedge/keeper.js";
@@ -239,6 +240,7 @@ export function aspireRoutes(d: AspireDeps) {
     if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
     st.takenAt = now();
     st.taker = taker;
+    addReservation({ taker, type: quote.type, strike: quote.strike, size: quote.size, expiry: quote.expiry, premiumUsd: quote.premiumUsd, takenAt: st.takenAt });
     // The program's plan states a minimum premium as whole bps of notional per day (u16), so it cannot encode an exact USD price.
     // Round DOWN so the plan never demands more than the signed price; the worker honours the exact signed premium off-chain and
     // the on-chain round auction sets the actual premium.
