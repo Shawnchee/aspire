@@ -98,21 +98,47 @@ The stored quote; `status` is `live`, `expired` (after 30 s) or `accepted`.
 For a live quote with `execution.onchain: true`: marks it accepted and returns the devnet plan to create, `{ "quote": …, "next": { "network": "devnet", "plan": { "side": "buy", "strike": 70, "size": 0.1, "expiry": 1796… }, "note": "…" } }`. The requester signs the plan; the round auction sets the final on-chain premium. `409` for quote-only structures or an already accepted quote, `410` when expired, `404` unknown id.
 
 ## GET /v1/board
-Standing quote board: indicative "sell to the pool" prices for single puts and calls at one expiry. Board for one-click trades, RFQ for anything custom. Query: `expiry` (unix secs; must be a listed expiry: the next three daily 08:00 UTC plus the next two Fridays; default the first Friday at least 2.5 days out) and `size` (SOL, rounded to 0.01 lots, 0.01 to 10, default 0.1). `400` otherwise.
+Standing quote board: ready-to-take "sell to the pool" quotes for single puts and calls at one expiry. Board for one-click trades, RFQ for anything custom. Query: `expiry` (unix secs; must be a listed expiry: the next three daily 08:00 UTC plus the next two Fridays; default = the listed expiry with the most takeable cells right now, see `/v1/board/best`) and `size` (SOL, rounded to 0.01 lots, 0.01 to 10, default 0.1). `400` otherwise.
 ```json
 {
-  "expiry": 1796803200, "spot": 72.3, "size": 0.1, "generatedAt": 1796000000000, "validUntil": 1796000010000,
-  "puts":  [{ "type": "put",  "strike": 72, "premiumUsd": 0.1481, "accepted": true,  "reasons": [], "deltaSol": 0.046 }],
-  "calls": [{ "type": "call", "strike": 74, "premiumUsd": 0.0937, "accepted": false, "reasons": ["…"], "deltaSol": -0.037 }]
+  "expiry": 1796976000, "spot": 67.96, "size": 0.1, "generatedAt": 1796320033977, "refreshAt": 1796320063977,
+  "signer": "4Nd1m…",
+  "puts": [{
+    "type": "put", "strike": 66, "premiumUsd": 0.2776, "accepted": true, "reasons": [], "deltaSol": 0.0391,
+    "quote": { "v": 1, "quoteId": "6f1c…", "asset": "SOL", "type": "put", "strike": 66, "expiry": 1796976000, "size": 0.1,
+               "direction": "sell", "premiumUsd": 0.2776, "validUntil": 1796320153977, "signer": "4Nd1m…" },
+    "signature": "5Kd3…"
+  }],
+  "calls": [{ "type": "call", "strike": 68, "premiumUsd": 0.36, "accepted": false, "reasons": ["…"], "deltaSol": -0.05 }]
 }
 ```
-- Five strikes on the $2 grid below spot (puts) and five above (calls); $1 grid under $40. `premiumUsd` is what the requester receives.
-- The board is priced through the same code as `POST /v1/rfq`, cached about 10 s per (expiry, size) with a bounded cache, and shared by all viewers. It **stores no quotes** and never touches the RFQ book, so prices are indicative until taken.
-- `accepted: true` means the pool would take it now (devnet). A refused cell keeps its price and the pool's `reasons`. A cell that cannot be priced has `premiumUsd: null` and the reason (for example "need ≥2 venues"); it does not fail the board. Very far out-of-the-money cells at small sizes are refused by the RFQ one-sided-quote check.
+- **Signed firm quotes.** Each cell the pool would take carries a quote signed by Aspire's dedicated quote key (Ed25519; never the keeper or a maker key): a fixed `premiumUsd` (exactly what the requester receives), valid until `validUntil` (120 s after signing by default; `QUOTE_TTL_SECS`, clamped 30 to 300). Anyone can take it at exactly that price before it expires, with no re-pricing. `premiumUsd` is the lower of the RFQ price and the pool's own premium.
+- **Honest scope.** The signature proves the quote came from Aspire's worker. The worker honours it off-chain; **the on-chain options program does not enforce or check the signature yet.** It is not an on-chain order.
+- The board is re-signed every 30 s per (expiry, size) and shared by all viewers. An older quote stays takeable until its own `validUntil`, even after the board shows newer ones. Signed quotes live in their own bounded store (not the RFQ book): expired entries are dropped first and a live quote is never evicted. If the store is full the board is returned without new signatures and `notice` says so.
+- Refused cells (`accepted: false`) and cells that cannot be priced (`premiumUsd: null`, for example "need ≥2 venues") have no quote and no signature, and keep their reasons. Very far out-of-the-money cells at small sizes are refused by the RFQ one-sided-quote check.
+- Five strikes on the $2 grid below spot (puts) and five above (calls); $1 grid under $40.
+
+### Signed message format
+The signature is Ed25519 over the UTF-8 bytes of this string, base58-encoded:
+```
+aspire-quote:v1|{quoteId}|SOL|{type}|{strike}|{expiry}|{size}|sell|{premiumUsd}|{validUntil}
+```
+`strike`: plain decimal, no trailing zeros (`66`, `66.5`). `expiry`: unix seconds. `size`: always 2 decimals (`0.10`). `premiumUsd`: always 4 decimals (`0.2776`). `validUntil`: unix ms. The public key is `quote.signer` (base58, same encoding as a Solana address) and must equal `GET /v1/board/signer`. Verify with tweetnacl (`nacl.sign.detached.verify(msg, bs58.decode(signature), bs58.decode(signer))`), `@solana/web3.js`-style keys, or `@aspire/sdk`'s `verifyQuote`.
+
+## GET /v1/board/signer
+`{ "publicKey": "…", "scheme": "ed25519", "message": "<format above>", "quoteTtlSecs": 120 }`. The key is `QUOTE_SIGNER_KEY` (32-byte seed, base58 or JSON byte array) if set; otherwise an ephemeral key generated at startup (quotes from before a restart then stop verifying).
+
+## GET /v1/board/best
+`?size=` → `{ "expiry", "accepted", "total", "fallback", "size", "byExpiry": [{ "expiry", "accepted", "total" }] }`: the listed expiry with the most cells the pool would take right now (ties go to the first Friday at least 2.5 days out). Pricing only: nothing is signed or stored. `fallback: true` means nothing priced and the Friday rule was used. `GET /v1/board` without `expiry` uses this.
 
 ## POST /v1/board/take
-Take one board cell. Body `{ "expiry": 1796803200, "size": 0.1, "type": "put", "strike": 72 }` (same expiry and size rules as the board). The worker re-prices that cell through the RFQ path, stores a **fresh firm quote for the taker** (30 s, like `POST /v1/rfq`) and accepts it at once, returning the same body as `POST /v1/rfq/:id/accept` (`quote` plus the devnet `next.plan`). The price can differ slightly from the board's. `409` (with the pool's reason) if the pool would not take it now, `422` if it cannot be priced, `400` on bad input.
-These are standing firm quotes held by the worker. They are not cryptographically pre-signed and nothing is enforced on-chain.
+Body `{ "quote": { … }, "signature": "…" }`, exactly as returned by the board. The worker:
+1. verifies the signature against its quote key (`401` if it is bad or any field was changed);
+2. checks `validUntil` (`410` if expired);
+3. checks the `quoteId` was issued by this worker and not taken yet (`404` unknown, `409` already taken: single use, first taker wins);
+4. re-checks **only the pool's capacity** (caps can change after signing): `409` with the pool's reasons if it cannot take it now. A refusal does not consume the quote. **It never re-prices.**
+
+On success it returns `{ quote, signature, takenAt, next }`, where `next.plan` is `{ side, strike, size, expiry, premiumUsd, minPremiumBpsPerDay }`. `premiumUsd` is the signed price. The on-chain plan can only express a minimum premium as whole basis points of notional per day (u16), so `minPremiumBpsPerDay` is the signed price converted and **rounded down** (minimum 1); `next.priceNote` states the exact conversion. The exact signed price is honoured off-chain by the worker, and the on-chain round auction sets the actual premium. `400` for a malformed body. Signs nothing.
 
 ## GET /v1/summary
 Plain-English risk summary built from the numbers above (deterministic template; no LLM sets anything). `{ "text": "…", "at": 1796… }`

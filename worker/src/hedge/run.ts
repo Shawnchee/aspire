@@ -10,6 +10,9 @@ import type { Pricer } from "../pricer/index.js";
 import { priceOption } from "../pricer/consensus.js";
 import { createPhoenixReader } from "../phoenix/client.js";
 import { aspireRoutes } from "../http/aspire.js";
+import { loadQuoteSigner, clampTtlSecs } from "../rfq/signer.js";
+import { loadKeypair, loadMakerKeypairs } from "../chain/keypairs.js";
+import { readEnv } from "../config.js";
 import { HedgeKeeper } from "./keeper.js";
 import { FileLedgerStore } from "./ledger.js";
 import { logger } from "../log.js";
@@ -53,7 +56,14 @@ export function startHedge(o: { sched: Scheduler; snapshots: SnapshotCache; pric
     log.info("hedge keeper on (simulated fills at Phoenix mainnet prices)", { band: keeper.cfg.bandSol, ratio: keeper.cfg.hedgeRatio, maxNotionalUsd: keeper.cfg.maxNotionalUsd });
   } else log.warn("hedge keeper off (HEDGE_ENABLED=0)");
 
+  // Dedicated board-quote key. It must not be the keeper or a maker key. Only the public key is logged.
+  const forbidden = [loadKeypair("KEEPER_KEYPAIR"), ...loadMakerKeypairs().map((m) => m.kp)].filter((k) => !!k).map((k) => k!.publicKey.toBase58());
+  const { signer, ephemeral } = loadQuoteSigner(readEnv("QUOTE_SIGNER_KEY"), forbidden);
+  const quoteTtlSecs = clampTtlSecs(readEnv("QUOTE_TTL_SECS"));
+  log.info("board quote signer", { publicKey: signer.publicKey, ephemeral, quoteTtlSecs });
+
   const routes = aspireRoutes({
+    signer, quoteTtlSecs,
     keeper: () => keeper,
     pool: async () => (await o.snapshots.get().catch(() => o.snapshots.peek()))?.pool ?? null,
     spot: async () => keeper?.status().mark ?? (await phoenix.markPrice("SOL")).mark,

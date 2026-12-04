@@ -8,7 +8,8 @@ import { parseQuoteRequest, quotePool } from "../aspire/quote.js";
 import { riskSummary } from "../aspire/summary.js";
 import { parseRfqRequest, quoteRfq, type OptKind, type RfqRequest } from "../rfq/rfq.js";
 import { RfqBook, type StoredQuote } from "../rfq/store.js";
-import { BoardCache, BOARD_DEFAULT_SIZE, buildBoard, defaultBoardExpiry, listedExpiries, normalizeBoardSize } from "../rfq/board.js";
+import { BoardCache, BOARD_CACHE_MS, BOARD_DEFAULT_SIZE, BOARD_MAX_CACHED, buildBoard, listedExpiries, normalizeBoardSize, pickBestExpiry, type CellSigner } from "../rfq/board.js";
+import { MESSAGE_FORMAT, SignedQuoteStore, clampTtlSecs, loadQuoteSigner, type QuoteSigner, type SignedQuoteBody } from "../rfq/signer.js";
 
 export interface AspireDeps {
   keeper: () => HedgeKeeper | null;
@@ -18,6 +19,11 @@ export interface AspireDeps {
   price: (type: "put" | "call", strike: number, expiryMs: number, size: number, quick: boolean, spot: number) => PriceResult | PriceFailure;
   now?: () => number;
   rfq?: RfqBook;
+  /** Board quote signer (dedicated ed25519 key). Defaults to an ephemeral key. */
+  signer?: QuoteSigner;
+  /** Board quote validity in seconds (clamped 30..300, default 120). */
+  quoteTtlSecs?: number;
+  signedQuotes?: SignedQuoteStore;
 }
 
 const clampInt = (v: string | undefined, def: number, max: number) => {
@@ -75,8 +81,12 @@ export function aspireRoutes(d: AspireDeps) {
     const nowSecs = Math.floor(now() / 1000);
     const st = d.keeper()?.status();
     const market = { mark: st?.mark ?? spot, takerFee: st?.config.takerFee ?? 0.00035, lotSol: st?.config.lotSol ?? 0.01, maxNotionalUsd: st?.config.maxNotionalUsd ?? 100 };
+    const poolCheck = (kind: OptKind, strike: number, size: number, expiry: number) => {
+      const p = quotePool({ side: kind, strike, size, expiry }, { spot, nowSecs, pool, price: (t, k, e, s, qk) => d.price(t, k, e, s, qk, spot) });
+      return { accepted: p.accepted, premiumUsd: p.premiumUsd, reasons: p.reasons };
+    };
     return {
-      spot,
+      spot, poolCheck,
       quote: (req: RfqRequest) => {
         const quick = req.expiry - nowSecs < 3600;
         return quoteRfq(req, {
@@ -106,35 +116,61 @@ export function aspireRoutes(d: AspireDeps) {
     return c.json(book.add(q));
   });
 
-  // Standing board: indicative "sell to the pool" prices for one listed expiry, cached ~10 s and shared. Stores no quotes.
-  // POST /board/take re-prices one cell and stores a fresh firm quote for the taker (like POST /rfq), then accepts it.
+  // ---------------- Standing board: firm quotes signed by Aspire's quote key ----------------
+  // GET /board prices one listed expiry and signs a quote for every cell the pool would take (fixed premium, valid for the TTL).
+  // The board is re-signed every 30 s per (expiry, size) and shared; older quotes stay takeable until their own validUntil.
+  // Signed quotes live in their own bounded store (never the RFQ book). POST /board/take honours a signed quote at its signed
+  // premium: it verifies the signature, expiry and single use, then re-checks only the pool's capacity. It never re-prices.
+  const signer = d.signer ?? loadQuoteSigner(undefined).signer;
+  const ttlMs = clampTtlSecs(d.quoteTtlSecs) * 1000;
+  const signed = d.signedQuotes ?? new SignedQuoteStore(now);
   const boards = new BoardCache(now);
+  const bestCache = new Map<number, { at: number; res: ReturnType<typeof pickBestExpiry> & { size: number; byExpiry: { expiry: number; accepted: number; total: number }[] } }>();
   const listed = () => listedExpiries(now());
-  const parseBoardInput = (expRaw: unknown, sizeRaw: unknown, nowMs: number): { expiry: number; size: number } | string => {
-    const expiry = expRaw === undefined ? defaultBoardExpiry(nowMs) : Number(expRaw);
-    if (!Number.isInteger(expiry) || expiry <= 0) return "expiry must be unix seconds";
-    if (!listed().includes(expiry)) return `expiry must be a listed expiry: ${listed().join(", ")}`;
-    const size = normalizeBoardSize(sizeRaw === undefined ? BOARD_DEFAULT_SIZE : Number(sizeRaw));
-    if (size === null) return "size must be between 0.01 and 10 SOL";
-    return { expiry, size };
+  const signCell: CellSigner = (cell) => {
+    const { quote, signature } = signer.signQuote({ ...cell, validUntil: now() + ttlMs });
+    return signed.add(quote, signature) ? { quote, signature } : { error: "the signed-quote store is full of live quotes; try again shortly" };
   };
-  const acceptBody = (q: StoredQuote) => ({
-    quote: q,
-    next: {
-      network: "devnet",
-      plan: { side: q.legs[0].kind === "put" ? "buy" : "sell", strike: q.legs[0].strike, size: q.request.size, expiry: q.request.expiry },
-      note: "Create an Aspire plan with these parameters (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The round auction sets the final premium; this quote is Aspire's firm price for the package, honoured off-chain.",
-    },
+  const parseSize = (raw: unknown): number | string => normalizeBoardSize(raw === undefined ? BOARD_DEFAULT_SIZE : Number(raw)) ?? "size must be between 0.01 and 10 SOL";
+
+  /** Pricing-only scan (nothing signed or stored): how many cells the pool would take per listed expiry. */
+  async function bestExpiry(size: number) {
+    const hit = bestCache.get(size);
+    if (hit && now() - hit.at < BOARD_CACHE_MS) return hit.res;
+    const ctx = await rfqContext();
+    if (!ctx) throw new Error("no spot price available");
+    const byExpiry = listed().map((expiry) => {
+      const b = buildBoard({ expiry, size, spot: ctx.spot, nowMs: now() }, ctx.quote);
+      const cells = [...b.puts, ...b.calls];
+      return { expiry, accepted: cells.filter((c) => c.accepted).length, total: cells.length };
+    });
+    const res = { ...pickBestExpiry(now(), byExpiry), size, byExpiry };
+    bestCache.set(size, { at: now(), res });
+    if (bestCache.size > BOARD_MAX_CACHED) bestCache.delete(bestCache.keys().next().value!);
+    return res;
+  }
+
+  app.get("/board/signer", (c) => c.json({ publicKey: signer.publicKey, scheme: "ed25519", message: MESSAGE_FORMAT, quoteTtlSecs: ttlMs / 1000 }));
+
+  app.get("/board/best", async (c) => {
+    const size = parseSize(c.req.query("size"));
+    if (typeof size === "string") return c.json({ error: size }, 400);
+    try { return c.json(await bestExpiry(size)); }
+    catch (e) { return c.json({ error: (e as Error).message }, 503); }
   });
 
   app.get("/board", async (c) => {
-    const inp = parseBoardInput(c.req.query("expiry"), c.req.query("size"), now());
-    if (typeof inp === "string") return c.json({ error: inp }, 400);
+    const size = parseSize(c.req.query("size"));
+    if (typeof size === "string") return c.json({ error: size }, 400);
     try {
-      const board = await boards.get(inp.expiry, inp.size, async () => {
+      const expRaw = c.req.query("expiry");
+      const expiry = expRaw === undefined ? (await bestExpiry(size)).expiry : Number(expRaw);
+      if (!Number.isInteger(expiry) || expiry <= 0) return c.json({ error: "expiry must be unix seconds" }, 400);
+      if (!listed().includes(expiry)) return c.json({ error: `expiry must be a listed expiry: ${listed().join(", ")}` }, 400);
+      const board = await boards.get(expiry, size, async () => {
         const ctx = await rfqContext();
         if (!ctx) throw new Error("no spot price available");
-        return buildBoard({ ...inp, spot: ctx.spot, nowMs: now() }, ctx.quote);
+        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now(), signer: signer.publicKey }, ctx.quote, signCell);
       });
       return c.json(board);
     } catch (e) {
@@ -143,22 +179,52 @@ export function aspireRoutes(d: AspireDeps) {
   });
 
   app.post("/board/take", async (c) => {
-    const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!b || typeof b !== "object") return c.json({ error: "body must be a JSON object" }, 400);
-    const inp = parseBoardInput(b.expiry, b.size, now());
-    if (typeof inp === "string") return c.json({ error: inp }, 400);
-    const type = b.type, strike = Number(b.strike);
-    if (type !== "put" && type !== "call") return c.json({ error: "type must be put or call" }, 400);
-    if (!(strike > 0) || !Number.isFinite(strike)) return c.json({ error: "strike must be a positive number" }, 400);
+    const b = (await c.req.json().catch(() => null)) as { quote?: Record<string, unknown>; signature?: unknown } | null;
+    const q = b?.quote, sig = b?.signature;
+    const bad = (m: string) => c.json({ error: m }, 400);
+    if (!b || typeof b !== "object" || !q || typeof q !== "object" || typeof sig !== "string" || !sig) return bad("body must be { quote, signature }");
+    if (q.v !== 1 || q.asset !== "SOL" || q.direction !== "sell" || typeof q.quoteId !== "string" || typeof q.signer !== "string") return bad("quote has the wrong version, asset, direction or ids");
+    if (q.type !== "put" && q.type !== "call") return bad("quote.type must be put or call");
+    const nums = ["strike", "expiry", "size", "premiumUsd", "validUntil"] as const;
+    if (nums.some((k) => typeof q[k] !== "number" || !Number.isFinite(q[k] as number) || (q[k] as number) <= 0) || !Number.isInteger(q.expiry) || !Number.isInteger(q.validUntil)) return bad("quote numbers must be positive and finite");
+    const quote = q as unknown as SignedQuoteBody;
+    if (!signer.verifyQuote(quote, sig)) return c.json({ error: "bad signature: this quote was not signed by Aspire's quote key or its fields were changed" }, 401);
+    if (now() >= quote.validUntil) return c.json({ error: "quote expired; fetch the board again" }, 410);
+    const st = signed.get(quote.quoteId);
+    if (!st || st.signature !== sig) return c.json({ error: "unknown quote id: not issued by this worker" }, 404);
+    if (st.takenAt !== null) return c.json({ error: "quote already taken" }, 409);
+    // Capacity only: caps can change after signing. The signed premium is never re-priced.
     const ctx = await rfqContext();
     if (!ctx) return c.json({ error: "no spot price available" }, 503);
-    const q = ctx.quote({ structure: "vanilla", type, strikes: [strike], expiry: inp.expiry, size: inp.size, direction: "sell" });
-    if ("error" in q) return c.json({ error: q.error }, 422);
-    if (!q.execution.onchain) return c.json({ error: `not executable: ${q.execution.reason}`, quote: q }, 409);
-    const stored = book.add(q);
-    const r = book.accept(stored.id);
-    if (!r.ok) return c.json({ error: r.error }, r.code);
-    return c.json(acceptBody(r.quote));
+    const cap = ctx.poolCheck(quote.type, quote.strike, quote.size, quote.expiry);
+    if (st.takenAt !== null) return c.json({ error: "quote already taken" }, 409); // someone took it while we awaited the pool
+    if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
+    st.takenAt = now();
+    // The program's plan states a minimum premium as whole bps of notional per day (u16), so it cannot encode an exact USD price.
+    // Round DOWN so the plan never demands more than the signed price; the worker honours the exact signed premium off-chain and
+    // the on-chain round auction sets the actual premium.
+    const notional = quote.strike * quote.size;
+    const days = Math.max((quote.expiry - Math.floor(now() / 1000)) / 86_400, 1e-6);
+    const exactBps = (quote.premiumUsd / notional / days) * 10_000;
+    const minPremiumBpsPerDay = Math.min(65_535, Math.max(1, Math.floor(exactBps)));
+    return c.json({
+      quote, signature: sig, takenAt: st.takenAt,
+      next: {
+        network: "devnet",
+        plan: { side: quote.type === "put" ? "buy" : "sell", strike: quote.strike, size: quote.size, expiry: quote.expiry, premiumUsd: quote.premiumUsd, minPremiumBpsPerDay },
+        priceNote: `Signed price $${quote.premiumUsd.toFixed(4)} is ${exactBps.toFixed(2)} bps of notional per day; the plan field is whole bps, so it uses ${minPremiumBpsPerDay} (rounded down, minimum 1). The exact signed price is honoured off-chain by the worker; the on-chain round auction sets the actual premium.`,
+        note: "Create an Aspire plan with these parameters (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The signature proves the quote came from Aspire; the on-chain program does not check it yet.",
+      },
+    });
+  });
+
+  const acceptBody = (q: StoredQuote) => ({
+    quote: q,
+    next: {
+      network: "devnet",
+      plan: { side: q.legs[0].kind === "put" ? "buy" : "sell", strike: q.legs[0].strike, size: q.request.size, expiry: q.request.expiry },
+      note: "Create an Aspire plan with these parameters (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The round auction sets the final premium; this quote is Aspire's firm price for the package, honoured off-chain.",
+    },
   });
 
   app.get("/rfq/:id", (c) => {

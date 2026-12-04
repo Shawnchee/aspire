@@ -1,10 +1,12 @@
-// Standing quote board: pre-priced "sell to the pool" quotes for single puts and calls around spot, for one expiry.
-// Cells are priced through quoteRfq (same path as POST /v1/rfq) but the board stores NOTHING: it caches prices only, shared by all viewers.
-// Taking a cell (POST /v1/board/take) re-prices that one cell and stores a fresh firm RFQ quote for the taker. Nothing is signed or enforced on-chain.
+// Standing quote board: "sell to the pool" quotes for single puts and calls around spot, for one expiry.
+// Cells are priced through quoteRfq (same path as POST /v1/rfq). A cell the pool would take gets a quote SIGNED by Aspire's quote key,
+// at a fixed premium, valid for a stated time. The signed quotes live in their own bounded store (signer.ts), never in the RFQ book.
+// The worker honours a signed quote off-chain; the on-chain program does not check the signature.
 import type { OptKind, RfqQuote, RfqRequest } from "./rfq.js";
+import type { SignedQuoteBody } from "./signer.js";
 
 export const BOARD_DEFAULT_SIZE = 0.1;
-export const BOARD_CACHE_MS = 10_000;
+export const BOARD_CACHE_MS = 30_000;
 export const BOARD_STRIKES_PER_SIDE = 5;
 
 export interface BoardCell {
@@ -18,6 +20,10 @@ export interface BoardCell {
   reasons: string[];
   /** Requester's delta in SOL for this size (negative for a sold call, positive for a sold put). null when unpriced. */
   deltaSol: number | null;
+  /** Firm quote signed by Aspire at exactly `premiumUsd`; present only for cells the pool would take (and while the signed store has room). */
+  quote?: SignedQuoteBody;
+  /** Ed25519 signature (base58) over the canonical quote message. */
+  signature?: string;
 }
 
 export interface Board {
@@ -25,8 +31,12 @@ export interface Board {
   spot: number;
   size: number;
   generatedAt: number;
-  /** ms epoch; after this the board is stale and the next request re-prices. Cell prices are indicative until taken. */
-  validUntil: number;
+  /** Signer public key (base58); verify each cell's signature against it. */
+  signer: string;
+  /** ms epoch; after this a fresh set of quotes is signed. Quotes already issued stay takeable until their own validUntil. */
+  refreshAt: number;
+  /** Set when something stopped quotes from being signed (for example the signed store is full). */
+  notice?: string;
   puts: BoardCell[];
   calls: BoardCell[];
 }
@@ -83,7 +93,11 @@ export function listedExpiries(nowMs: number): number[] {
   return [...out].sort((a, b) => a - b);
 }
 
-export function buildBoard(p: { expiry: number; size: number; spot: number; nowMs: number }, quote: CellQuoter): Board {
+export type CellSigner = (c: { type: OptKind; strike: number; expiry: number; size: number; premiumUsd: number }) => { quote: SignedQuoteBody; signature: string } | { error: string };
+
+/** Build a board. Without `sign` (pricing only, e.g. best-expiry scans) no quotes are signed or stored. */
+export function buildBoard(p: { expiry: number; size: number; spot: number; nowMs: number; signer?: string }, quote: CellQuoter, sign?: CellSigner): Board {
+  let notice: string | undefined;
   const { puts, calls } = boardStrikes(p.spot);
   const cell = (type: OptKind, strike: number): BoardCell => {
     let r: RfqQuote | { error: string };
@@ -91,17 +105,36 @@ export function buildBoard(p: { expiry: number; size: number; spot: number; nowM
     catch (e) { r = { error: `quote failed: ${(e as Error).message}` }; }
     if ("error" in r) return { type, strike, premiumUsd: null, accepted: false, reasons: [r.error], deltaSol: null };
     const q: RfqQuote = r;
-    return {
-      type, strike, premiumUsd: Math.round(-q.netPremiumUsd * 1e4) / 1e4,
+    // Never promise more than the pool itself would pay: sign the lower of the RFQ price and the pool's own premium.
+    const poolPremium = q.execution.pool?.premiumUsd;
+    const raw = poolPremium != null ? Math.min(-q.netPremiumUsd, poolPremium) : -q.netPremiumUsd;
+    const premiumUsd = Math.round(raw * 1e4) / 1e4;
+    const out: BoardCell = {
+      type, strike, premiumUsd,
       accepted: q.execution.onchain, reasons: q.execution.onchain ? [] : q.execution.pool?.reasons.length ? q.execution.pool.reasons : [q.execution.reason],
       deltaSol: Math.round(q.requesterDeltaSol * 1e6) / 1e6,
     };
+    if (out.accepted && sign) {
+      if (!(premiumUsd > 0)) { out.accepted = false; out.reasons = ["premium rounds to zero"]; return out; }
+      const s = sign({ type, strike, expiry: p.expiry, size: p.size, premiumUsd });
+      if ("error" in s) { notice = s.error; out.reasons = [`not signed: ${s.error}`]; }
+      else { out.quote = s.quote; out.signature = s.signature; }
+    }
+    return out;
   };
   const pc = puts.map((k) => cell("put", k)), cc = calls.map((k) => cell("call", k));
-  return { expiry: p.expiry, spot: p.spot, size: p.size, generatedAt: p.nowMs, validUntil: p.nowMs + BOARD_CACHE_MS, puts: pc, calls: cc };
+  return { expiry: p.expiry, spot: p.spot, size: p.size, generatedAt: p.nowMs, signer: p.signer ?? "", refreshAt: p.nowMs + BOARD_CACHE_MS, ...(notice ? { notice } : {}), puts: pc, calls: cc };
 }
 
-/** Per-(expiry,size) price cache, bounded to BOARD_MAX_CACHED entries. Concurrent callers share one build; stale boards are never served. */
+/** Listed expiry with the most cells the pool would take right now (ties: the default-Friday rule, then the earliest). Falls back to the default rule when nothing prices. */
+export function pickBestExpiry(nowMs: number, counts: { expiry: number; accepted: number; total: number }[]): { expiry: number; accepted: number; total: number; fallback: boolean } {
+  const def = defaultBoardExpiry(nowMs);
+  const best = [...counts].sort((a, b) => b.accepted - a.accepted || (a.expiry === def ? -1 : b.expiry === def ? 1 : 0) || a.expiry - b.expiry)[0];
+  if (!best || best.accepted === 0) return { expiry: def, accepted: counts.find((c) => c.expiry === def)?.accepted ?? 0, total: counts.find((c) => c.expiry === def)?.total ?? 0, fallback: true };
+  return { ...best, fallback: false };
+}
+
+/** Per-(expiry,size) cache, bounded to BOARD_MAX_CACHED entries. Concurrent callers share one build; a board past `refreshAt` is never served. */
 export class BoardCache {
   private m = new Map<string, { board: Board; at: number }>();
   private inflight = new Map<string, Promise<Board>>();
@@ -111,7 +144,7 @@ export class BoardCache {
     const key = `${expiry}|${size}`;
     const hit = this.m.get(key);
     const t = this.now();
-    if (hit && t - hit.at < this.ttlMs && t < hit.board.validUntil) return hit.board;
+    if (hit && t - hit.at < this.ttlMs && t < hit.board.refreshAt) return hit.board;
     const running = this.inflight.get(key);
     if (running) return running;
     const p = build().then((board) => {
