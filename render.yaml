@@ -1,0 +1,24 @@
+# Render blueprint: the Aspire worker as one free web service (demo hosting).
+# No secrets: the options keeper (which signs devnet txs) stays off; the hedge keeper only reads the devnet pool
+# and simulates fills at Phoenix prices. HELIUS_RPC_URL is optional (public devnet RPC is the fallback).
+services:
+  - type: web
+    name: aspire-worker
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: corepack enable && corepack prepare pnpm@11.10.0 --activate && pnpm install --frozen-lockfile --filter "@aspire/worker..."
+    startCommand: pnpm --filter @aspire/worker start
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: PROGRAM_ID
+        value: 4bwTwLAZqPMLSbdvQQ9UrePJiRBUKgiA8TKV3ydo4tqe
+      - key: ENABLE_KEEPER
+        value: "0"
+      - key: ENABLE_MAKERS
+        value: "0"
+      - key: HELIUS_RPC_URL
+        sync: false
