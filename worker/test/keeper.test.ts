@@ -107,11 +107,11 @@ test("failed epoch → unwind live rounds; resolve_epoch expects fail after grac
   assert.deepEqual(types(planKeeperActions(snap({ epochs: [failed], rounds: [live] }), e.expiry + 3700, opts).filter((x) => !x.type.startsWith("open_epoch"))), ["unwind_round"]);
 });
 
-test("plans: expire, flip, desk only inside the auction window and when idle", () => {
+test("plans: expire, flip, desk at any hour when idle", () => {
   const win = t("2026-10-07T08:05:00Z"), off = t("2026-10-07T12:00:00Z");
   const only = (p: PlanState, now: number) => types(planKeeperActions(snap({ plans: [p] }), now, opts).filter((x) => x.type !== "open_epoch"));
   assert.deepEqual(only(plan(), win), ["desk_open_round"]);
-  assert.deepEqual(only(plan(), off), []);
+  assert.deepEqual(only(plan(), off), ["desk_open_round"]);
   assert.deepEqual(only(plan({ activeRound: "R" }), win), []);
   assert.deepEqual(only(plan({ pendingSettlement: "R" }), win), []);
   assert.deepEqual(only(plan({ paused: true }), win), []);
@@ -154,7 +154,7 @@ test("quick desk lead: desk may start 180 s early; held until the window opens; 
   assert.ok(r.ok && clock === (e - 600) * 1000 && sleeps.length > 0);
   assert.equal((await waitForWindowImpl("Quick", e, 30, () => (e - 530) * 1000, async () => {})).ok, false);
   assert.equal((await waitForWindowImpl("Std", e, 60, () => t("2026-10-07T08:29:00Z") * 1000, async () => {})).ok, true);
-  assert.equal((await waitForWindowImpl("Std", e, 60, () => t("2026-10-07T08:31:00Z") * 1000, async () => {})).ok, false);
+  assert.equal((await waitForWindowImpl("Std", e, 60, () => t("2026-10-07T08:31:00Z") * 1000, async () => {})).ok, true);
   const q = eligibleExpiries({ quick: true, maxExpirySecs: 3600, horizonEnd: e + 3600 }, e - 650);
   assert.deepEqual(q, [e]);
 });

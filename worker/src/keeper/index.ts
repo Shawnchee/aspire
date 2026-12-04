@@ -13,6 +13,7 @@ import { FEED_IDS, getPriceUpdateAt } from "../pyth/hermes.js";
 import { KIND_PARAMS, DEFAULT_AUCTION_SECS, canOpenRound, stdWindowOpen, type EpochKind } from "./schedule.js";
 import { planKeeperActions, quickTargetExpiry, type KeeperAction } from "./plan.js";
 import { publicCancelAt } from "../chain/auction.js";
+import { takeReservation } from "../rfq/reservations.js";
 
 /** Leave this much of max_spot_age_secs for a pool take to land (same margin as the maker bots). */
 export const POOL_SPOT_AGE_MARGIN_SECS = 15;
@@ -168,7 +169,7 @@ export class Keeper {
 
   // ---------------- desk → open_round ----------------
   private windowKey(p: PlanState, now: number) {
-    return p.quick ? `${p.pubkey}:q:${quickTargetExpiry(now)}` : `${p.pubkey}:s:${Math.floor((now - 28_800) / 86_400)}`;
+    return p.quick ? `${p.pubkey}:q:${quickTargetExpiry(now)}` : `${p.pubkey}:s:${Math.floor(now / 600)}`;
   }
 
   private startDesk(planPk: string, s: ChainSnapshot) {
@@ -203,6 +204,7 @@ export class Keeper {
     const runId = await repo.createDeskRun({ plan_pubkey: p.pubkey, kind: "round", status: "running" });
     const onStep = (st: unknown) => repo.appendDeskStep(runId, st);
     let r = await this.serialDesk(() => desk.runDesk({ plan_id: p.pubkey, kind: "round" }, { onStep }));
+    this.applyBoardQuote(p, r);
     await this.recordRun(runId, r);
     for (let attempt = 0; attempt < 2; attempt++) {
       if (r.final.status === "flip") {
@@ -223,6 +225,24 @@ export class Keeper {
       await this.recordRun(retryId, r);
       return this.submitRetry(p, r, retryId);
     }
+  }
+
+  /**
+   * A plan opened from a signed board quote: open its round at the SIGNED expiry and premium (the pool takes at the floor),
+   * not the desk's own pick. Strike and size already match the plan. No reservation → the desk proposal stands.
+   */
+  applyBoardQuote(p: PlanState, r: DeskResult): void {
+    const prop = r.final.proposal;
+    if (r.final.status !== "open" || !prop || p.quick) return;
+    const type = p.side === "Buy" ? "put" : p.side === "Sell" ? "call" : null;
+    if (!type) return;
+    const strike = type === "put" ? p.targetStrike : p.exitStrike;
+    const size = p.sizeTotal - p.sizeFilled;
+    const res = takeReservation(p.owner, type, strike, size);
+    if (!res) return;
+    const floor = BigInt(Math.floor(res.premiumUsd * 1e6)).toString();
+    r.final.proposal = { ...prop, strike: strike.toString(), size: size.toString(), expiry: res.expiry, premium_floor: floor, premium_start: floor, rationale: `${prop.rationale} [board quote: signed expiry and premium]` };
+    log.info("round uses the signed board quote", { plan: p.pubkey, expiry: res.expiry, premiumUsd: res.premiumUsd, deskExpiry: prop.expiry, deskFloor: prop.premium_floor });
   }
 
   private async submitRetry(p: PlanState, r: DeskResult, runId: string) {

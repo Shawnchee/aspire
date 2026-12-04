@@ -81,7 +81,7 @@ export function bucketStart(kind: EpochKind, expiry: number, i: number): number 
 export function canOpenRound(kind: EpochKind, expiry: number, now: number, auctionSecs: number): { ok: boolean; reason?: string } {
   const p = KIND_PARAMS[kind];
   if (kind === "Std") {
-    if (mod(now - STD_EXPIRY_SECS_OF_DAY, DAY) >= STD_AUCTION_WINDOW_SECS) return { ok: false, reason: "outside std auction window (08:00–08:30 UTC)" };
+    // No time-of-day window since 2026-12-05 (program mirror): the pool buys at a pre-signed price, any hour.
     if (expiry - now < STD_MIN_SECS_TO_EXPIRY) return { ok: false, reason: "std expiry < 12 h away" };
     if (!(now + auctionSecs + p.poolDelaySecs < windowStart(kind, expiry))) return { ok: false, reason: "auction would overlap sampling window" };
     return { ok: true };
@@ -91,8 +91,8 @@ export function canOpenRound(kind: EpochKind, expiry: number, now: number, aucti
 }
 
 /** Is the std auction window open right now? */
-export function stdWindowOpen(now: number): boolean {
-  return mod(now - STD_EXPIRY_SECS_OF_DAY, DAY) < STD_AUCTION_WINDOW_SECS;
+export function stdWindowOpen(_now: number): boolean {
+  return true; // program no longer enforces 08:00–08:30 UTC (2026-12-05)
 }
 
 /** The Std expiries the keeper keeps open: next two dailies, the next four Fridays, and the monthly. */

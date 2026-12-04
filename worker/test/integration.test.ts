@@ -70,13 +70,12 @@ test("missing epoch: EpochNotFound (off-chain), no tx sent, one retry", async ()
   assert.equal(runs[0]!.status, "offchain_error");
   assert.equal(runs[0]!.error_code, "EpochNotFound");
 });
-test("std desk finishing after 08:30 → WindowMissed (off-chain), nothing sent", async () => {
-  const h = harness(true, async () => "never");
+test("std desk after 08:30 still opens the round (no daily window since 2026-12-05)", async () => {
+  const h = harness(true, async () => "AnyHourSig");
   (h.keeper as any).d.now = () => Date.parse("2026-10-07T08:31:00Z");
   await h.keeper.runDeskForPlan(plan);
-  assert.equal(h.calls.length, 0);
-  assert.equal([...h.repo.deskRuns.values()][0]!.error_code, "WindowMissed");
-  assert.deepEqual(h.retries, [], "no desk retry after the window closed");
+  assert.equal(h.calls.length, 1);
+  assert.equal([...h.repo.deskRuns.values()][0]!.status, "submitted");
 });
 test("transient send failure is not treated as a rejection (no desk retry); same memo resent up to 4×", async () => {
   const h = harness(true, async () => { throw new Error("fetch failed"); });
@@ -105,15 +104,15 @@ test("timed-out send that actually landed → no second open_round", async () =>
   const run = [...h.repo.deskRuns.values()][0]!;
   assert.deepEqual([run.status, run.tx_sig], ["submitted", "LandedSig"]);
 });
-test("transient retries stop when the std window closes → WindowMissed (off-chain)", async () => {
+test("transient retries keep going past 08:30 (no std window) → Transient after 4 sends", async () => {
   const h = harness(true, async () => { throw new Error("fetch failed"); });
   let t = Date.parse("2026-10-07T08:29:50Z");
   (h.keeper as any).d.now = () => t;
   (h.keeper as any).d.sleep = async () => { t += 30_000; };
   await h.keeper.runDeskForPlan(plan);
-  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls.length, 4);
   const run = [...h.repo.deskRuns.values()][0]!;
-  assert.deepEqual([run.status, run.error_code], ["offchain_error", "WindowMissed"]);
+  assert.deepEqual([run.status, run.error_code], ["submit_failed", "Transient"]);
   assert.deepEqual(h.retries, []);
 });
 

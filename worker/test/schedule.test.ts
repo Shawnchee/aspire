@@ -40,17 +40,17 @@ test("open_epoch schedule check", () => {
   for (const e of S.quickEpochTargets(now)) assert.ok(S.isValidEpochExpiry("Quick", e, now), iso(e));
 });
 
-test("std auction window: 08:00:00–08:29:59 UTC, ≥12 h to expiry, before sampling window", () => {
+test("std rounds: any hour (no 08:00 window since 2026-12-05), ≥12 h to expiry, before sampling window", () => {
   const fri = t("2026-10-09T08:00:00Z");
   assert.ok(S.canOpenRound("Std", fri, t("2026-10-07T08:00:00Z"), 60).ok);
   assert.ok(S.canOpenRound("Std", fri, t("2026-10-07T08:29:59Z"), 60).ok);
-  assert.ok(!S.canOpenRound("Std", fri, t("2026-10-07T08:30:00Z"), 60).ok);
-  assert.ok(!S.canOpenRound("Std", fri, t("2026-10-07T07:59:59Z"), 60).ok);
+  assert.ok(S.canOpenRound("Std", fri, t("2026-10-07T08:30:00Z"), 60).ok);
+  assert.ok(S.canOpenRound("Std", fri, t("2026-10-07T17:30:00Z"), 60).ok);
   // daily expiry opened at its own 08:00 window = 0 h away → rejected; next day's = 24 h → ok
   const d = t("2026-10-07T08:00:00Z");
   assert.ok(!S.canOpenRound("Std", d, t("2026-10-07T08:05:00Z"), 60).ok);
   assert.ok(S.canOpenRound("Std", d + 86400, t("2026-10-07T08:05:00Z"), 60).ok);
-  assert.ok(S.stdWindowOpen(t("2026-10-07T08:10:00Z")) && !S.stdWindowOpen(t("2026-10-07T12:00:00Z")));
+  assert.ok(S.stdWindowOpen(t("2026-10-07T08:10:00Z")) && S.stdWindowOpen(t("2026-10-07T12:00:00Z")));
 });
 
 test("quick auction window: [expiry−600, expiry−540]", () => {
