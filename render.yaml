@@ -14,6 +14,8 @@ services:
     envVars:
       - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
         value: "0"
+      - key: HOST
+        value: 0.0.0.0
       - key: NODE_VERSION
         value: "24"
       - key: PROGRAM_ID
