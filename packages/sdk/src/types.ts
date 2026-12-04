@@ -225,8 +225,8 @@ export interface RfqAccept {
   next: { network: "devnet"; plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number }; note: string };
 }
 
-// ---------------- Standing board ----------------
-/** GET /v1/board query. Both optional: expiry must be a listed one (default: first Friday 08:00 UTC at least 2.5 days out); size 0.01 to 10 SOL in 0.01 lots, default 0.1. */
+// ---------------- Standing board (signed firm quotes) ----------------
+/** GET /v1/board query. Both optional: expiry must be a listed one (default: the listed expiry with the most takeable cells); size 0.01 to 10 SOL in 0.01 lots, default 0.1. */
 export interface BoardParams {
   /** unix secs */
   expiry?: number;
@@ -234,15 +234,35 @@ export interface BoardParams {
   size?: number;
 }
 
-/** POST /v1/board/take body: re-prices one cell and returns the accepted quote plus the devnet plan. */
-export interface BoardTakeParams {
-  expiry: number;
-  size: number;
+/** A firm quote signed by Aspire's quote key. Honoured by the worker off-chain until `validUntil`; the on-chain program does not check the signature yet. */
+export interface SignedQuote {
+  v: 1;
+  quoteId: string;
+  asset: "SOL";
   type: OptionSide;
   strike: number;
+  /** unix secs */
+  expiry: number;
+  /** SOL */
+  size: number;
+  /** The requester sells the option to Aspire's pool. */
+  direction: "sell";
+  /** USD the requester receives, exactly. */
+  premiumUsd: number;
+  /** unix ms */
+  validUntil: number;
+  /** Signer public key, base58. */
+  signer: string;
 }
 
-/** One indicative "sell to the pool" cell. Prices are shared and cached; `takeBoard` re-prices and may differ slightly. */
+/** POST /v1/board/take body: a quote and signature exactly as returned by the board. */
+export interface BoardTakeParams {
+  quote: SignedQuote;
+  /** base58 Ed25519 signature */
+  signature: string;
+}
+
+/** One "sell to the pool" cell. `quote` + `signature` exist only when the pool would take it (and the signed store had room). */
 export interface BoardCell {
   type: OptionSide;
   strike: number;
@@ -254,17 +274,51 @@ export interface BoardCell {
   reasons: string[];
   /** Requester delta in SOL for this size; null when unpriced. */
   deltaSol: number | null;
+  quote?: SignedQuote;
+  signature?: string;
 }
 
-/** Standing board: indicative cached prices for puts below spot and calls above it. Nothing is stored until a cell is taken. */
+/** Standing board: puts below spot and calls above it. Quotes are re-signed about every 30 s; each stays takeable until its own `validUntil`. */
 export interface Board {
   expiry: number;
   spot: number;
   size: number;
   /** unix ms */
   generatedAt: number;
-  /** unix ms; after this the board is stale. */
-  validUntil: number;
+  /** Signer public key (base58). */
+  signer: string;
+  /** unix ms; a fresh set is signed after this. */
+  refreshAt: number;
+  /** Set when quotes could not be signed (for example the signed store is full). */
+  notice?: string;
   puts: BoardCell[];
   calls: BoardCell[];
+}
+
+/** POST /v1/board/take result. `next.plan.premiumUsd` is the signed price; `minPremiumBpsPerDay` is that price in whole bps per day (rounded down). */
+export interface BoardTake {
+  quote: SignedQuote;
+  signature: string;
+  /** unix ms */
+  takenAt: number;
+  next: {
+    network: "devnet";
+    plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number; premiumUsd: number; minPremiumBpsPerDay: number };
+    priceNote: string;
+    note: string;
+  };
+}
+
+/** GET /v1/board/signer */
+export interface BoardSigner { publicKey: string; scheme: "ed25519"; message: string; quoteTtlSecs: number }
+
+/** GET /v1/board/best */
+export interface BoardBest {
+  expiry: number;
+  accepted: number;
+  total: number;
+  /** true when nothing priced and the first-Friday rule was used. */
+  fallback: boolean;
+  size: number;
+  byExpiry: { expiry: number; accepted: number; total: number }[];
 }

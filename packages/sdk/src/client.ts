@@ -1,4 +1,4 @@
-import type { Board, BoardParams, BoardTakeParams, Fill, HedgeStatus, HistoryPoint, Quote, QuoteParams, Risk, RfqAccept, RfqParams, RfqQuote, Summary } from "./types.js";
+import type { Board, BoardBest, BoardParams, BoardSigner, BoardTake, BoardTakeParams, Fill, HedgeStatus, HistoryPoint, Quote, QuoteParams, Risk, RfqAccept, RfqParams, RfqQuote, Summary } from "./types.js";
 
 export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; signal?: AbortSignal; body?: string }) => Promise<Response>;
 
@@ -92,7 +92,7 @@ export class AspireClient {
     return this.send<RfqAccept>("POST", `/v1/rfq/${encodeURIComponent(id)}/accept`);
   }
 
-  /** Standing quote board: cached, indicative "sell to the pool" prices for puts and calls at one listed expiry. Stores nothing. */
+  /** Standing quote board: signed firm "sell to the pool" quotes for puts and calls at one listed expiry. Without `expiry` the worker picks the one with the most takeable cells. */
   board(p: BoardParams = {}): Promise<Board> {
     const qs = new URLSearchParams();
     if (p.expiry !== undefined) {
@@ -107,13 +107,25 @@ export class AspireClient {
     return this.get<Board>(`/v1/board${q ? `?${q}` : ""}`);
   }
 
-  /** Take one board cell: the worker re-prices it, stores a fresh firm 30 s quote for you and accepts it. Returns the devnet plan; signs nothing. Throws 409 if the pool would not take it. */
-  takeBoard(p: BoardTakeParams): Promise<RfqAccept> {
-    if (!SIDES.has(p.type)) throw new Error(`takeBoard: type must be "put" or "call", got ${String(p.type)}`);
-    for (const k of ["strike", "size", "expiry"] as const) {
-      if (!Number.isFinite(p[k]) || p[k] <= 0) throw new Error(`takeBoard: ${k} must be a positive number`);
-    }
-    return this.send<RfqAccept>("POST", "/v1/board/take", { ...p, expiry: Math.trunc(p.expiry) });
+  /** The key that signs board quotes and the exact message format. Verify quotes against this key (see `verifyQuote`). */
+  boardSigner(): Promise<BoardSigner> {
+    return this.get<BoardSigner>("/v1/board/signer");
+  }
+
+  /** The listed expiry with the most cells the pool would take right now. Pricing only; nothing is signed. */
+  boardBest(size?: number): Promise<BoardBest> {
+    if (size !== undefined && (!Number.isFinite(size) || size <= 0)) throw new Error("boardBest: size must be a positive number");
+    return this.get<BoardBest>(`/v1/board/best${size === undefined ? "" : `?size=${size}`}`);
+  }
+
+  /**
+   * Take a signed board quote at exactly its signed price (no re-pricing). First taker wins; the quote is single use.
+   * Returns the devnet plan; signs nothing. Errors: 401 bad signature, 410 expired, 409 already taken or the pool cannot take it now.
+   */
+  takeBoard(p: BoardTakeParams): Promise<BoardTake> {
+    if (!p || typeof p.signature !== "string" || !p.signature) throw new Error("takeBoard: signature is required");
+    if (!p.quote || typeof p.quote.quoteId !== "string") throw new Error("takeBoard: quote is required");
+    return this.send<BoardTake>("POST", "/v1/board/take", { quote: p.quote, signature: p.signature });
   }
 
   private get<T>(path: string): Promise<T> {

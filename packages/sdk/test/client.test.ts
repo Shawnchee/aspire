@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { AspireApiError, AspireClient, type FetchLike, type HedgeStatus, type Quote } from "../src/index.js";
+import { AspireApiError, AspireClient, verifyQuote, quoteMessage, type FetchLike, type HedgeStatus, type Quote } from "../src/index.js";
 
 function fakeFetch(status: number, body: unknown, calls: string[] = []): FetchLike {
   return async (url) => {
@@ -108,26 +108,47 @@ test("rfq POSTs a JSON body; acceptRfq POSTs to the quote; getRfq encodes the id
   assert.throws(() => c.rfq({ structure: "vanilla", type: "put", strikes: [-1], expiry: 1, size: 1 }), /strikes/);
 });
 
-test("board GETs /v1/board with optional expiry and size and validates them", async () => {
+test("board GETs /v1/board with optional expiry and size and validates them; signer and best are plain GETs", async () => {
   const seen: string[] = [];
   const f: FetchLike = async (url) => { seen.push(url); return new Response(JSON.stringify({ puts: [], calls: [] }), { status: 200 }); };
   const c = new AspireClient({ baseUrl: "http://w.test", fetch: f });
   await c.board();
   await c.board({ expiry: 1796803200.9, size: 0.25 });
-  assert.deepEqual(seen, ["http://w.test/v1/board", "http://w.test/v1/board?expiry=1796803200&size=0.25"]);
+  await c.boardSigner();
+  await c.boardBest(0.5);
+  assert.deepEqual(seen, ["http://w.test/v1/board", "http://w.test/v1/board?expiry=1796803200&size=0.25", "http://w.test/v1/board/signer", "http://w.test/v1/board/best?size=0.5"]);
   assert.throws(() => c.board({ size: 0 }), /size/);
   assert.throws(() => c.board({ expiry: -1 }), /expiry/);
 });
 
-test("takeBoard POSTs /v1/board/take and validates input", async () => {
+const Q = { v: 1 as const, quoteId: "q", asset: "SOL" as const, type: "put" as const, strike: 72, expiry: 1796803200, size: 0.1, direction: "sell" as const, premiumUsd: 0.15, validUntil: 1796000120000, signer: "S" };
+
+test("takeBoard POSTs only { quote, signature } to /v1/board/take and validates input", async () => {
   const seen: { url: string; method?: string; body?: string }[] = [];
-  const f: FetchLike = async (url, init) => { seen.push({ url, method: init?.method, body: init?.body }); return new Response(JSON.stringify({ quote: {}, next: {} }), { status: 200 }); };
+  const f: FetchLike = async (url, init) => { seen.push({ url, method: init?.method, body: init?.body }); return new Response(JSON.stringify({ quote: Q, next: {} }), { status: 200 }); };
   const c = new AspireClient({ baseUrl: "http://w.test", fetch: f });
-  await c.takeBoard({ expiry: 1796803200.5, size: 0.1, type: "put", strike: 72 });
+  await c.takeBoard({ quote: Q, signature: "sig", extra: 1 } as any);
   assert.deepEqual([seen[0].url, seen[0].method], ["http://w.test/v1/board/take", "POST"]);
-  assert.deepEqual(JSON.parse(seen[0].body!), { expiry: 1796803200, size: 0.1, type: "put", strike: 72 });
-  assert.throws(() => c.takeBoard({ expiry: 1, size: 0.1, type: "x" as any, strike: 72 }), /type/);
-  assert.throws(() => c.takeBoard({ expiry: 1, size: 0, type: "put", strike: 72 }), /size/);
+  assert.deepEqual(JSON.parse(seen[0].body!), { quote: Q, signature: "sig" });
+  assert.throws(() => c.takeBoard({ quote: Q, signature: "" }), /signature/);
+  assert.throws(() => c.takeBoard({ quote: undefined as any, signature: "x" }), /quote/);
+});
+
+test("verifyQuote checks the documented message with Web Crypto; tampering or a different key fails", async () => {
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const raw = publicKey.export({ format: "der", type: "spki" }).subarray(-32);
+  const A = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+  const enc = (b: Uint8Array) => { let n = BigInt("0x" + Buffer.from(b).toString("hex")); let s = ""; while (n > 0n) { s = A[Number(n % 58n)] + s; n /= 58n; } for (const x of b) { if (x) break; s = "1" + s; } return s; };
+  const signer = enc(raw);
+  const quote = { ...Q, signer };
+  const msg = `aspire-quote:v1|q|SOL|put|72|1796803200|0.10|sell|0.1500|1796000120000`;
+  assert.equal(quoteMessage(quote), msg);
+  const sig = enc(sign(null, Buffer.from(msg), privateKey));
+  assert.equal(await verifyQuote(quote, sig, signer), true);
+  assert.equal(await verifyQuote({ ...quote, premiumUsd: 0.16 }, sig, signer), false);
+  assert.equal(await verifyQuote(quote, sig, enc(Buffer.alloc(32, 7))), false);
+  assert.equal(await verifyQuote(quote, "0OIl", signer), false);
 });
 
 test("rfq surfaces the server's 409 reason for quote-only structures", async () => {

@@ -27,7 +27,7 @@ const { text } = await aspire.summary();     // plain-English, deterministic
 try { await aspire.fills(20); } catch (e) { if (e instanceof AspireApiError) console.error(e.status, e.serverError); }
 ```
 
-Methods: `quote`, `risk`, `board`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `summary`. Errors throw `AspireApiError` with `status` (0 = network error), `path` and the server's `error` string.
+Methods: `quote`, `risk`, `board`, `boardSigner`, `boardBest`, `takeBoard`, `hedgeStatus`, `fills(limit?)`, `history(limit?)`, `summary`. Errors throw `AspireApiError` with `status` (0 = network error), `path` and the server's `error` string.
 
 ### RFQ (option structures)
 ```ts
@@ -37,13 +37,20 @@ if (q.execution.onchain) await aspire.acceptRfq(q.id); // returns the devnet pla
 ```
 Only a vanilla the requester sells executes on-chain (devnet). Spreads, butterflies and condors are quote and risk only.
 
-### Standing board (one-click quotes)
+### Standing board (signed one-click quotes)
 ```ts
-const b = await aspire.board({ size: 0.1 });         // expiry optional: first Friday >= 2.5 days out; must be a listed expiry
-const cell = b.puts.find((c) => c.accepted);          // puts below spot, calls above; premiumUsd = what you receive (indicative)
-if (cell) await aspire.takeBoard({ expiry: b.expiry, size: b.size, type: cell.type, strike: cell.strike }); // re-prices, stores your own firm quote, accepts; returns the devnet plan
+import { AspireClient, verifyQuote } from "@aspire/sdk";
+const b = await aspire.board({ size: 0.1 });           // expiry optional: defaults to the listed expiry with the most takeable cells
+const cell = b.puts.find((c) => c.quote);               // puts below spot, calls above; premiumUsd = what you receive, exactly
+if (cell) {
+  const { publicKey } = await aspire.boardSigner();
+  if (await verifyQuote(cell.quote!, cell.signature!, publicKey)) {   // proves the quote came from Aspire
+    const t = await aspire.takeBoard({ quote: cell.quote!, signature: cell.signature! }); // exact signed price, no re-pricing
+    t.next.plan; t.next.priceNote;                        // devnet plan; signs nothing
+  }
+}
 ```
-Board prices are cached (about 10 s) and shared, and store nothing. `takeBoard` re-prices that one cell through the RFQ path and creates a fresh 30 s quote just for you (held by the worker, not signed, not enforced on-chain). Cells the pool refuses or the pricer cannot price carry `reasons`.
+Each takeable cell is a firm quote **signed by Aspire's quote key** at a fixed price, valid until `quote.validUntil` (120 s by default). The signature proves the quote came from Aspire's worker. **The worker honours it off-chain; the on-chain options program does not check the signature yet.** A quote is single use (first taker wins) and the pool's capacity is re-checked at take time (409 if it cannot take it now); it is never re-priced. Refused or unpriceable cells have `reasons` and no signature. `next.plan.minPremiumBpsPerDay` is the signed price in whole bps of notional per day (rounded down), because the plan cannot encode an exact USD price; `priceNote` says so. `verifyQuote` uses Web Crypto Ed25519 (Node 20+, modern browsers).
 
 ## Optional: `@aspire/sdk/solana`
 
