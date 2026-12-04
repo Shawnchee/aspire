@@ -119,7 +119,7 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
       description:
         "Standing board of 'sell to the pool' quotes for SOL puts (below spot) and calls (above spot) at one listed expiry. Each cell the pool would take is a firm quote " +
         "signed by Aspire's quote key at a fixed price (valid about 120 s); the worker honours it off-chain, the on-chain program does not check the signature yet. " +
-        "Take one by passing its `quote` and `signature` from the JSON to take_board_quote. Without an expiry, the one with the most takeable cells is used. Refused or unpriced cells carry the reason. Use request_rfq for custom structures. " + NOTE,
+        "Take one by passing its `quote` and `signature` from the JSON to take_board_quote. Only sizes 0.1, 0.25, 0.5 and 1 SOL are signed. Without an expiry, the one with the most takeable cells is used. Refused or unpriced cells carry the reason. Use request_rfq for custom structures. " + NOTE,
       inputSchema: {
         expiry_unix_secs: z.number().int().positive().optional().describe("Listed expiry as unix seconds (default: the listed expiry with the most takeable cells)"),
         size: z.number().positive().optional().describe("SOL per option, 0.01 to 10 (default 0.1)"),
@@ -145,17 +145,18 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
       title: "Take a signed Aspire board quote",
       description:
         "Take a signed board quote at exactly its signed price (no re-pricing). Pass the `quote` object and `signature` exactly as get_board returned them. " +
-        "Single use, first taker wins; fails with 401 if the signature or any field is wrong, 410 if expired, 409 if already taken or the pool cannot take it now. " +
+        "Also pass `taker`, the wallet the plan is for (not proven by a wallet signature yet). Single use, first taker wins; fails with 401 if the signature or any field is wrong, 410 if expired, 409 if already taken or the pool cannot take it now. " +
         "Returns the devnet plan to create (the plan's minimum premium is the signed price in whole bps per day, rounded down; the note says so); signs nothing. " + NOTE,
       inputSchema: {
         quote: signedQuote.describe("The signed quote object from get_board"),
         signature: z.string().min(1).describe("Base58 signature from get_board"),
+        taker: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).describe("Base58 public key of the wallet that will create the plan"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ quote, signature }) =>
+    ({ quote, signature, taker }) =>
       run(async () => {
-        const a = await client.takeBoard({ quote, signature });
+        const a = await client.takeBoard({ quote, signature, taker });
         const p = a.next.plan;
         return { content: [{ type: "text", text: `Taken at the signed price: you receive ${usd(a.quote.premiumUsd)} for ${p.size} SOL ${a.quote.type} ${usd(p.strike)}. Next on devnet: a ${p.side} plan at ${usd(p.strike)} for ${p.size} SOL (min premium ${p.minPremiumBpsPerDay} bps/day). ${a.next.priceNote} ${a.next.note}\n\n${json(a)}` }] };
       }),

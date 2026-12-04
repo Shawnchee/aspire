@@ -38,7 +38,8 @@ const seen: string[] = [];
 let api: Server;
 let client: Client;
 
-const SQ = { v: 1, quoteId: "q-1", asset: "SOL", type: "put", strike: 72, expiry: 1796803200, size: 0.1, direction: "sell", premiumUsd: 0.1481, validUntil: 1796000120000, signer: "SIGNER1" };
+const WALLET = "11111111111111111111111111111111";
+const SQ = { v: 1, quoteId: "6f1c2a3b-0d4e-4f5a-8b9c-1d2e3f4a5b6c", asset: "SOL", type: "put", strike: 72, expiry: 1796803200, size: 0.1, direction: "sell", premiumUsd: 0.1481, validUntil: 1796000120000, signer: "SIGNER1" };
 const TAKE = { quote: SQ, signature: "SIG1", takenAt: 1796000000000, next: { network: "devnet", plan: { side: "buy", strike: 72, size: 0.1, expiry: 1796803200, premiumUsd: 0.1481, minPremiumBpsPerDay: 25 }, priceNote: "Rounded down to whole bps.", note: "n." } };
 const BOARD = {
   expiry: 1796803200, spot: 72.3, size: 0.1, generatedAt: 1796000000000, signer: "SIGNER1", refreshAt: 1796000030000,
@@ -117,11 +118,17 @@ test("get_board calls /v1/board and lists takeable, refused and unpriced cells",
 });
 
 test("take_board_quote POSTs the signed quote and reports the signed price and plan", async () => {
-  const r = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "SIG1" } });
+  const r = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "SIG1", taker: WALLET } });
   assert.ok(!r.isError, text(r));
-  assert.deepEqual(JSON.parse(lastTakeBody), { quote: SQ, signature: "SIG1" });
+  assert.deepEqual(JSON.parse(lastTakeBody), { quote: SQ, signature: "SIG1", taker: WALLET });
   assert.match(text(r), /Taken at the signed price: you receive \$0\.15 for 0\.1 SOL put \$72\.00.*buy plan at \$72\.00.*25 bps\/day.*Rounded down/);
-  const bad = await client.callTool({ name: "take_board_quote", arguments: { quote: { ...SQ, premiumUsd: -1 }, signature: "x" } });
+  const bad = await client.callTool({ name: "take_board_quote", arguments: { quote: { ...SQ, premiumUsd: -1 }, signature: "x", taker: WALLET } });
+  assert.equal(bad.isError, true);
+  const noTaker = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x" } });
+  assert.equal(noTaker.isError, true);
+  const badWallet = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x", taker: "nope" } });
+  assert.equal(badWallet.isError, true);
+  void 0;
   assert.equal(bad.isError, true);
 });
 
