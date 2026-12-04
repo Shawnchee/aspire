@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { pct, usd } from "@/lib/format";
@@ -80,6 +80,16 @@ export function RfqTerminal() {
   const [expiries] = useState(() => expiryChoices(Date.now()));
   // Default to the first Friday at least 2.5 days out: short expiries are often listed by only one venue, and the pricer needs two.
   const [expiry, setExpiry] = useState(() => (expiries.find((e) => new Date(e.expiry * 1000).getUTCDay() === 5 && e.expiry * 1000 - Date.now() >= 2.5 * 86_400_000) ?? expiries[expiries.length - 1]).expiry);
+  // Open on the expiry with the most takeable quotes right now (the worker's /board/best), unless the user already picked one.
+  const picked = useRef(false);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/aspire/board/best?size=0.5", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => { if (live && !picked.current && b && typeof b.expiry === "number" && !b.fallback) setExpiry(b.expiry); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, []);
   const [centreOff, setCentreOff] = useState(0); // $ offset from ATM
   const [width, setWidth] = useState(2);
   const [size, setSize] = useState("0.5");
@@ -151,7 +161,7 @@ export function RfqTerminal() {
             <span className="text-xs font-medium text-muted-foreground">Expiry</span>
             <div className="flex flex-wrap gap-2">
               {expiries.map((e) => (
-                <button key={e.expiry} type="button" onClick={() => setExpiry(e.expiry)} aria-pressed={expiry === e.expiry}
+                <button key={e.expiry} type="button" onClick={() => { picked.current = true; setExpiry(e.expiry); }} aria-pressed={expiry === e.expiry}
                   className={cn("num rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", expiry === e.expiry ? "border-primary bg-primary/5 font-semibold" : "border-border hover:bg-muted/50")}>
                   {e.label}
                 </button>

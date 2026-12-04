@@ -2,16 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { BadgeCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Window } from "@/components/site/bits";
 import { usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { expiryChoices, type OptKind, type RfqAccept } from "@/components/rfq/model";
+import { expiryChoices, type OptKind } from "@/components/rfq/model";
 
-interface Cell { type: OptKind; strike: number; premiumUsd: number | null; accepted: boolean; reasons: string[]; deltaSol: number | null }
-interface BoardData { expiry: number; spot: number; size: number; generatedAt: number; validUntil: number; puts: Cell[]; calls: Cell[] }
-type Taken = { key: string; state: "loading" } | { key: string; state: "error"; msg: string } | { key: string; state: "ok"; a: RfqAccept };
+interface SignedQuote { v: 1; quoteId: string; asset: "SOL"; type: OptKind; strike: number; expiry: number; size: number; direction: "sell"; premiumUsd: number; validUntil: number; signer: string }
+interface Cell { type: OptKind; strike: number; premiumUsd: number | null; accepted: boolean; reasons: string[]; deltaSol: number | null; quote?: SignedQuote; signature?: string }
+interface BoardData { expiry: number; spot: number; size: number; generatedAt: number; signer: string; refreshAt: number; notice?: string; puts: Cell[]; calls: Cell[] }
+interface TakeResult { quote: SignedQuote; taker: string; next: { plan: { owner: string; side: "buy" | "sell"; strike: number; size: number; expiry: number; premiumUsd: number; minPremiumBpsPerDay: number }; priceNote: string; note: string } }
+type Taken = { key: string; state: "loading" } | { key: string; state: "error"; msg: string } | { key: string; state: "ok"; a: TakeResult };
 
 const REFRESH_MS = 10_000;
 
@@ -25,10 +29,12 @@ function friendly(reasons: string[]): string {
   const r = reasons.join("; ");
   if (/need ≥\d+ venues/.test(r)) return "Too few option venues quote this right now.";
   if (/wider than the structure is worth/.test(r)) return "Too cheap to quote at this size.";
+  if (/indicative only/.test(r)) return "Prices only at this size. Try 0.1, 0.25, 0.5 or 1 SOL.";
+  if (/not signed/.test(r)) return "Busy. Try again in a moment.";
   return r || "The pool won't take this now.";
 }
 
-function Side({ title, cells, onTake, taken }: { title: string; cells: Cell[]; onTake: (c: Cell) => void; taken: Taken | null }) {
+function Side({ title, cells, onTake, taken, now, canTake, signer }: { title: string; cells: Cell[]; onTake: (c: Cell) => void; taken: Taken | null; now: number; canTake: boolean; signer: string }) {
   return (
     <div className="min-w-0">
       <h3 className="mb-2 font-mono text-xs text-foreground/70">{title}</h3>
@@ -39,16 +45,27 @@ function Side({ title, cells, onTake, taken }: { title: string; cells: Cell[]; o
             {cells.map((c) => {
               const key = `${c.type}-${c.strike}`;
               const busy = taken?.key === key && taken.state === "loading";
-              const ok = c.accepted && c.premiumUsd !== null;
+              const left = c.quote ? Math.max(0, Math.ceil((c.quote.validUntil - now) / 1000)) : 0;
+              const ok = !!c.quote && !!c.signature && left > 0;
               return (
                 <tr key={key} title={ok ? undefined : [...c.reasons].join("; ")} className={cn(!ok && "text-muted-foreground")}>
                   <td className="num font-medium">${c.strike}</td>
-                  <td className="num text-right">{c.premiumUsd === null ? "—" : usd(c.premiumUsd)}</td>
+                  <td className="num text-right">
+                    {c.premiumUsd === null ? "—" : usd(c.premiumUsd)}
+                    {c.quote && (
+                      <span className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px] font-normal text-muted-foreground">
+                        <span title={`Signed by Aspire · key ${signer.slice(0, 6)}…`} className="inline-flex items-center gap-0.5 rounded-full border border-ink/30 px-1.5 py-px">
+                          <BadgeCheck className="size-3" aria-hidden />signed
+                        </span>
+                        {left > 0 ? `firm for ${left}s` : "expired"}
+                      </span>
+                    )}
+                  </td>
                   <td className="text-right">
-                    <Button size="sm" variant={ok ? "default" : "secondary"} disabled={!ok || taken?.state === "loading"} onClick={() => onTake(c)} aria-label={`Sell ${c.type} at $${c.strike}`}>
+                    <Button size="sm" variant={ok ? "default" : "secondary"} disabled={!ok || !canTake || busy || taken?.state === "loading"} onClick={() => onTake(c)} aria-label={`Sell ${c.type} at $${c.strike}`}>
                       {busy ? "Selling…" : "Sell"}
                     </Button>
-                    {!ok && <span className="block max-w-[11rem] text-[11px] leading-snug">{friendly(c.reasons)}</span>}
+                    {!ok && <span className="block max-w-[11rem] text-[11px] leading-snug">{left === 0 && c.quote ? "Expired. New prices soon." : friendly(c.reasons)}</span>}
                   </td>
                 </tr>
               );
@@ -61,13 +78,13 @@ function Side({ title, cells, onTake, taken }: { title: string; cells: Cell[]; o
 }
 
 export function QuoteBoard() {
+  const { publicKey } = useWallet();
   const [expiries] = useState(() => expiryChoices(Date.now()));
-  // Same default as the RFQ page: the first Friday at least 2.5 days out.
-  const [expiry, setExpiry] = useState(() => (expiries.find((e) => new Date(e.expiry * 1000).getUTCDay() === 5 && e.expiry * 1000 - Date.now() >= 2.5 * 86_400_000) ?? expiries[expiries.length - 1]).expiry);
+  // null = let the worker pick the expiry with the most takeable quotes right now.
+  const [picked, setPicked] = useState<number | null>(null);
   const [sizeText, setSizeText] = useState("0.1");
   const [board, setBoard] = useState<BoardData | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [nextAt, setNextAt] = useState(() => Date.now() + REFRESH_MS);
   const [now, setNow] = useState(() => Date.now());
   const [taken, setTaken] = useState<Taken | null>(null);
   const seq = useRef(0);
@@ -79,7 +96,7 @@ export function QuoteBoard() {
     if (!sizeOk) return;
     const my = ++seq.current;
     try {
-      const res = await fetch(`/api/aspire/board?expiry=${expiry}&size=${sizeN}`, { cache: "no-store" });
+      const res = await fetch(`/api/aspire/board?${picked === null ? "" : `expiry=${picked}&`}size=${sizeN}`, { cache: "no-store" });
       if (!res.ok) throw new Error(await errorOf(res));
       const b = (await res.json()) as BoardData;
       if (my !== seq.current) return;
@@ -87,10 +104,8 @@ export function QuoteBoard() {
       setErr(null);
     } catch (e) {
       if (my === seq.current) setErr(e instanceof Error ? e.message : "board failed");
-    } finally {
-      if (my === seq.current) setNextAt(Date.now() + REFRESH_MS);
     }
-  }, [expiry, sizeN, sizeOk]);
+  }, [picked, sizeN, sizeOk]);
 
   useEffect(() => {
     const first = setTimeout(() => void load(), 0);
@@ -100,28 +115,31 @@ export function QuoteBoard() {
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
   async function take(c: Cell) {
+    if (!c.quote || !c.signature || !publicKey) return;
     const key = `${c.type}-${c.strike}`;
     setTaken({ key, state: "loading" });
     try {
-      const res = await fetch("/api/aspire/board/take", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expiry, size: sizeN, type: c.type, strike: c.strike }), cache: "no-store" });
+      const res = await fetch("/api/aspire/board/take", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quote: c.quote, signature: c.signature, taker: publicKey.toBase58() }), cache: "no-store" });
       if (!res.ok) throw new Error(await errorOf(res));
-      setTaken({ key, state: "ok", a: (await res.json()) as RfqAccept });
+      setTaken({ key, state: "ok", a: (await res.json()) as TakeResult });
+      void load();
     } catch (e) {
       setTaken({ key, state: "error", msg: e instanceof Error ? e.message : "could not sell" });
     }
   }
 
-  const secs = Math.max(0, Math.ceil((nextAt - now) / 1000));
-  const shown = board && board.expiry === expiry && board.size === sizeN ? board : null;
+  const shown = board && board.size === sizeN && (picked === null || board.expiry === picked) ? board : null;
+  const expiry = picked ?? shown?.expiry ?? null;
+  const secs = shown ? Math.max(0, Math.ceil((shown.refreshAt - now) / 1000)) : 0;
 
   return (
-    <Window title="~/board" actions={<span className="num font-mono text-xs text-muted-foreground">{sizeOk ? `refresh in ${secs}s` : "paused"}</span>} bodyClassName="grid gap-5 p-4 sm:p-6">
+    <Window title="~/board" actions={<span className="num font-mono text-xs text-muted-foreground">{sizeOk ? (shown ? `new prices in ${secs}s` : "loading") : "paused"}</span>} bodyClassName="grid gap-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
         <div className="grid gap-2">
           <span className="text-xs font-medium text-muted-foreground">Expiry</span>
           <div className="flex flex-wrap gap-2">
             {expiries.map((e) => (
-              <button key={e.expiry} type="button" aria-pressed={expiry === e.expiry} onClick={() => setExpiry(e.expiry)}
+              <button key={e.expiry} type="button" aria-pressed={expiry === e.expiry} onClick={() => setPicked(e.expiry)}
                 className={cn("num rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none", expiry === e.expiry ? "border-ink bg-secondary font-semibold" : "border-ink/30 hover:bg-secondary/60")}>
                 {e.label}
               </button>
@@ -136,24 +154,26 @@ export function QuoteBoard() {
       </div>
       {!sizeOk && <p className="text-sm text-destructive">Size must be between 0.01 and 10 SOL.</p>}
       {err && <p className="text-sm text-destructive">Board unavailable: {err}</p>}
+      {shown?.notice && <p className="text-sm text-muted-foreground">{friendly([shown.notice])}</p>}
+      {!publicKey && <p className="text-sm font-medium">Connect a wallet to take.</p>}
 
       {!shown && !err && sizeOk && <p className="text-sm text-muted-foreground">Loading prices…</p>}
       {shown && (
         <div className="grid gap-5 md:grid-cols-2">
-          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} />
-          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} />
+          <Side title="SOL down (puts)" cells={shown.puts} onTake={take} taken={taken} now={now} canTake={!!publicKey} signer={shown.signer} />
+          <Side title="SOL up (calls)" cells={shown.calls} onTake={take} taken={taken} now={now} canTake={!!publicKey} signer={shown.signer} />
         </div>
       )}
 
       {taken?.state === "error" && <p className="text-sm text-destructive">{taken.msg}</p>}
       {taken?.state === "ok" && (
         <p className="rounded-lg border border-ink/30 bg-secondary p-3 text-sm text-pretty">
-          Sold. You receive <b className="num">{usd(-taken.a.quote.netPremiumUsd)}</b> for {taken.a.next.plan.size} SOL at ${taken.a.next.plan.strike}. Next on devnet: a <b>{taken.a.next.plan.side}</b> plan with those numbers. {taken.a.next.note}
+          Sold at the signed price. You receive <b className="num">{usd(taken.a.quote.premiumUsd)}</b> for {taken.a.next.plan.size} SOL at ${taken.a.next.plan.strike}. Next on devnet: a <b>{taken.a.next.plan.side}</b> plan from your wallet. {taken.a.next.priceNote}
         </p>
       )}
 
       <p className="text-xs text-muted-foreground text-pretty">
-        Prices are indicative and re-checked when you sell. Options run on Solana devnet; the hedge is simulated at Phoenix mainnet prices.
+        Each price is a quote signed by Aspire and held by its worker until the timer ends. First to take it gets it. Options run on Solana devnet; the hedge is simulated at Phoenix mainnet prices.
       </p>
       <p className="text-sm">Need a spread, butterfly or condor? <Link href="/rfq" className="text-primary underline-offset-4 hover:underline">Request a custom quote.</Link></p>
     </Window>

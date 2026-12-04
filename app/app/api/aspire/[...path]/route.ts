@@ -1,4 +1,5 @@
 import { WorkerError, workerFetch } from "@/lib/server/worker";
+import { clientIp } from "../../_lib/guard";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,8 @@ const ROUTES: Record<string, { path: string; params?: Record<string, (v: string 
   "hedge/fills": { path: "/v1/hedge/fills", params: { limit: intIn(1, 500) } },
   "hedge/history": { path: "/v1/hedge/history", params: { limit: intIn(1, 5000) } },
   board: { path: "/v1/board", params: { expiry: intIn(1_600_000_000, 4_102_444_800), size: posNum } },
+  "board/best": { path: "/v1/board/best", params: { size: posNum } },
+  "board/signer": { path: "/v1/board/signer" },
   quote: {
     path: "/v1/quote",
     params: {
@@ -60,6 +63,23 @@ function rfqBody(b: unknown): string | null {
   });
 }
 
+/** Rebuild a board-take body from known fields only (quote, signature, taker); the worker verifies the signature and every value. */
+function boardTakeBody(b: unknown): string | null {
+  if (!b || typeof b !== "object") return null;
+  const o = b as { quote?: unknown; signature?: unknown; taker?: unknown };
+  if (!o.quote || typeof o.quote !== "object" || typeof o.signature !== "string" || typeof o.taker !== "string") return null;
+  const q = o.quote as Record<string, unknown>;
+  return JSON.stringify({
+    quote: {
+      v: q.v, quoteId: String(q.quoteId ?? ""), asset: String(q.asset ?? ""), type: String(q.type ?? ""), strike: Number(q.strike),
+      expiry: Number(q.expiry), size: Number(q.size), direction: String(q.direction ?? ""), premiumUsd: Number(q.premiumUsd),
+      validUntil: Number(q.validUntil), signer: String(q.signer ?? ""),
+    },
+    signature: o.signature.slice(0, 200),
+    taker: o.taker.slice(0, 64),
+  });
+}
+
 export async function POST(req: Request, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
   if (path.length === 1 && path[0] === "rfq") {
@@ -68,10 +88,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
     return forward("/v1/rfq", { method: "POST", body, headers: { "content-type": "application/json" } });
   }
   if (path.length === 2 && path[0] === "board" && path[1] === "take") {
-    const b = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!b || typeof b !== "object") return Response.json({ error: "body must be a JSON object" }, { status: 400 });
-    const body = JSON.stringify({ expiry: Number(b.expiry), size: Number(b.size), type: b.type === "call" ? "call" : "put", strike: Number(b.strike) });
-    return forward("/v1/board/take", { method: "POST", body, headers: { "content-type": "application/json" } });
+    const body = boardTakeBody(await req.json().catch(() => null));
+    if (!body) return Response.json({ error: "body must be { quote, signature, taker }" }, { status: 400 });
+    const ip = clientIp(req); // the worker rate-limits take attempts per client IP
+    return forward("/v1/board/take", { method: "POST", body, headers: { "content-type": "application/json", ...(ip ? { "X-Client-IP": ip } : {}) } });
   }
   if (path.length === 3 && path[0] === "rfq" && RFQ_ID.test(path[1]) && path[2] === "accept") return forward(`/v1/rfq/${path[1]}/accept`, { method: "POST" });
   return Response.json({ error: "not found" }, { status: 404 });
