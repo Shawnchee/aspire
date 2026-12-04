@@ -140,13 +140,15 @@ const SIGNER = new QuoteSigner(Uint8Array.from({ length: 32 }, (_, i) => i + 1))
 const T0 = NOW * 1000;
 const clock = { t: T0 };
 const state = { pool: pool as PoolState | null, ivBid: 50_000 };
-const mkApp = (book = new RfqBook(() => clock.t), store = new SignedQuoteStore(() => clock.t), ttl = 120) =>
+const mkApp = (book = new RfqBook(() => clock.t), store = new SignedQuoteStore(() => clock.t), ttl = 120, takeLimit = 1000) =>
   aspireRoutes({
-    keeper: () => null, pool: async () => state.pool, spot: async () => 72.3, now: () => clock.t, rfq: book, signer: SIGNER, quoteTtlSecs: ttl, signedQuotes: store,
+    keeper: () => null, pool: async () => state.pool, spot: async () => 72.3, now: () => clock.t, rfq: book, signer: SIGNER, quoteTtlSecs: ttl, signedQuotes: store, takePerIpPerMinute: takeLimit,
     price: () => ({ ok: true, fairIv: 0.6, bidIv: 0.54, bidPremium: state.ivBid, fairPremium: 60_000 } as any),
   });
 const post = (path: string, body: unknown) => ({ method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
-const takeReq = (c: { quote: SignedQuoteBody; signature: string }) => post("/board/take", { quote: c.quote, signature: c.signature });
+const TAKER = QuoteSigner.ephemeral().publicKey;
+const takeReq = (c: { quote: SignedQuoteBody; signature: string }, taker: string | null = TAKER, ip = "1.2.3.4") =>
+  ({ ...post("/board/take", { quote: c.quote, signature: c.signature, ...(taker === null ? {} : { taker }) }), headers: { "content-type": "application/json", "x-client-ip": ip } });
 const getBoard = async (app: ReturnType<typeof mkApp>, size = 0.1) => {
   const expiry = listedExpiries(clock.t)[3];
   return (await (await app.request(`/board?expiry=${expiry}&size=${size}`)).json()) as Board;
@@ -156,15 +158,29 @@ test("sign/verify round trip; message matches the documented format (checked wit
   const { quote, signature } = SIGNER.signQuote({ type: "put", strike: 66, expiry: EXP, size: 0.1, premiumUsd: 0.2776, validUntil: T0 + 120_000, quoteId: "11111111-2222-3333-4444-555555555555" });
   assert.equal(SIGNER.verifyQuote(quote, signature), true);
   // Independent check: build the documented string by hand and verify with only Node crypto and the raw public key.
-  const msg = `aspire-quote:v1|11111111-2222-3333-4444-555555555555|SOL|put|66|${EXP}|0.10|sell|0.2776|${T0 + 120_000}`;
+  const msg = `aspire-quote:v1|11111111-2222-3333-4444-555555555555|SOL|put|6600|${EXP}|10|sell|277600|${T0 + 120_000}`;
   assert.equal(quoteMessage(quote), msg);
   const spki = Buffer.concat([Buffer.from("302a300506032b6570032100", "hex"), Buffer.from(b58.decode(quote.signer))]);
   assert.equal(nodeVerify(null, Buffer.from(msg), createPublicKey({ key: spki, format: "der", type: "spki" }), Buffer.from(b58.decode(signature))), true);
-  assert.equal(nodeVerify(null, Buffer.from(msg.replace("0.2776", "0.2777")), createPublicKey({ key: spki, format: "der", type: "spki" }), Buffer.from(b58.decode(signature))), false);
+  assert.equal(nodeVerify(null, Buffer.from(msg.replace("|277600|", "|277700|")), createPublicKey({ key: spki, format: "der", type: "spki" }), Buffer.from(b58.decode(signature))), false);
   // another key, or a changed field, does not verify
   assert.equal(QuoteSigner.ephemeral().verifyQuote(quote, signature), false);
   assert.equal(SIGNER.verifyQuote({ ...quote, premiumUsd: 0.3 }, signature), false);
   assert.equal(SIGNER.verifyQuote(quote, "not-base58-0OIl"), false);
+});
+
+test("non-canonical quotes never sign or verify (bad uuid, separators, sub-lot size, sub-micro premium, wrong constants)", () => {
+  const good = { type: "put" as const, strike: 66, expiry: EXP, size: 0.1, premiumUsd: 0.2776, validUntil: T0 + 120_000 };
+  const { quote, signature } = SIGNER.signQuote(good);
+  for (const bad of [
+    { quoteId: "a|b" }, { quoteId: "not-a-uuid" }, { size: 0.105 }, { strike: 66.005 }, { premiumUsd: 0.2776004 }, { premiumUsd: 0 },
+    { expiry: EXP + 0.5 }, { validUntil: 1e21 }, { v: 2 }, { asset: "BTC" }, { direction: "buy" }, { type: "straddle" },
+  ]) {
+    assert.equal(SIGNER.verifyQuote({ ...quote, ...bad } as any, signature), false, JSON.stringify(bad));
+    assert.equal(quoteMessage({ ...quote, ...bad }), null, JSON.stringify(bad));
+  }
+  assert.throws(() => SIGNER.signQuote({ ...good, size: 0.105 }), /non-canonical/);
+  assert.throws(() => SIGNER.signQuote({ ...good, quoteId: "x|y" }), /non-canonical/);
 });
 
 test("signer key parsing: 32-byte seed as base58 or JSON array; wrong length and forbidden keys are refused", () => {
@@ -276,27 +292,83 @@ test("a fresh board is signed every 30 s; the older quote stays takeable for its
   clock.t = T0;
 });
 
-test("signed store: expired entries go first, a live quote is never evicted, a full store signs nothing and says why", async () => {
+test("signed store: expired go first, then the oldest untaken of the same board; other boards are never touched; a refusal is explained", async () => {
   let t = T0;
-  const store = new SignedQuoteStore(() => t, 3);
+  const store = new SignedQuoteStore(() => t, 4, 3);
   const mk = (validUntil: number) => SIGNER.signQuote({ type: "put", strike: 66, expiry: EXP, size: 0.1, premiumUsd: 0.2, validUntil });
-  const a = mk(T0 + 10_000), b = mk(T0 + 50_000), c = mk(T0 + 90_000);
-  for (const q of [a, b, c]) assert.equal(store.add(q.quote, q.signature), true);
-  const d = mk(T0 + 90_000);
-  assert.equal(store.add(d.quote, d.signature), false, "full of live quotes: refuse, do not evict");
-  for (const q of [a, b, c]) assert.ok(store.get(q.quote.quoteId));
-  t = T0 + 20_000; // a expired
-  assert.equal(store.add(d.quote, d.signature), true);
+  let gen = 0;
+  const add = (q: ReturnType<typeof mk>, board: string) => store.add(q.quote, q.signature, board, ++gen); // each add = a newer generation
+  const a = mk(T0 + 10_000), b = mk(T0 + 50_000), c = mk(T0 + 90_000), d = mk(T0 + 90_000), e = mk(T0 + 90_000);
+  assert.deepEqual([add(a, "A"), add(b, "A"), add(c, "A")].map((r) => r.ok), [true, true, true]);
+  // board A is at its quota of 3: with `a` still live, the oldest untaken of A (a) is evicted to admit d
+  assert.equal(add(d, "A").ok, true);
   assert.equal(store.get(a.quote.quoteId), undefined);
-  assert.ok(store.get(b.quote.quoteId) && store.get(c.quote.quoteId));
-  // board with a full store: accepted cells keep their reasons, no signatures, and a notice
-  clock.t = T0; state.pool = pool;
-  const tiny = new SignedQuoteStore(() => clock.t, 2);
-  const app = mkApp(new RfqBook(() => clock.t), tiny);
-  const bd = await getBoard(app);
-  assert.equal([...bd.puts, ...bd.calls].filter((x) => x.quote).length, 2);
-  assert.match(bd.notice!, /store is full/);
+  // expired quotes are dropped before any live one is evicted
+  t = T0 + 60_000; // b expired
+  assert.equal(add(e, "A").ok, true);
+  assert.equal(store.get(b.quote.quoteId), undefined);
+  assert.ok(store.get(c.quote.quoteId) && store.get(d.quote.quoteId) && store.get(e.quote.quoteId));
+  // a quote on another board is not evicted to make room for board A
+  const other = mk(T0 + 200_000);
+  assert.equal(add(other, "B").ok, true); // store: c, d, e (A) + other (B) = cap 4
+  const f = mk(T0 + 200_000);
+  assert.equal(add(f, "A").ok, true);
+  assert.ok(store.get(other.quote.quoteId), "board B untouched");
+  assert.equal(store.get(c.quote.quoteId), undefined, "oldest untaken of board A went");
+  // taken quotes are kept; if a board holds only taken quotes the refusal says why
+  for (const id of [d, e, f]) store.get(id.quote.quoteId)!.takenAt = t;
+  const g = mk(T0 + 200_000);
+  const r = add(g, "A");
+  assert.equal(r.ok, false);
+  assert.match((r as { reason: string }).reason, /already taken/);
+});
+
+test("route: only 0.1, 0.25, 0.5 and 1 SOL are signed; other sizes are indicative with a note; a full store says so on the board", async () => {
+  clock.t = T0; state.pool = pool; state.ivBid = 50_000;
+  const app = mkApp();
+  const odd = await getBoard(app, 0.3);
+  assert.ok([...odd.puts, ...odd.calls].every((x) => !x.quote && !x.signature));
+  assert.match(odd.notice!, /indicative only: quotes are signed for sizes 0\.1, 0\.25, 0\.5, 1 SOL/);
+  assert.ok([...odd.puts, ...odd.calls].some((x) => x.accepted && /indicative only/.test(x.reasons[0])), "priced but not signed, reason shown");
+  for (const size of [0.1, 0.25]) assert.ok([...(await getBoard(app, size)).puts].some((x) => x.quote), `size ${size}`);
+  for (const size of [0.5, 1]) assert.ok(!/indicative only/.test((await getBoard(app, size)).notice ?? ""), `size ${size} is a signed size (this pool just has no room for it)`);
+  // a store too small for even one board: cells that would be signed carry the reason, not silence
+  const tiny = new SignedQuoteStore(() => clock.t, 2, 2);
+  const app2 = mkApp(new RfqBook(() => clock.t), tiny);
+  const bd = await getBoard(app2, 0.25);
+  assert.equal([...bd.puts, ...bd.calls].filter((x) => x.quote).length, 2, "a build never evicts its own quotes");
+  assert.ok([...bd.puts, ...bd.calls].filter((x) => x.quote).every((x) => tiny.get(x.quote!.quoteId)), "every quote on the board is takeable");
+  assert.match(bd.notice!, /quota|store is full/);
   assert.ok([...bd.puts, ...bd.calls].some((x) => x.accepted && !x.quote && /not signed/.test(x.reasons[0])));
+});
+
+test("take: taker wallet is required, validated, recorded and returned; per-IP rate limit returns 429", async () => {
+  clock.t = T0; state.pool = pool; state.ivBid = 50_000;
+  const store = new SignedQuoteStore(() => clock.t);
+  const app = mkApp(new RfqBook(() => clock.t), store, 120, 3);
+  const s = firstSigned(await getBoard(app));
+  assert.equal((await app.request("/board/take", takeReq(s, null))).status, 400, "taker missing");
+  assert.equal((await app.request("/board/take", takeReq(s, "not a wallet"))).status, 400);
+  assert.equal((await app.request("/board/take", takeReq(s, "1111111"))).status, 400, "base58 but not 32 bytes");
+  // 3 attempts used by the above from 1.2.3.4: the 4th is limited, another IP is not
+  assert.equal((await app.request("/board/take", takeReq(s, TAKER, "1.2.3.4"))).status, 429);
+  const ok = await app.request("/board/take", takeReq(s, TAKER, "5.6.7.8"));
+  assert.equal(ok.status, 200);
+  const j = await ok.json();
+  assert.equal(j.taker, TAKER);
+  assert.equal(j.next.plan.owner, TAKER);
+  assert.equal(store.get(s.quote.quoteId)!.taker, TAKER);
+});
+
+test("take: uses the stored quote only; a submitted copy that differs or is non-canonical is refused", async () => {
+  clock.t = T0; state.pool = pool; state.ivBid = 50_000;
+  const app = mkApp();
+  const s = firstSigned(await getBoard(app));
+  for (const bad of [{ size: s.quote.size + 0.01 }, { strike: s.quote.strike + 1 }, { premiumUsd: s.quote.premiumUsd * 2 }, { expiry: s.quote.expiry + 86400 }, { validUntil: s.quote.validUntil + 1e6 }, { premiumUsd: 0.12345678 }, { quoteId: s.quote.quoteId + "|x" }]) {
+    assert.equal((await app.request("/board/take", takeReq({ quote: { ...s.quote, ...bad } as SignedQuoteBody, signature: s.signature }))).status, 401, JSON.stringify(bad));
+  }
+  const ok = await (await app.request("/board/take", takeReq(s))).json();
+  assert.deepEqual(ok.quote, s.quote, "response carries the stored quote");
 });
 
 test("best expiry: most takeable cells wins, ties go to the default Friday, nothing priced falls back", async () => {

@@ -8,7 +8,9 @@ import { parseQuoteRequest, quotePool } from "../aspire/quote.js";
 import { riskSummary } from "../aspire/summary.js";
 import { parseRfqRequest, quoteRfq, type OptKind, type RfqRequest } from "../rfq/rfq.js";
 import { RfqBook, type StoredQuote } from "../rfq/store.js";
-import { BoardCache, BOARD_CACHE_MS, BOARD_DEFAULT_SIZE, BOARD_MAX_CACHED, buildBoard, listedExpiries, normalizeBoardSize, pickBestExpiry, type CellSigner } from "../rfq/board.js";
+import { SlidingLimiter, clientKey } from "./limits.js";
+import { utils } from "@anchor-lang/core";
+import { BoardCache, BOARD_CACHE_MS, BOARD_SIGNED_SIZES, BOARD_DEFAULT_SIZE, BOARD_MAX_CACHED, buildBoard, listedExpiries, normalizeBoardSize, pickBestExpiry, type CellSigner } from "../rfq/board.js";
 import { MESSAGE_FORMAT, SignedQuoteStore, clampTtlSecs, loadQuoteSigner, type QuoteSigner, type SignedQuoteBody } from "../rfq/signer.js";
 
 export interface AspireDeps {
@@ -24,6 +26,8 @@ export interface AspireDeps {
   /** Board quote validity in seconds (clamped 30..300, default 120). */
   quoteTtlSecs?: number;
   signedQuotes?: SignedQuoteStore;
+  /** Max POST /board/take attempts per client IP per minute (default 10). */
+  takePerIpPerMinute?: number;
 }
 
 const clampInt = (v: string | undefined, def: number, max: number) => {
@@ -127,9 +131,15 @@ export function aspireRoutes(d: AspireDeps) {
   const boards = new BoardCache(now);
   const bestCache = new Map<number, { at: number; res: ReturnType<typeof pickBestExpiry> & { size: number; byExpiry: { expiry: number; accepted: number; total: number }[] } }>();
   const listed = () => listedExpiries(now());
-  const signCell: CellSigner = (cell) => {
+  const signCellFor = (gen: number): CellSigner => (cell) => {
     const { quote, signature } = signer.signQuote({ ...cell, validUntil: now() + ttlMs });
-    return signed.add(quote, signature) ? { quote, signature } : { error: "the signed-quote store is full of live quotes; try again shortly" };
+    const r = signed.add(quote, signature, `${cell.expiry}|${cell.size}`, gen);
+    return r.ok ? { quote, signature } : { error: r.reason };
+  };
+  const takeLimiter = new SlidingLimiter(d.takePerIpPerMinute ?? 10, 60_000, now);
+  const validWallet = (v: unknown): v is string => {
+    if (typeof v !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)) return false;
+    try { return utils.bytes.bs58.decode(v).length === 32; } catch { return false; }
   };
   const parseSize = (raw: unknown): number | string => normalizeBoardSize(raw === undefined ? BOARD_DEFAULT_SIZE : Number(raw)) ?? "size must be between 0.01 and 10 SOL";
 
@@ -170,7 +180,8 @@ export function aspireRoutes(d: AspireDeps) {
       const board = await boards.get(expiry, size, async () => {
         const ctx = await rfqContext();
         if (!ctx) throw new Error("no spot price available");
-        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now(), signer: signer.publicKey }, ctx.quote, signCell);
+        const signable = BOARD_SIGNED_SIZES.includes(size);
+        return buildBoard({ expiry, size, spot: ctx.spot, nowMs: now(), signer: signer.publicKey, ...(signable ? {} : { unsignedReason: `indicative only: quotes are signed for sizes ${BOARD_SIGNED_SIZES.join(", ")} SOL` }) }, ctx.quote, signable ? signCellFor(signed.beginGeneration()) : undefined);
       });
       return c.json(board);
     } catch (e) {
@@ -179,19 +190,24 @@ export function aspireRoutes(d: AspireDeps) {
   });
 
   app.post("/board/take", async (c) => {
-    const b = (await c.req.json().catch(() => null)) as { quote?: Record<string, unknown>; signature?: unknown } | null;
+    const ip = clientKey(c.req.header("x-client-ip"));
+    const wait = takeLimiter.check(ip);
+    if (wait > 0) return c.json({ error: `too many take attempts; retry in ${wait}s` }, 429, { "Retry-After": String(wait) });
+    takeLimiter.hit(ip);
+    const b = (await c.req.json().catch(() => null)) as { quote?: Record<string, unknown>; signature?: unknown; taker?: unknown } | null;
     const q = b?.quote, sig = b?.signature;
     const bad = (m: string) => c.json({ error: m }, 400);
-    if (!b || typeof b !== "object" || !q || typeof q !== "object" || typeof sig !== "string" || !sig) return bad("body must be { quote, signature }");
-    if (q.v !== 1 || q.asset !== "SOL" || q.direction !== "sell" || typeof q.quoteId !== "string" || typeof q.signer !== "string") return bad("quote has the wrong version, asset, direction or ids");
-    if (q.type !== "put" && q.type !== "call") return bad("quote.type must be put or call");
-    const nums = ["strike", "expiry", "size", "premiumUsd", "validUntil"] as const;
-    if (nums.some((k) => typeof q[k] !== "number" || !Number.isFinite(q[k] as number) || (q[k] as number) <= 0) || !Number.isInteger(q.expiry) || !Number.isInteger(q.validUntil)) return bad("quote numbers must be positive and finite");
-    const quote = q as unknown as SignedQuoteBody;
-    if (!signer.verifyQuote(quote, sig)) return c.json({ error: "bad signature: this quote was not signed by Aspire's quote key or its fields were changed" }, 401);
+    if (!b || typeof b !== "object" || !q || typeof q !== "object" || typeof sig !== "string" || !sig || sig.length > 200) return bad("body must be { quote, signature, taker }");
+    if (!validWallet(b.taker)) return bad("taker must be a base58 Solana public key (the wallet that will create the plan)");
+    const taker = b.taker;
+    // Canonical-form and signature check in one: a quote that is not exactly what we sign never verifies.
+    if (!signer.verifyQuote(q as unknown as SignedQuoteBody, sig)) return c.json({ error: "bad signature: this quote was not signed by Aspire's quote key, or a field was changed or is not canonical" }, 401);
+    const st = typeof q.quoteId === "string" ? signed.get(q.quoteId) : undefined;
+    if (!st || st.signature !== sig) return c.json({ error: "unknown quote id: not issued by this worker (or already evicted)" }, 404);
+    // From here on only the STORED quote is used. Every submitted field must equal it exactly.
+    const quote = st.quote;
+    for (const k of Object.keys(quote) as (keyof SignedQuoteBody)[]) if (q[k] !== quote[k]) return c.json({ error: `quote field ${k} does not match the issued quote` }, 401);
     if (now() >= quote.validUntil) return c.json({ error: "quote expired; fetch the board again" }, 410);
-    const st = signed.get(quote.quoteId);
-    if (!st || st.signature !== sig) return c.json({ error: "unknown quote id: not issued by this worker" }, 404);
     if (st.takenAt !== null) return c.json({ error: "quote already taken" }, 409);
     // Capacity only: caps can change after signing. The signed premium is never re-priced.
     const ctx = await rfqContext();
@@ -200,6 +216,7 @@ export function aspireRoutes(d: AspireDeps) {
     if (st.takenAt !== null) return c.json({ error: "quote already taken" }, 409); // someone took it while we awaited the pool
     if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
     st.takenAt = now();
+    st.taker = taker;
     // The program's plan states a minimum premium as whole bps of notional per day (u16), so it cannot encode an exact USD price.
     // Round DOWN so the plan never demands more than the signed price; the worker honours the exact signed premium off-chain and
     // the on-chain round auction sets the actual premium.
@@ -208,12 +225,12 @@ export function aspireRoutes(d: AspireDeps) {
     const exactBps = (quote.premiumUsd / notional / days) * 10_000;
     const minPremiumBpsPerDay = Math.min(65_535, Math.max(1, Math.floor(exactBps)));
     return c.json({
-      quote, signature: sig, takenAt: st.takenAt,
+      quote, signature: st.signature, taker, takenAt: st.takenAt,
       next: {
         network: "devnet",
-        plan: { side: quote.type === "put" ? "buy" : "sell", strike: quote.strike, size: quote.size, expiry: quote.expiry, premiumUsd: quote.premiumUsd, minPremiumBpsPerDay },
-        priceNote: `Signed price $${quote.premiumUsd.toFixed(4)} is ${exactBps.toFixed(2)} bps of notional per day; the plan field is whole bps, so it uses ${minPremiumBpsPerDay} (rounded down, minimum 1). The exact signed price is honoured off-chain by the worker; the on-chain round auction sets the actual premium.`,
-        note: "Create an Aspire plan with these parameters (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The signature proves the quote came from Aspire; the on-chain program does not check it yet.",
+        plan: { owner: taker, side: quote.type === "put" ? "buy" : "sell", strike: quote.strike, size: quote.size, expiry: quote.expiry, premiumUsd: quote.premiumUsd, minPremiumBpsPerDay },
+        priceNote: `Signed price $${quote.premiumUsd.toFixed(6)} is ${exactBps.toFixed(2)} bps of notional per day; the plan field is whole bps, so it uses ${minPremiumBpsPerDay} (rounded down, minimum 1). The exact signed price is honoured off-chain by the worker; the on-chain round auction sets the actual premium.`,
+        note: "Create an Aspire plan with these parameters from the taker wallet (the requester signs). The keeper opens the round and the pool takes it while its caps allow. The signature proves the quote came from Aspire; the on-chain program does not check it yet.",
       },
     });
   });

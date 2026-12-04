@@ -8,6 +8,8 @@ import type { SignedQuoteBody } from "./signer.js";
 export const BOARD_DEFAULT_SIZE = 0.1;
 export const BOARD_CACHE_MS = 30_000;
 export const BOARD_STRIKES_PER_SIDE = 5;
+/** Only these sizes get signed quotes; any other size returns indicative prices with no signature. */
+export const BOARD_SIGNED_SIZES = [0.1, 0.25, 0.5, 1];
 
 export interface BoardCell {
   type: OptKind;
@@ -96,7 +98,7 @@ export function listedExpiries(nowMs: number): number[] {
 export type CellSigner = (c: { type: OptKind; strike: number; expiry: number; size: number; premiumUsd: number }) => { quote: SignedQuoteBody; signature: string } | { error: string };
 
 /** Build a board. Without `sign` (pricing only, e.g. best-expiry scans) no quotes are signed or stored. */
-export function buildBoard(p: { expiry: number; size: number; spot: number; nowMs: number; signer?: string }, quote: CellQuoter, sign?: CellSigner): Board {
+export function buildBoard(p: { expiry: number; size: number; spot: number; nowMs: number; signer?: string; unsignedReason?: string }, quote: CellQuoter, sign?: CellSigner): Board {
   let notice: string | undefined;
   const { puts, calls } = boardStrikes(p.spot);
   const cell = (type: OptKind, strike: number): BoardCell => {
@@ -114,6 +116,7 @@ export function buildBoard(p: { expiry: number; size: number; spot: number; nowM
       accepted: q.execution.onchain, reasons: q.execution.onchain ? [] : q.execution.pool?.reasons.length ? q.execution.pool.reasons : [q.execution.reason],
       deltaSol: Math.round(q.requesterDeltaSol * 1e6) / 1e6,
     };
+    if (out.accepted && !sign && p.unsignedReason) { notice = p.unsignedReason; out.reasons = [p.unsignedReason]; return out; }
     if (out.accepted && sign) {
       if (!(premiumUsd > 0)) { out.accepted = false; out.reasons = ["premium rounds to zero"]; return out; }
       const s = sign({ type, strike, expiry: p.expiry, size: p.size, premiumUsd });

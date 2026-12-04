@@ -3,6 +3,7 @@
 // the worker honours a signed quote off-chain. This key must never be the keeper or a maker key.
 import { createPrivateKey, createPublicKey, randomBytes, randomUUID, sign as edSign, verify as edVerify, type KeyObject } from "node:crypto";
 import { utils } from "@anchor-lang/core";
+import { MESSAGE_FORMAT, quoteMessage, type SignedQuoteBody } from "@aspire/shared/quote";
 
 const bs58 = utils.bytes.bs58;
 const PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
@@ -18,34 +19,7 @@ export function clampTtlSecs(v: string | number | undefined): number {
   return Math.min(300, Math.max(30, Math.round(n)));
 }
 
-export interface SignedQuoteBody {
-  v: 1;
-  quoteId: string;
-  asset: "SOL";
-  type: "put" | "call";
-  strike: number;
-  /** unix secs */
-  expiry: number;
-  /** SOL */
-  size: number;
-  /** The requester sells the option to Aspire's pool. */
-  direction: "sell";
-  /** USD the requester receives, exactly. */
-  premiumUsd: number;
-  /** unix ms; the quote is takeable until this instant. */
-  validUntil: number;
-  /** Signer public key, base58. */
-  signer: string;
-}
-
-/** What is signed (UTF-8): fixed field order, strike as a plain decimal without trailing zeros, size with 2 decimals, premium with 4 decimals. */
-export const MESSAGE_FORMAT =
-  "aspire-quote:v1|{quoteId}|SOL|{type}|{strike}|{expiry}|{size}|sell|{premiumUsd}|{validUntil}  " +
-  "(strike: plain decimal, no trailing zeros; expiry: unix seconds; size: 2 decimals; premiumUsd: 4 decimals; validUntil: unix ms; UTF-8, signature is Ed25519 over these bytes, base58)";
-
-export function quoteMessage(q: Pick<SignedQuoteBody, "quoteId" | "type" | "strike" | "expiry" | "size" | "premiumUsd" | "validUntil">): string {
-  return `aspire-quote:v1|${q.quoteId}|SOL|${q.type}|${q.strike}|${q.expiry}|${q.size.toFixed(2)}|sell|${q.premiumUsd.toFixed(4)}|${q.validUntil}`;
-}
+export { MESSAGE_FORMAT, quoteMessage, type SignedQuoteBody };
 
 export class QuoteSigner {
   readonly publicKey: string;
@@ -72,14 +46,17 @@ export class QuoteSigner {
   /** Sign a quote body (fills signer, v and asset into the returned quote). */
   signQuote(q: Omit<SignedQuoteBody, "v" | "asset" | "signer" | "quoteId" | "direction"> & { quoteId?: string }): { quote: SignedQuoteBody; signature: string } {
     const quote: SignedQuoteBody = { v: 1, asset: "SOL", quoteId: q.quoteId ?? randomUUID(), type: q.type, strike: q.strike, expiry: q.expiry, size: q.size, direction: "sell", premiumUsd: q.premiumUsd, validUntil: q.validUntil, signer: this.publicKey };
-    const signature = bs58.encode(edSign(null, Buffer.from(quoteMessage(quote)), this.priv));
-    return { quote, signature };
+    const msg = quoteMessage(quote);
+    if (msg === null) throw new Error("refusing to sign a non-canonical quote");
+    return { quote, signature: bs58.encode(edSign(null, Buffer.from(msg), this.priv)) };
   }
 
   /** True when the signature is ours and covers exactly these fields. */
   verifyQuote(q: SignedQuoteBody, signature: string): boolean {
     if (q.signer !== this.publicKey) return false;
-    try { return edVerify(null, Buffer.from(quoteMessage(q)), this.pub, Buffer.from(bs58.decode(signature))); }
+    const msg = quoteMessage(q); // null for a non-canonical quote: never verifies
+    if (msg === null) return false;
+    try { return edVerify(null, Buffer.from(msg), this.pub, Buffer.from(bs58.decode(signature))); }
     catch { return false; }
   }
 }
@@ -100,28 +77,52 @@ export function loadQuoteSigner(raw: string | undefined, forbiddenPubkeys: strin
 
 // ---------------- signed-quote store (separate from the RFQ book) ----------------
 
-export interface StoredSigned { quote: SignedQuoteBody; signature: string; takenAt: number | null }
+export interface StoredSigned {
+  quote: SignedQuoteBody;
+  signature: string;
+  /** (expiry, size) board this quote belongs to. */
+  boardKey: string;
+  /** Board generation that issued it (see beginGeneration). */
+  gen: number;
+  takenAt: number | null;
+  /** Wallet that took it (base58), recorded at take time. */
+  taker: string | null;
+}
+
+export const SIGNED_STORE_CAP = 2_000;
+export const SIGNED_PER_BOARD_QUOTA = 60;
 
 /**
- * Bounded store of issued board quotes. Expired entries are dropped first; a live quote is never evicted to make room:
- * when full of live quotes, add() refuses and the board is served without new signatures.
+ * Bounded store of issued board quotes (insertion order = age). Making room: expired quotes go first (oldest first), then the oldest
+ * UNTAKEN quotes of the same (expiry, size) board. A board is held to a quota so one board cannot push out the others. When nothing
+ * can be evicted, add() returns a reason; the board then says so (never a silent refusal).
  */
 export class SignedQuoteStore {
   private m = new Map<string, StoredSigned>();
-  constructor(private now: () => number = Date.now, readonly cap = 2_000) {}
+  private gens = 0;
+  constructor(private now: () => number = Date.now, readonly cap = SIGNED_STORE_CAP, readonly perBoard = SIGNED_PER_BOARD_QUOTA) {}
 
   get size() { return this.m.size; }
 
-  private purge() {
+  /** A new board build calls this once; quotes issued by the same build are never evicted to make room for each other. */
+  beginGeneration(): number { return ++this.gens; }
+
+  private purgeExpired() {
     const t = this.now();
     for (const [id, s] of this.m) if (s.quote.validUntil <= t) this.m.delete(id);
   }
+  private count(boardKey: string) { let n = 0; for (const s of this.m.values()) if (s.boardKey === boardKey) n++; return n; }
+  private evictOldestUntaken(boardKey: string, gen: number): boolean {
+    for (const [id, s] of this.m) if (s.boardKey === boardKey && s.takenAt === null && s.gen < gen) { this.m.delete(id); return true; }
+    return false;
+  }
 
-  add(quote: SignedQuoteBody, signature: string): boolean {
-    if (this.m.size >= this.cap) this.purge();
-    if (this.m.size >= this.cap) return false;
-    this.m.set(quote.quoteId, { quote, signature, takenAt: null });
-    return true;
+  add(quote: SignedQuoteBody, signature: string, boardKey: string, gen = this.gens): { ok: true } | { ok: false; reason: string } {
+    if (this.m.size >= this.cap || this.count(boardKey) >= this.perBoard) this.purgeExpired();
+    while (this.count(boardKey) >= this.perBoard) if (!this.evictOldestUntaken(boardKey, gen)) return { ok: false, reason: "this board's signed-quote quota is used up by quotes that were already taken" };
+    while (this.m.size >= this.cap) if (!this.evictOldestUntaken(boardKey, gen)) return { ok: false, reason: "the signed-quote store is full" };
+    this.m.set(quote.quoteId, { quote, signature, boardKey, gen, takenAt: null, taker: null });
+    return { ok: true };
   }
 
   get(id: string): StoredSigned | undefined { return this.m.get(id); }

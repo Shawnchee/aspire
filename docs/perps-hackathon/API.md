@@ -114,16 +114,17 @@ Standing quote board: ready-to-take "sell to the pool" quotes for single puts an
 ```
 - **Signed firm quotes.** Each cell the pool would take carries a quote signed by Aspire's dedicated quote key (Ed25519; never the keeper or a maker key): a fixed `premiumUsd` (exactly what the requester receives), valid until `validUntil` (120 s after signing by default; `QUOTE_TTL_SECS`, clamped 30 to 300). Anyone can take it at exactly that price before it expires, with no re-pricing. `premiumUsd` is the lower of the RFQ price and the pool's own premium.
 - **Honest scope.** The signature proves the quote came from Aspire's worker. The worker honours it off-chain; **the on-chain options program does not enforce or check the signature yet.** It is not an on-chain order.
-- The board is re-signed every 30 s per (expiry, size) and shared by all viewers. An older quote stays takeable until its own `validUntil`, even after the board shows newer ones. Signed quotes live in their own bounded store (not the RFQ book): expired entries are dropped first and a live quote is never evicted. If the store is full the board is returned without new signatures and `notice` says so.
+- **Signed sizes.** Quotes are signed only for sizes 0.1, 0.25, 0.5 and 1 SOL. Any other size returns indicative prices with no signature and a `notice`.
+- The board is re-signed every 30 s per (expiry, size) and shared by all viewers. An older quote stays takeable until its own `validUntil`, even after the board shows newer ones. Signed quotes live in their own bounded store (not the RFQ book), with a quota per (expiry, size) board. To make room it drops expired quotes first, then the oldest untaken quotes of the same board (never another board's, never quotes issued by the same build). If nothing can be evicted the board is returned without those signatures and `notice` and the cell `reasons` say why.
 - Refused cells (`accepted: false`) and cells that cannot be priced (`premiumUsd: null`, for example "need ≥2 venues") have no quote and no signature, and keep their reasons. Very far out-of-the-money cells at small sizes are refused by the RFQ one-sided-quote check.
 - Five strikes on the $2 grid below spot (puts) and five above (calls); $1 grid under $40.
 
 ### Signed message format
-The signature is Ed25519 over the UTF-8 bytes of this string, base58-encoded:
+The signature is Ed25519 over the UTF-8 bytes of this string, base58-encoded. Every number is an integer, so two different quotes can never produce the same bytes:
 ```
-aspire-quote:v1|{quoteId}|SOL|{type}|{strike}|{expiry}|{size}|sell|{premiumUsd}|{validUntil}
+aspire-quote:v1|{quoteId}|SOL|{type}|{strikeCents}|{expiry}|{sizeLots}|sell|{premiumMicroUsd}|{validUntil}
 ```
-`strike`: plain decimal, no trailing zeros (`66`, `66.5`). `expiry`: unix seconds. `size`: always 2 decimals (`0.10`). `premiumUsd`: always 4 decimals (`0.2776`). `validUntil`: unix ms. The public key is `quote.signer` (base58, same encoding as a Solana address) and must equal `GET /v1/board/signer`. Verify with tweetnacl (`nacl.sign.detached.verify(msg, bs58.decode(signature), bs58.decode(signer))`), `@solana/web3.js`-style keys, or `@aspire/sdk`'s `verifyQuote`.
+`quoteId`: a UUID (8-4-4-4-12 hex). `strikeCents`: strike in USD x 100. `expiry`: unix seconds. `sizeLots`: size in SOL x 100 (0.01-SOL lots). `premiumMicroUsd`: `premiumUsd` x 1,000,000. `validUntil`: unix ms. The quote JSON carries the human values (`strike`, `size`, `premiumUsd`), which must round-trip exactly to those integers; a quote with any non-canonical field (wrong `v`/`asset`/`direction`, a `quoteId` that is not a UUID, a size below a lot, a premium below a micro-USD, an unsafe integer) never verifies. Example: a put at $66, 0.1 SOL, receiving $0.2776 is `aspire-quote:v1|<uuid>|SOL|put|6600|1796976000|10|sell|277600|1796320153977`. The signer key is `quote.signer` (base58, same as a Solana address) and must equal `GET /v1/board/signer`. The one shared implementation is `packages/shared/src/quote.ts`; verify with `@aspire/sdk`'s `verifyQuote`, or tweetnacl: `nacl.sign.detached.verify(msg, bs58.decode(signature), bs58.decode(signer))`.
 
 ## GET /v1/board/signer
 `{ "publicKey": "…", "scheme": "ed25519", "message": "<format above>", "quoteTtlSecs": 120 }`. The key is `QUOTE_SIGNER_KEY` (32-byte seed, base58 or JSON byte array) if set; otherwise an ephemeral key generated at startup (quotes from before a restart then stop verifying).
@@ -132,13 +133,14 @@ aspire-quote:v1|{quoteId}|SOL|{type}|{strike}|{expiry}|{size}|sell|{premiumUsd}|
 `?size=` → `{ "expiry", "accepted", "total", "fallback", "size", "byExpiry": [{ "expiry", "accepted", "total" }] }`: the listed expiry with the most cells the pool would take right now (ties go to the first Friday at least 2.5 days out). Pricing only: nothing is signed or stored. `fallback: true` means nothing priced and the Friday rule was used. `GET /v1/board` without `expiry` uses this.
 
 ## POST /v1/board/take
-Body `{ "quote": { … }, "signature": "…" }`, exactly as returned by the board. The worker:
-1. verifies the signature against its quote key (`401` if it is bad or any field was changed);
-2. checks `validUntil` (`410` if expired);
-3. checks the `quoteId` was issued by this worker and not taken yet (`404` unknown, `409` already taken: single use, first taker wins);
+Body `{ "quote": { … }, "signature": "…", "taker": "<base58 wallet>" }`: the quote and signature exactly as the board returned them, plus the wallet that will create the plan (a 32-byte base58 public key; `400` otherwise). The worker:
+1. verifies the quote is canonical and the signature is ours (`401` otherwise);
+2. looks the quote up in its store (`404` if it never issued it or already evicted it) and requires every submitted field to equal the stored one (`401`); from here on **only the stored quote is used**;
+3. checks `validUntil` (`410` if expired) and that it was not taken yet (`409`: single use, first taker wins, like a resting order);
 4. re-checks **only the pool's capacity** (caps can change after signing): `409` with the pool's reasons if it cannot take it now. A refusal does not consume the quote. **It never re-prices.**
 
-On success it returns `{ quote, signature, takenAt, next }`, where `next.plan` is `{ side, strike, size, expiry, premiumUsd, minPremiumBpsPerDay }`. `premiumUsd` is the signed price. The on-chain plan can only express a minimum premium as whole basis points of notional per day (u16), so `minPremiumBpsPerDay` is the signed price converted and **rounded down** (minimum 1); `next.priceNote` states the exact conversion. The exact signed price is honoured off-chain by the worker, and the on-chain round auction sets the actual premium. `400` for a malformed body. Signs nothing.
+It then records `taker` with the quote and returns `{ quote, signature, taker, takenAt, next }`. `next.plan` is `{ owner, side, strike, size, expiry, premiumUsd, minPremiumBpsPerDay }`, for that wallet. `premiumUsd` is the signed price. The on-chain plan can only express a minimum premium as whole basis points of notional per day (u16), so `minPremiumBpsPerDay` is the signed price converted and **rounded down** (minimum 1); `next.priceNote` states the exact conversion. The exact signed price is honoured off-chain by the worker, and the on-chain round auction sets the actual premium. Per-client-IP rate limit (default 10 attempts a minute, `429` with `Retry-After`). `400` for a malformed body. Signs nothing.
+**Remaining risk:** a quote is a shared resting order, so anyone who sees the board can take it first; the `taker` field is not proven by a wallet signature, so someone can take a quote naming a wallet that is not theirs (a challenge signed by the taker wallet is the next step).
 
 ## GET /v1/summary
 Plain-English risk summary built from the numbers above (deterministic template; no LLM sets anything). `{ "text": "…", "at": 1796… }`

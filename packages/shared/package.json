@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "main": "src/index.ts",
-  "exports": { ".": "./src/index.ts", "./*": "./src/*" },
+  "exports": { ".": "./src/index.ts", "./quote": "./src/quote.ts", "./*": "./src/*" },
   "dependencies": {
     "@anchor-lang/core": "1.0.3",
     "@solana/web3.js": "^1.98.0",
