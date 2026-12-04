@@ -173,6 +173,11 @@ const hedge = startHedge({ sched, snapshots, pricer });
 app.route("/v1", hedge.routes);
 serve({ fetch: app.fetch, port: cfg.port, hostname: process.env.HOST ?? "127.0.0.1" }, (i) => log.info("http listening", { port: i.port }));
 
+// Render free instances sleep after 15 min without inbound traffic. Render sets RENDER_EXTERNAL_URL; a ping through the
+// public URL every 10 min keeps the pricer and hedge loops running for the demo. No-op anywhere else.
+const selfUrl = process.env.RENDER_EXTERNAL_URL;
+if (selfUrl) setInterval(() => { fetch(`${selfUrl}/health`).catch(() => {}); }, 10 * 60_000).unref();
+
 // Host-suspension detector: on a laptop, sleep freezes every timer (run #2 saw a 5-min clamshell sleep mid-loop).
 // A 5 s heartbeat that fires > 20 s late means the process was suspended or the event loop was blocked.
 let beat = Date.now();
