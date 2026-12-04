@@ -12,6 +12,30 @@ Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026). Opti
 
 **Disclosure.** Aspire's on-chain options program was built before the hackathon (tag [`pre-perps-hackathon`](https://github.com/Shawnchee/aspire/compare/main...phoenix-hedge)). Everything since is hackathon work: `git diff pre-perps-hackathon..HEAD`. See [What's new](#whats-new-during-the-hackathon).
 
+## Submission
+
+**Deadline:** Tue 8 Dec 2026, 4:00 pm ET (21:00 UTC). Track: Solana Perps and Prediction Markets.
+
+| Item | Where |
+|---|---|
+| One-liner | Delta-hedged options infrastructure for Solana (v1: SOL). Apps and agents take a board price or ask for a custom quote by RFQ. A market-maker pool takes the other side and hedges with SOL-PERP at Phoenix prices. |
+| Demo video (≤ 3 min) | _link_ · script: [`DEMO.md`](docs/perps-hackathon/DEMO.md) |
+| Live app | _link_ (landing → `/infra` → `/trade` → `/rfq` → `/hedge`) |
+| Repo | this repo, branch `phoenix-hedge` |
+| Hackathon work only | [diff from `pre-perps-hackathon`](https://github.com/Shawnchee/aspire/compare/main...phoenix-hedge) · [What's new](docs/perps-hackathon/WHATS_NEW.md) |
+| Proof | 3 pool-taken devnet rounds ([Real run](#real-run)) · live hedge ledger at `/hedge` · [backtest](docs/perps-hackathon/BACKTEST.md) |
+| Integrate | [API](docs/perps-hackathon/API.md) · SDK `packages/sdk` · MCP `packages/mcp` · agent prompt on `/infra` |
+| Limits | [Honest limits](#honest-limits) |
+
+**What's in v1**
+- **Pricing:** the median implied volatility from Deribit, OKX, Bybit and Binance (at least two venues must agree), turned into a price with Black-Scholes.
+- **Board:** standing prices for single SOL puts and calls. One click re-prices and takes.
+- **RFQ:** firm 30 s quotes for a vanilla, vertical spread, butterfly, condor or iron condor.
+- **Market-maker pool:** takes the other side on devnet. The keeper delta-hedges it every 5 s with SOL-PERP, simulated at Phoenix mainnet prices.
+- **Integration:** the same functions through the API, the SDK and the MCP server.
+
+**Next:** more assets on Solana (BTC, ETH), multi-leg settlement on-chain, outside liquidity providers.
+
 ## What it does
 
 1. **Users sell options to the pool.** Aspire's options pool buys puts and calls from users (`pool_take_round`), so it is long options.
