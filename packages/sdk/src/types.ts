@@ -234,7 +234,7 @@ export interface BoardParams {
   size?: number;
 }
 
-/** A firm quote signed by Aspire's quote key. Honoured by the worker off-chain until `validUntil`; the on-chain program does not check the signature yet. */
+/** A firm quote signed by Aspire's quote key. `strike` and `size` are whole cents / 0.01-SOL lots and `premiumUsd` whole micro-USD (the signed message uses these integers). Honoured by the worker off-chain until `validUntil`; the on-chain program does not check the signature yet. */
 export interface SignedQuote {
   v: 1;
   quoteId: string;
@@ -260,6 +260,8 @@ export interface BoardTakeParams {
   quote: SignedQuote;
   /** base58 Ed25519 signature */
   signature: string;
+  /** Base58 public key of the wallet that will create the plan. */
+  taker: string;
 }
 
 /** One "sell to the pool" cell. `quote` + `signature` exist only when the pool would take it (and the signed store had room). */
@@ -299,11 +301,13 @@ export interface Board {
 export interface BoardTake {
   quote: SignedQuote;
   signature: string;
+  /** The wallet the plan is for. */
+  taker: string;
   /** unix ms */
   takenAt: number;
   next: {
     network: "devnet";
-    plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number; premiumUsd: number; minPremiumBpsPerDay: number };
+    plan: { owner: string; side: "buy" | "sell"; strike: number; size: number; expiry: number; premiumUsd: number; minPremiumBpsPerDay: number };
     priceNote: string;
     note: string;
   };

@@ -14,16 +14,16 @@
     "test": "tsx --test 'test/**/*.test.ts'",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@aspire/shared": "workspace:*"
+  },
   "peerDependencies": {
-    "@aspire/shared": "workspace:*",
     "@solana/web3.js": "^1.98.0"
   },
   "peerDependenciesMeta": {
-    "@aspire/shared": { "optional": true },
     "@solana/web3.js": { "optional": true }
   },
   "devDependencies": {
-    "@aspire/shared": "workspace:*",
     "@solana/web3.js": "^1.98.0",
     "@types/node": "^22.10.0",
     "tsx": "^4.19.2",

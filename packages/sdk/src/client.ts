@@ -119,13 +119,14 @@ export class AspireClient {
   }
 
   /**
-   * Take a signed board quote at exactly its signed price (no re-pricing). First taker wins; the quote is single use.
+   * Take a signed board quote at exactly its signed price (no re-pricing). First taker wins; the quote is single use. `taker` is the wallet the plan is for.
    * Returns the devnet plan; signs nothing. Errors: 401 bad signature, 410 expired, 409 already taken or the pool cannot take it now.
    */
   takeBoard(p: BoardTakeParams): Promise<BoardTake> {
     if (!p || typeof p.signature !== "string" || !p.signature) throw new Error("takeBoard: signature is required");
     if (!p.quote || typeof p.quote.quoteId !== "string") throw new Error("takeBoard: quote is required");
-    return this.send<BoardTake>("POST", "/v1/board/take", { quote: p.quote, signature: p.signature });
+    if (typeof p.taker !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p.taker)) throw new Error("takeBoard: taker must be a base58 wallet public key");
+    return this.send<BoardTake>("POST", "/v1/board/take", { quote: p.quote, signature: p.signature, taker: p.taker });
   }
 
   private get<T>(path: string): Promise<T> {

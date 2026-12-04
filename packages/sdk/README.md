@@ -45,12 +45,12 @@ const cell = b.puts.find((c) => c.quote);               // puts below spot, call
 if (cell) {
   const { publicKey } = await aspire.boardSigner();
   if (await verifyQuote(cell.quote!, cell.signature!, publicKey)) {   // proves the quote came from Aspire
-    const t = await aspire.takeBoard({ quote: cell.quote!, signature: cell.signature! }); // exact signed price, no re-pricing
+    const t = await aspire.takeBoard({ quote: cell.quote!, signature: cell.signature!, taker: walletPubkey }); // exact signed price, no re-pricing
     t.next.plan; t.next.priceNote;                        // devnet plan; signs nothing
   }
 }
 ```
-Each takeable cell is a firm quote **signed by Aspire's quote key** at a fixed price, valid until `quote.validUntil` (120 s by default). The signature proves the quote came from Aspire's worker. **The worker honours it off-chain; the on-chain options program does not check the signature yet.** A quote is single use (first taker wins) and the pool's capacity is re-checked at take time (409 if it cannot take it now); it is never re-priced. Refused or unpriceable cells have `reasons` and no signature. `next.plan.minPremiumBpsPerDay` is the signed price in whole bps of notional per day (rounded down), because the plan cannot encode an exact USD price; `priceNote` says so. `verifyQuote` uses Web Crypto Ed25519 (Node 20+, modern browsers).
+Each takeable cell is a firm quote **signed by Aspire's quote key** at a fixed price, valid until `quote.validUntil` (120 s by default). The signature proves the quote came from Aspire's worker. **The worker honours it off-chain; the on-chain options program does not check the signature yet.** A quote is single use (first taker wins) and the pool's capacity is re-checked at take time (409 if it cannot take it now); it is never re-priced. Refused or unpriceable cells have `reasons` and no signature. `next.plan.minPremiumBpsPerDay` is the signed price in whole bps of notional per day (rounded down), because the plan cannot encode an exact USD price; `priceNote` says so. `taker` is the wallet the plan is for; it is not yet proven by a wallet signature, and anyone who sees a board can take a quote first. Only sizes 0.1, 0.25, 0.5 and 1 SOL are signed. `verifyQuote` checks the quote is canonical, then the signature, using Web Crypto Ed25519 (Node 20+, modern browsers); the message builder is shared with the worker (`@aspire/shared/quote`).
 
 ## Optional: `@aspire/sdk/solana`
 

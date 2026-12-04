@@ -121,17 +121,19 @@ test("board GETs /v1/board with optional expiry and size and validates them; sig
   assert.throws(() => c.board({ expiry: -1 }), /expiry/);
 });
 
-const Q = { v: 1 as const, quoteId: "q", asset: "SOL" as const, type: "put" as const, strike: 72, expiry: 1796803200, size: 0.1, direction: "sell" as const, premiumUsd: 0.15, validUntil: 1796000120000, signer: "S" };
+const TAKER = "11111111111111111111111111111111";
+const Q = { v: 1 as const, quoteId: "6f1c2a3b-0d4e-4f5a-8b9c-1d2e3f4a5b6c", asset: "SOL" as const, type: "put" as const, strike: 72, expiry: 1796803200, size: 0.1, direction: "sell" as const, premiumUsd: 0.15, validUntil: 1796000120000, signer: "S" };
 
 test("takeBoard POSTs only { quote, signature } to /v1/board/take and validates input", async () => {
   const seen: { url: string; method?: string; body?: string }[] = [];
   const f: FetchLike = async (url, init) => { seen.push({ url, method: init?.method, body: init?.body }); return new Response(JSON.stringify({ quote: Q, next: {} }), { status: 200 }); };
   const c = new AspireClient({ baseUrl: "http://w.test", fetch: f });
-  await c.takeBoard({ quote: Q, signature: "sig", extra: 1 } as any);
+  await c.takeBoard({ quote: Q, signature: "sig", taker: TAKER, extra: 1 } as any);
   assert.deepEqual([seen[0].url, seen[0].method], ["http://w.test/v1/board/take", "POST"]);
-  assert.deepEqual(JSON.parse(seen[0].body!), { quote: Q, signature: "sig" });
-  assert.throws(() => c.takeBoard({ quote: Q, signature: "" }), /signature/);
-  assert.throws(() => c.takeBoard({ quote: undefined as any, signature: "x" }), /quote/);
+  assert.deepEqual(JSON.parse(seen[0].body!), { quote: Q, signature: "sig", taker: TAKER });
+  assert.throws(() => c.takeBoard({ quote: Q, signature: "", taker: TAKER }), /signature/);
+  assert.throws(() => c.takeBoard({ quote: Q, signature: "x", taker: "nope" }), /taker/);
+  assert.throws(() => c.takeBoard({ quote: undefined as any, signature: "x", taker: TAKER }), /quote/);
 });
 
 test("verifyQuote checks the documented message with Web Crypto; tampering or a different key fails", async () => {
@@ -142,13 +144,20 @@ test("verifyQuote checks the documented message with Web Crypto; tampering or a 
   const enc = (b: Uint8Array) => { let n = BigInt("0x" + Buffer.from(b).toString("hex")); let s = ""; while (n > 0n) { s = A[Number(n % 58n)] + s; n /= 58n; } for (const x of b) { if (x) break; s = "1" + s; } return s; };
   const signer = enc(raw);
   const quote = { ...Q, signer };
-  const msg = `aspire-quote:v1|q|SOL|put|72|1796803200|0.10|sell|0.1500|1796000120000`;
+  const msg = `aspire-quote:v1|6f1c2a3b-0d4e-4f5a-8b9c-1d2e3f4a5b6c|SOL|put|7200|1796803200|10|sell|150000|1796000120000`;
   assert.equal(quoteMessage(quote), msg);
   const sig = enc(sign(null, Buffer.from(msg), privateKey));
   assert.equal(await verifyQuote(quote, sig, signer), true);
   assert.equal(await verifyQuote({ ...quote, premiumUsd: 0.16 }, sig, signer), false);
   assert.equal(await verifyQuote(quote, sig, enc(Buffer.alloc(32, 7))), false);
   assert.equal(await verifyQuote(quote, "0OIl", signer), false);
+  // Non-canonical quotes fail before the signature is even checked: even a signature over THEIR own message is not accepted.
+  for (const bad of [{ quoteId: "a|b" }, { quoteId: "x" }, { size: 0.105 }, { premiumUsd: 0.1500004 }, { strike: 72.001 }, { v: 2 }, { asset: "BTC" }, { direction: "buy" }, { type: "x" }, { expiry: 1796803200.5 }]) {
+    const q = { ...quote, ...bad } as any;
+    const m = `aspire-quote:v1|${q.quoteId}|SOL|${q.type}|${Math.round(q.strike * 100)}|${q.expiry}|${Math.round(q.size * 100)}|sell|${Math.round(q.premiumUsd * 1e6)}|${q.validUntil}`;
+    assert.equal(await verifyQuote(q, enc(sign(null, Buffer.from(m), privateKey)), signer), false, JSON.stringify(bad));
+    assert.equal(quoteMessage(q), null, JSON.stringify(bad));
+  }
 });
 
 test("rfq surfaces the server's 409 reason for quote-only structures", async () => {

@@ -1,5 +1,9 @@
 // Verify a board quote's signature in the browser or Node (Web Crypto Ed25519, no dependency).
+import { quoteMessage } from "@aspire/shared/quote";
 import type { SignedQuote } from "./types.js";
+
+// One message builder, shared with the worker so signer and verifier cannot drift. It returns null for a non-canonical quote.
+export { quoteMessage };
 
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
@@ -20,11 +24,6 @@ export function base58Decode(s: string): Uint8Array {
   return Uint8Array.from(bytes.reverse());
 }
 
-/** The exact string Aspire signs: `aspire-quote:v1|quoteId|SOL|type|strike|expiry|size|sell|premiumUsd|validUntil`. */
-export function quoteMessage(q: Pick<SignedQuote, "quoteId" | "type" | "strike" | "expiry" | "size" | "premiumUsd" | "validUntil">): string {
-  return `aspire-quote:v1|${q.quoteId}|SOL|${q.type}|${q.strike}|${q.expiry}|${q.size.toFixed(2)}|sell|${q.premiumUsd.toFixed(4)}|${q.validUntil}`;
-}
-
 /**
  * True if `signature` is a valid Ed25519 signature by `signerPubkey` over this quote's message, and the quote names that signer.
  * Pass the key from `GET /v1/board/signer` (not the one inside the quote) so a forged quote cannot vouch for itself.
@@ -33,10 +32,12 @@ export function quoteMessage(q: Pick<SignedQuote, "quoteId" | "type" | "strike" 
 export async function verifyQuote(quote: SignedQuote, signature: string, signerPubkey: string): Promise<boolean> {
   try {
     if (quote.signer !== signerPubkey) return false;
+    const msg = quoteMessage(quote); // canonical check first: wrong constants, non-UUID id, non-integer encodings -> false
+    if (msg === null) return false;
     const subtle = globalThis.crypto?.subtle;
     if (!subtle) throw new Error("verifyQuote needs Web Crypto (Node 20+ or a modern browser)");
     const key = await subtle.importKey("raw", base58Decode(signerPubkey) as BufferSource, { name: "Ed25519" }, false, ["verify"]);
-    return await subtle.verify({ name: "Ed25519" }, key, base58Decode(signature) as BufferSource, new TextEncoder().encode(quoteMessage(quote)) as BufferSource);
+    return await subtle.verify({ name: "Ed25519" }, key, base58Decode(signature) as BufferSource, new TextEncoder().encode(msg) as BufferSource);
   } catch (e) {
     if (e instanceof Error && /needs Web Crypto/.test(e.message)) throw e;
     return false;
