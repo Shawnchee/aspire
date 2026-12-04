@@ -8,10 +8,12 @@ services:
     plan: free
     region: singapore
     buildCommand: corepack enable && corepack prepare pnpm@11.10.0 --activate && pnpm install --frozen-lockfile --filter "@aspire/worker..."
-    startCommand: pnpm --filter @aspire/worker start
+    startCommand: cd worker && ./node_modules/.bin/tsx src/index.ts
     healthCheckPath: /health
     autoDeploy: false
     envVars:
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
       - key: NODE_VERSION
         value: "24"
       - key: PROGRAM_ID
