@@ -194,7 +194,8 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
           const info = await connection.getAccountInfo(pk);
           if (alive) setChainPlan(info ? null : "missing");
         }
-      } catch {
+      } catch (e) {
+        console.error("[aspire] plan read failed", e);
         if (alive) setChainPlan(null);
       }
     })();
@@ -412,7 +413,15 @@ export function PlanView({ id, createSig }: { id: string; createSig: string | nu
           )}
         </div>
         {!dataConfigured ? (
-          <p className="text-sm text-muted-foreground">Round status appears once the data feed connects.</p>
+          <p className="text-sm text-muted-foreground">
+            {!decoded
+              ? "Reading the plan from devnet…"
+              : decoded.activeRound
+                ? "The pool took this. A round is live; your pay arrives when it settles."
+                : decoded.status === "active"
+                  ? `Waiting for the pool to take it. Your ${decoded.side === "sell" ? `${fmtSize(Number(decoded.collateralPrincipal) / 1e9)} SOL` : `${(Number(decoded.collateralPrincipal) / 1e6).toFixed(2)} USDC`} stays locked in the lend vault until then. You can close and withdraw any time before a round starts.`
+                  : `Plan ${decoded.status}.`}
+          </p>
         ) : rounds.status === "loading" ? (
           <Skeleton className="h-16 w-full" />
         ) : rounds.status === "error" ? (

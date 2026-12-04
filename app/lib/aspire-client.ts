@@ -114,6 +114,8 @@ export interface AspireProgramClient {
   poolWithdrawIxs?(p: { conn: Connection; lp: PublicKey; shares: bigint }): Promise<TransactionInstruction[]>;
   fetchAuctionRounds(conn: Connection): Promise<DecodedRound[]>;
   fetchPlan(conn: Connection, plan: PublicKey): Promise<DecodedPlan | null>;
+  /** All plans owned by a wallet, read straight from chain (no data feed needed). */
+  fetchPlansByOwner(conn: Connection, owner: PublicKey): Promise<DecodedPlan[]>;
   /** Asset.strike_tick from chain (null if the Asset account doesn't exist yet). */
   fetchStrikeTick(conn: Connection, mint: PublicKey): Promise<bigint | null>;
   /** Config.fee_bps from chain. */
@@ -228,6 +230,11 @@ function makeClient(conn: Connection): AspireProgramClient {
     async fetchPlan(_c, plan) {
       const p = await aspire.program.account.plan.fetchNullable(plan);
       return p ? toPlan(plan, p) : null;
+    },
+    async fetchPlansByOwner(_c, owner) {
+      // Plan.owner is the first field, right after the 8-byte discriminator.
+      const rows = await aspire.program.account.plan.all([{ memcmp: { offset: 8, bytes: owner.toBase58() } }]);
+      return rows.map((r) => toPlan(r.publicKey, r.account)).sort((x, y) => y.horizonEnd - x.horizonEnd);
     },
     async fetchStrikeTick(_c, mint) {
       const a = await aspire.program.account.asset.fetchNullable(assetPda(mint, PROGRAM_ID)[0]);

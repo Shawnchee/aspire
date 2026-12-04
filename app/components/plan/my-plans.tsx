@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import { ArrowRight, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,32 @@ import { dateShort, fromBase, toUnix, usdcPrice } from "@/lib/format";
 import { fmtSize } from "@/lib/plan-math";
 import type { PlanRow } from "@/lib/types";
 import { useTable } from "@/hooks/use-table";
+import { useEffect, useState } from "react";
+import { useConnection } from "@solana/wallet-adapter-react";
+import { useProgram } from "@/hooks/use-program";
+
+/** Without the data feed, list the wallet's plans straight from chain, mapped to the same row shape. */
+function useChainPlans(owner: string, enabled: boolean): PlanRow[] | null | "error" {
+  const { connection } = useConnection();
+  const program = useProgram();
+  const [rows, setRows] = useState<PlanRow[] | null | "error">(null);
+  useEffect(() => {
+    if (!enabled || !owner || program.status !== "ready") return;
+    let alive = true;
+    program.client
+      .fetchPlansByOwner(connection, new PublicKey(owner))
+      .then((ps) => alive && setRows(ps.map((p) => ({
+        plan_pubkey: p.pubkey, owner: p.owner, asset: "", side: p.side, phase: p.phase, quick: p.quick,
+        // Sell plans keep their price in exit_strike.
+        target_strike: (p.side === "sell" ? p.exitStrike : p.targetStrike).toString(), exit_strike: p.exitStrike.toString(),
+        size_total: p.sizeTotal.toString(), size_filled: p.sizeFilled.toString(), horizon_end: p.horizonEnd,
+        status: p.activeRound ? "in a round" : p.status === "active" ? "waiting for pool" : p.status, updated_at: "",
+      }))))
+      .catch((e) => { console.error("[aspire] plans read failed", e); if (alive) setRows("error"); });
+    return () => { alive = false; };
+  }, [owner, enabled, connection, program]);
+  return rows;
+}
 
 export function MyPlans() {
   const { publicKey } = useWallet();
@@ -25,6 +52,7 @@ export function MyPlans() {
     enabled: Boolean(owner),
     realtimeFilter: owner ? `owner=eq.${owner}` : undefined,
   });
+  const chain = useChainPlans(owner, plans.status === "unconfigured");
 
   if (!publicKey) {
     return (
@@ -34,7 +62,9 @@ export function MyPlans() {
     );
   }
   if (plans.status === "unconfigured") {
-    return <EmptyState title="Data feed not configured">Your plans live on-chain; this list appears once the data feed is connected.</EmptyState>;
+    if (chain === "error") return <EmptyState title="Couldn't read your plans from devnet">Try again in a moment.</EmptyState>;
+    if (chain === null) return <Skeleton className="h-20 w-full" />;
+    return <PlanList rows={chain} />;
   }
   if (plans.status === "loading") {
     return (
@@ -66,9 +96,14 @@ export function MyPlans() {
       </EmptyState>
     );
   }
+  return <PlanList rows={plans.rows} />;
+}
+
+function PlanList({ rows }: { rows: PlanRow[] }) {
+  if (rows.length === 0) return <EmptyState icon={<Sprout />} title="No plans yet" action={<Button asChild className="rounded-full"><Link href="/trade">Sell on the board</Link></Button>}>Sell a put or call on the board and it shows up here.</EmptyState>;
   return (
     <ul className="divide-y divide-border overflow-hidden rounded-lg border border-ink bg-card">
-      {plans.rows.map((p) => {
+      {rows.map((p) => {
         const sell = String(p.side).toLowerCase() === "sell";
         return (
           <li key={p.plan_pubkey}>

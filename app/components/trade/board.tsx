@@ -236,9 +236,9 @@ export function QuoteBoard() {
       {taken?.state === "error" && <p className="text-sm text-destructive">{taken.msg}</p>}
       {taken?.state === "ok" && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-ink bg-secondary p-3 text-sm">
-          <span>Sold {taken.a.next.plan.size} SOL {taken.a.quote.type} at ${taken.a.next.plan.strike} for <b className="num">{usd(taken.a.quote.premiumUsd)}</b>.</span>
+          <span>Plan open: sell {taken.a.next.plan.size} SOL {taken.a.quote.type} at ${taken.a.next.plan.strike} for <b className="num">{usd(taken.a.quote.premiumUsd)}</b>. Paid when the pool takes it.</span>
           <ExplorerLink sig={taken.sig} />
-          <Link href={`/plan/${taken.plan}`} className="underline underline-offset-4 hover:no-underline">View plan</Link>
+          <Link href={`/plan/${taken.plan}`} className="underline underline-offset-4 hover:no-underline">Track it</Link>
         </div>
       )}
 
