@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import type { PublicKey } from "@solana/web3.js";
 import { BadgeCheck } from "lucide-react";
@@ -10,6 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Window } from "@/components/site/bits";
 import { usd } from "@/lib/format";
+import { ASSETS } from "@/lib/constants";
+import { buildDraft } from "@/lib/plan-math";
+import { buildCreatePlanTx, explainTxError } from "@/lib/tx";
+import { sendAndConfirm } from "@/lib/send";
+import { planPda } from "@aspire/shared";
+import { ExplorerLink } from "@/components/site/bits";
 import { cn } from "@/lib/utils";
 import { expiryChoices, type OptKind } from "@/components/rfq/model";
 
@@ -17,7 +23,8 @@ interface SignedQuote { v: 1; quoteId: string; asset: "SOL"; type: OptKind; stri
 interface Cell { type: OptKind; strike: number; premiumUsd: number | null; accepted: boolean; reasons: string[]; deltaSol: number | null; quote?: SignedQuote; signature?: string }
 interface BoardData { expiry: number; spot: number; size: number; generatedAt: number; signer: string; refreshAt: number; notice?: string; puts: Cell[]; calls: Cell[] }
 interface TakeResult { quote: SignedQuote; taker: string; next: { plan: { owner: string; side: "buy" | "sell"; strike: number; size: number; expiry: number; premiumUsd: number; minPremiumBpsPerDay: number }; priceNote: string; note: string } }
-type Taken = { key: string; state: "loading" } | { key: string; state: "error"; msg: string } | { key: string; state: "ok"; a: TakeResult };
+type Stage = "reserving" | "signing" | "confirming";
+type Taken = { key: string; state: "loading"; stage: Stage } | { key: string; state: "error"; msg: string } | { key: string; state: "ok"; a: TakeResult; sig: string; plan: string };
 
 const REFRESH_MS = 10_000;
 
@@ -65,7 +72,7 @@ function Side({ title, cells, onTake, taken, now, canTake, signer }: { title: st
                   </td>
                   <td className="text-right">
                     <Button size="sm" variant={ok ? "default" : "secondary"} disabled={!ok || !canTake || busy || taken?.state === "loading"} onClick={() => onTake(c)} aria-label={`Sell ${c.type} at $${c.strike}`}>
-                      {busy ? "Selling…" : "Sell"}
+                      {busy && taken?.state === "loading" ? (taken.stage === "signing" ? "Sign…" : "…") : "Sell"}
                     </Button>
                     {!ok && <span className="block max-w-[11rem] text-[11px] leading-snug">{left === 0 && c.quote ? "Expired. New prices soon." : friendly(c.reasons)}</span>}
                   </td>
@@ -80,7 +87,8 @@ function Side({ title, cells, onTake, taken, now, canTake, signer }: { title: st
 }
 
 export function QuoteBoard() {
-  const { publicKey } = useWallet();
+  const { publicKey, signTransaction, sendTransaction } = useWallet();
+  const { connection } = useConnection();
   const { setVisible } = useWalletModal();
   // A Sell clicked before a wallet is connected: open the wallet modal, then take it once the wallet connects.
   const pending = useRef<Cell | null>(null);
@@ -129,14 +137,25 @@ export function QuoteBoard() {
     if (!c.quote || !c.signature) return;
     if (c.quote.validUntil <= Date.now()) { setTaken({ key: `${c.type}-${c.strike}`, state: "error", msg: "quote expired while connecting; pick a fresh one" }); return; }
     const key = `${c.type}-${c.strike}`;
-    setTaken({ key, state: "loading" });
+    setTaken({ key, state: "loading", stage: "reserving" });
     try {
+      // 1. Reserve the signed quote for this wallet (single use, honoured at the signed price).
       const res = await fetch("/api/aspire/board/take", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quote: c.quote, signature: c.signature, taker: pk.toBase58() }), cache: "no-store" });
       if (!res.ok) throw new Error(await errorOf(res));
-      setTaken({ key, state: "ok", a: (await res.json()) as TakeResult });
+      const a = (await res.json()) as TakeResult;
+      // 2. Open the plan on devnet from the user's wallet: a put locks USDC (side buy), a call locks SOL (side sell).
+      const p = a.next.plan;
+      const nowSecs = Math.floor(Date.now() / 1000);
+      const draft = buildDraft({ goal: p.side, asset: ASSETS.SOL, quick: false, targetDollars: p.strike, exitDollars: null, amount: p.side === "buy" ? p.strike * p.size : p.size, horizonEnd: a.quote.expiry, minPayBps: p.minPremiumBpsPerDay, now: nowSecs });
+      if (draft.error) throw new Error(draft.error);
+      const tx = await buildCreatePlanTx(connection, pk, ASSETS.SOL, draft);
+      setTaken({ key, state: "loading", stage: "signing" });
+      const sig = await sendAndConfirm(connection, { sendTransaction, signTransaction }, tx, (st) => st === "confirming" && setTaken({ key, state: "loading", stage: "confirming" }));
+      setTaken({ key, state: "ok", a, sig, plan: planPda(pk, draft.args.nonce)[0].toBase58() });
       void load();
     } catch (e) {
-      setTaken({ key, state: "error", msg: e instanceof Error ? e.message : "could not sell" });
+      const { message, cancelled } = explainTxError(e);
+      setTaken({ key, state: "error", msg: cancelled ? "Cancelled in your wallet." : message || (e instanceof Error ? e.message : "could not sell") });
     }
   }
 
@@ -190,16 +209,17 @@ export function QuoteBoard() {
         </div>
       )}
 
+      {taken?.state === "loading" && <p className="text-sm text-muted-foreground">{taken.stage === "reserving" ? "Reserving your quote…" : taken.stage === "signing" ? "Confirm in your wallet…" : "Confirming on Solana devnet…"}</p>}
       {taken?.state === "error" && <p className="text-sm text-destructive">{taken.msg}</p>}
       {taken?.state === "ok" && (
-        <p className="rounded-lg border border-ink/30 bg-secondary p-3 text-sm text-pretty">
-          Sold at the signed price. You receive <b className="num">{usd(taken.a.quote.premiumUsd)}</b> for {taken.a.next.plan.size} SOL at ${taken.a.next.plan.strike}. Next on devnet: a <b>{taken.a.next.plan.side}</b> plan from your wallet. {taken.a.next.priceNote}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-ink bg-secondary p-3 text-sm">
+          <span>Sold {taken.a.next.plan.size} SOL {taken.a.quote.type} at ${taken.a.next.plan.strike} for <b className="num">{usd(taken.a.quote.premiumUsd)}</b>.</span>
+          <ExplorerLink sig={taken.sig} />
+          <Link href={`/plan/${taken.plan}`} className="underline underline-offset-4 hover:no-underline">View plan</Link>
+        </div>
       )}
 
-      <p className="text-xs text-muted-foreground text-pretty">
-        Each price is a quote signed by Aspire and held by its worker until the timer ends. First to take it gets it. Options run on Solana devnet; the hedge is simulated at Phoenix mainnet prices.
-      </p>
+      <p className="text-xs text-muted-foreground" title={taken?.state === "ok" ? taken.a.next.priceNote : undefined}>Signed by Aspire, firm until the timer ends. Devnet; hedge simulated at Phoenix prices.</p>
       <p className="text-sm">Need a spread, butterfly or condor? <Link href="/rfq" className="text-primary underline-offset-4 hover:underline">Request a custom quote.</Link></p>
     </Window>
   );
