@@ -45,7 +45,7 @@ export function QuoteWidget({ spot }: { spot: number | null }) {
   }
 
   return (
-    <Panel id={`${id}-h`} title="Quote an option" hint="what the pool would pay to buy it">
+    <Panel id={`${id}-h`} title="Quote an option" hint="what the pool would pay">
       <form onSubmit={submit} className="grid gap-3">
         <fieldset className="grid gap-1.5">
           <legend className="mb-1.5 text-xs font-medium text-muted-foreground">Side</legend>

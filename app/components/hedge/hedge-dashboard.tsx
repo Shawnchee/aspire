@@ -31,9 +31,9 @@ function Stats({ status, risk }: { status: HedgeStatus | null; risk: Risk | null
   const net = status?.netDeltaSol ?? null;
   const funding = status?.fundingRateAnnual;
   const keeper = !status
-    ? { label: "Unknown", cls: "text-muted-foreground", sub: "no status from the hedge service" }
+    ? { label: "Unknown", cls: "text-muted-foreground", sub: "no status" }
     : status.killSwitch
-      ? { label: "Kill switch on", cls: "text-destructive", sub: status.haltReason ?? "hedge flattened, no new trades" }
+      ? { label: "Kill switch on", cls: "text-destructive", sub: status.haltReason ?? "flattened, no new trades" }
       : status.halted
         ? { label: "Halted", cls: "text-destructive", sub: status.haltReason ?? "no reason given" }
         : { label: "Running", cls: "text-positive", sub: `rebalances outside ±${status.config.bandSol} SOL` };
@@ -41,7 +41,7 @@ function Stats({ status, risk }: { status: HedgeStatus | null; risk: Risk | null
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-ink bg-border sm:grid-cols-3 lg:grid-cols-5">
       <StatCell label="Pool delta" value={sol(poolDelta)} sub={poolUsd != null ? `≈ ${signedUsd(poolUsd)}` : undefined} />
       <StatCell
-        label="Hedge position (SOL-PERP)"
+        label="Hedge (SOL-PERP)"
         value={sol(pos?.sizeSol)}
         sub={pos ? (pos.sizeSol === 0 ? "flat" : `entry ${price(pos.entryPrice)} · ${usd(Math.abs(pos.notionalUsd))}`) : undefined}
       />
@@ -49,7 +49,7 @@ function Stats({ status, risk }: { status: HedgeStatus | null; risk: Risk | null
       <StatCell
         label="Phoenix mark"
         value={price(mark)}
-        sub={funding != null && Number.isFinite(funding) ? `funding ${(funding * 100).toFixed(2)}%/yr (annualised)` : undefined}
+        sub={funding != null && Number.isFinite(funding) ? `funding ${(funding * 100).toFixed(2)}%/yr` : undefined}
       />
       <StatCell label="Keeper" value={keeper.label} valueClass={keeper.cls} sub={keeper.sub} />
     </dl>
@@ -61,7 +61,7 @@ function Charts({ history }: { history: HistoryPoint[] | null }) {
   if (history.length < 2)
     return (
       <Panel id="charts-h" title="Delta and P&L over time">
-        <p className="text-[13px] text-muted-foreground">Not enough history yet (one point a minute).</p>
+        <p className="text-[13px] text-muted-foreground">Not enough history yet.</p>
       </Panel>
     );
   const ts = history.map((p) => p.ts);
@@ -116,7 +116,7 @@ export function HedgeDashboard() {
           </Button>
         }
       >
-        The Aspire worker didn&apos;t answer ({a.error ?? "no response"}). Nothing is wrong with your funds; this page only reads data. It retries every 5 seconds.
+        No answer from the worker ({a.error ?? "no response"}). Retrying every 5 s.
       </EmptyState>
     );
 
@@ -124,7 +124,7 @@ export function HedgeDashboard() {
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground" aria-live="polite">
         <span>
-          {a.lastOk ? `Updated ${timeShort(a.lastOk)} · refreshes every 5 s` : "Waiting for a full update…"}
+          {a.lastOk ? `Updated ${timeShort(a.lastOk)}` : "Waiting for a full update…"}
           {a.status?.config.dryRun && " · dry run"}
         </span>
         {a.error && <span className="text-warning">Some data is stale: {a.error}</span>}

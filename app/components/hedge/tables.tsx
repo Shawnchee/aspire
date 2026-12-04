@@ -26,17 +26,17 @@ export { Panel };
 
 export function PnlTable({ pnl }: { pnl: HedgePnl }) {
   const rows: { label: string; value: number; sub?: string; strong?: boolean; plain?: boolean }[] = [
-    { label: "Pool price P&L (unhedged)", value: pnl.poolPricePnlUsd, sub: "pool delta × SOL price moves", strong: true },
-    { label: "Hedge price P&L", value: pnl.hedgePricePnlUsd, sub: "perp at mark, realised + unrealised" },
+    { label: "Unhedged P&L", value: pnl.poolPricePnlUsd, strong: true },
+    { label: "Hedge price P&L", value: pnl.hedgePricePnlUsd, sub: "at mark" },
     { label: "Funding", value: pnl.fundingUsd, sub: "+ received / − paid" },
-    { label: "Fees", value: pnl.feesUsd, sub: "simulated taker fees" },
+    { label: "Fees", value: pnl.feesUsd, sub: "simulated" },
     { label: "Hedge total", value: pnl.hedgePnlUsd, sub: "price + funding + fees", strong: true },
-    { label: "Hedged total", value: pnl.hedgedPnlUsd, sub: "unhedged + hedge total", strong: true },
-    { label: "Premium paid", value: pnl.premiumPaidUsd, sub: "on rounds the pool holds (on-chain), shown separately", plain: true },
+    { label: "Hedged total", value: pnl.hedgedPnlUsd, sub: "unhedged + hedge", strong: true },
+    { label: "Premium paid", value: pnl.premiumPaidUsd, sub: "on-chain, not in totals", plain: true },
   ];
   const diff = pnl.hedgedPnlUsd - pnl.unhedgedPnlUsd;
   return (
-    <Panel id="pnl-h" title="P&L breakdown" hint="since the keeper started">
+    <Panel id="pnl-h" title="P&L breakdown" hint="since start">
       <table className="data-table">
         <caption className="sr-only">Profit and loss breakdown in US dollars</caption>
         <thead>
@@ -61,10 +61,10 @@ export function PnlTable({ pnl }: { pnl: HedgePnl }) {
       </table>
       <p className={cn("text-[13px]", diff < 0 ? "text-destructive" : "text-muted-foreground")}>
         {Math.abs(diff) < 0.005
-          ? "Hedged and unhedged P&L are about the same so far."
+          ? "Hedged and unhedged are about equal."
           : diff < 0
-            ? `Hedging has cost ${usd(-diff)} versus not hedging so far (hedged ${signedUsd(pnl.hedgedPnlUsd)} vs unhedged ${signedUsd(pnl.unhedgedPnlUsd)}).`
-            : `Hedging has saved ${usd(diff)} versus not hedging so far.`}
+            ? `Hedging has cost ${usd(-diff)} vs not hedging.`
+            : `Hedging has saved ${usd(diff)} vs not hedging.`}
       </p>
     </Panel>
   );
@@ -73,9 +73,9 @@ export function PnlTable({ pnl }: { pnl: HedgePnl }) {
 export function FillsTable({ fills }: { fills: Fill[] }) {
   const rows = [...fills].sort((a, b) => b.ts - a.ts);
   return (
-    <Panel id="fills-h" title="Hedge fills" hint="simulated at Phoenix mainnet prices; no transactions">
+    <Panel id="fills-h" title="Hedge fills" hint="simulated, no transactions">
       {rows.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">No fills yet. The keeper trades when net delta leaves its band.</p>
+        <p className="text-[13px] text-muted-foreground">No fills yet.</p>
       ) : (
         <div className="-mx-4 overflow-x-auto sm:-mx-5">
           <table className="data-table min-w-[40rem]">
@@ -125,7 +125,7 @@ const isPubkey = (s: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 
 export function LegsTable({ legs, warnings }: { legs: RiskLeg[]; warnings: string[] }) {
   return (
-    <Panel id="legs-h" title="Risk legs" hint="live option rounds held by the pool (Solana devnet)">
+    <Panel id="legs-h" title="Risk legs" hint="open pool rounds">
       {legs.length === 0 ? (
         <p className="text-[13px] text-muted-foreground">No live option legs.</p>
       ) : (

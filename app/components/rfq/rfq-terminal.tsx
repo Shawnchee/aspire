@@ -189,7 +189,7 @@ export function RfqTerminal() {
 
           {/* Centre strike chips */}
           <div className="grid gap-2">
-            <span className="text-xs font-medium text-muted-foreground">{structure === "vanilla" ? "SOL price it pays from (strike)" : structure === "vertical" ? "Starts paying at (strike)" : "Middle price (strike)"}</span>
+            <span className="text-xs font-medium text-muted-foreground">{structure === "vanilla" ? "Strike" : structure === "vertical" ? "Strike" : "Middle strike"}</span>
             <div className="flex flex-wrap gap-2">
               {centreChips.map(({ o, k }) => (
                 <button key={o} type="button" onClick={() => setCentreOff(o)} aria-pressed={centreOff === o}
@@ -227,8 +227,8 @@ export function RfqTerminal() {
           title="Firm quote"
           right={quote && <span className={cn("num text-xs font-medium", expired ? "text-destructive" : "text-muted-foreground")}>{acc.kind === "ok" ? "accepted" : expired ? "expired" : `firm for ${secsLeft}s`}</span>}
         >
-          {q.kind === "idle" && <p className="text-sm text-muted-foreground">Firm for 30 s: the worker honours it; not enforced on-chain.</p>}
-          {q.kind === "loading" && <p className="text-sm text-muted-foreground">Pricing legs from venue vols…</p>}
+          {q.kind === "idle" && <p className="text-sm text-muted-foreground">Firm for 30 s.</p>}
+          {q.kind === "loading" && <p className="text-sm text-muted-foreground">Pricing…</p>}
           {q.kind === "error" && <p className="text-sm text-destructive" title={q.msg}>No quote: {friendlyRfqError(q.msg)}</p>}
           {quote && (
             <div className="grid gap-4">
@@ -276,7 +276,7 @@ export function RfqTerminal() {
           ) : (
             <div className="grid gap-2">
               <Button className="h-11 w-full rounded-xl" variant="secondary" onClick={requestQuote}>Re-quote</Button>
-              <p className="text-center text-xs text-muted-foreground">Quote and risk only. On-chain settlement covers single vanillas the requester sells.</p>
+              <p className="text-center text-xs text-muted-foreground">Quote only. Only a single option you sell settles on-chain.</p>
             </div>
           )}
           {acc.kind === "error" && <p className="mt-2 text-sm text-destructive">{acc.msg}</p>}
@@ -292,7 +292,7 @@ export function RfqTerminal() {
       <div className="grid content-start gap-6">
         <div className="rounded-lg border border-ink bg-card p-4 shadow-sm">
           <h3 className="text-sm font-semibold">Aspire&apos;s side</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">Aspire takes the other side, then hedges delta with SOL-PERP.</p>
+          
           {quote ? (
             <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-[13px]">
               <dt className="text-muted-foreground">Your delta</dt><dd className="num text-right">{sol(quote.requesterDeltaSol)}</dd>
@@ -303,9 +303,8 @@ export function RfqTerminal() {
               <dd className={cn("text-right font-medium", quote.execution.onchain ? "text-positive" : "text-muted-foreground")}>{quote.execution.onchain ? "On-chain · devnet" : "Quote only"}</dd>
             </dl>
           ) : (
-            <p className="mt-3 text-[13px] text-muted-foreground">Request a quote to see Aspire&apos;s delta and hedge.</p>
+            <p className="mt-3 text-[13px] text-muted-foreground">Request a quote first.</p>
           )}
-          <p className="mt-3 rounded-lg bg-warning-soft px-2.5 py-1.5 text-[11px] text-warning-foreground">Hedge fills are simulated at Phoenix mainnet live prices. Options live on Solana devnet.</p>
         </div>
         <DevPanel request={request} quote={quote} />
       </div>
@@ -315,6 +314,6 @@ export function RfqTerminal() {
 
 /** Plain-English version of the worker's 422 reasons; the raw text stays in the tooltip. */
 function friendlyRfqError(msg: string): string {
-  if (/need ≥\d+ venues/.test(msg)) return "too few option venues quote this expiry right now (Aspire needs two to agree). Pick a later expiry.";
+  if (/need ≥\d+ venues/.test(msg)) return "too few venues quote this expiry. Pick a later one.";
   return msg;
 }

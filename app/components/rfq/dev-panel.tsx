@@ -28,8 +28,7 @@ export function DevPanel({ request, quote }: { request: Record<string, unknown> 
     <div id="api" className="scroll-mt-20 overflow-hidden rounded-lg border border-ink bg-card shadow-sm">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <div>
-          <h3 className="text-sm font-semibold">Same quote, as an API</h3>
-          <p className="text-[11px] text-muted-foreground">This page is a client of Aspire&apos;s public RFQ API.</p>
+          <h3 className="text-sm font-semibold">Same quote, as code</h3>
         </div>
         <button type="button" onClick={copy} className="rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">{copied ? "Copied" : "Copy"}</button>
       </div>
