@@ -124,8 +124,7 @@ export default function Home() {
           ))}
         </ol>
         <p className="border-t border-ink px-4 py-3 text-sm text-muted-foreground">
-          Built on it: <Link href="/earn" className="text-foreground underline underline-offset-4 hover:no-underline">Earn</Link>, selling SOL puts and calls to the devnet pool.
-          Only a vanilla the requester sells executes on-chain; structures are quote and risk only.
+          Only a vanilla the requester sells executes on-chain; structures are quote only.
         </p>
       </Window>
     </div>

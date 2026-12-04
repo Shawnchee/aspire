@@ -40,7 +40,7 @@ export function LiveExample() {
       </div>
       <p className="px-2 py-2 text-[13px] text-muted-foreground">Paid each round, plus Jupiter Lend interest.</p>
       <Link
-        href="/earn"
+        href="/trade"
         className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:translate-y-px"
       >
         See what you&apos;d be paid <ArrowRight className="size-4" aria-hidden />

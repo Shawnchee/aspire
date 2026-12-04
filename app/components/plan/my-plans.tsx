@@ -58,7 +58,7 @@ export function MyPlans() {
         title="No plans yet"
         action={
           <Button asChild className="rounded-full">
-            <Link href="/earn">Start a plan</Link>
+            <Link href="/trade">Start a plan</Link>
           </Button>
         }
       >
