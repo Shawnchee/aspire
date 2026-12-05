@@ -263,10 +263,10 @@ test("ledger: bucket remaining, per-taker total, pending across buckets, window 
   const l = new LiquidityLedger(() => t, 900_000, 2000);
   const A = bucketKey(EXP, "put", 7200), B = bucketKey(EXP, "call", 7400);
   assert.equal(l.remainingCents(A), 2000);
-  assert.equal(l.reserve(A, "w1", 720, 100), true);
-  assert.equal(l.reserve(A, "w2", 720, 200), true);
-  assert.equal(l.reserve(A, "w1", 720, 300), false, "only 560 left");
-  assert.equal(l.reserve(A, "w1", 0, 1), false);
+  assert.notEqual(l.reserve(A, "w1", 720, 100), null);
+  assert.notEqual(l.reserve(A, "w2", 720, 200), null);
+  assert.equal(l.reserve(A, "w1", 720, 300), null, "only 560 left");
+  assert.equal(l.reserve(A, "w1", 0, 1), null);
   assert.deepEqual([l.remainingCents(A), l.takerCents(A, "w1"), l.takerCents(A, "w2"), l.remainingCents(B)], [560, 720, 720, 2000]);
   l.reserve(B, "w1", 100, 50);
   assert.deepEqual(l.pending(), { notionalCents: 1540, premiumMicro: 350 });
@@ -274,6 +274,21 @@ test("ledger: bucket remaining, per-taker total, pending across buckets, window 
   assert.equal(l.remainingCents(A), 560);
   t = 900_000; // exactly one window later: the fills have gone on-chain (or died)
   assert.deepEqual([l.remainingCents(A), l.pending()], [2000, { notionalCents: 0, premiumMicro: 0 }]);
+});
+
+test("ledger: an unused fill frees its liquidity at releaseAt; a confirmed one counts for the full window", () => {
+  let t = 0;
+  const l = new LiquidityLedger(() => t, 900_000, 2000);
+  const A = bucketKey(EXP, "put", 7200);
+  l.reserve(A, "walkaway", 720, 100, 420_000);
+  const used = l.reserve(A, "real", 720, 100, 420_000)!;
+  l.confirm(used);
+  t = 419_999;
+  assert.equal(l.remainingCents(A), 560);
+  t = 420_000;
+  assert.equal(l.remainingCents(A), 1280, "the walk-away fill is released; the confirmed one stays");
+  t = 900_000;
+  assert.equal(l.remainingCents(A), 2000);
 });
 
 test("route: signer endpoint, board signs only takeable cells, validates, and never touches the RFQ book", async () => {
@@ -446,15 +461,15 @@ test("a fresh board is signed every 30 s but shares the bucket: new cap = what i
   clock.t = T0;
 });
 
-test("liquidity returns after the window: a fill older than 15 minutes no longer counts", async () => {
+test("liquidity returns: a fill whose plan is never used frees up after the quote expires (+5 min)", async () => {
   reset();
   const app = mkApp();
   const s = cellAt(await getBoard(app), "put", 72);
   for (let i = 0; i < 2; i++) assert.equal((await take(app, s, { size: 0.13 })).status, 200); // 2 x $9.36
   assert.equal((await take(app, s, { size: 0.05 })).status, 409);
-  clock.t = T0 + 899_000;
+  clock.t = T0 + 60_000;
   assert.equal((await getBoard(app)).puts.find((c) => c.strike === 72)!.remainingUsd, 1.28);
-  clock.t = T0 + 931_000; // past the window, and a fresh board is signed
+  clock.t = T0 + 931_000; // unused fills released, and a fresh board is signed
   const b = await getBoard(app);
   assert.equal(b.puts.find((c) => c.strike === 72)!.remainingUsd, 20);
   assert.equal((await take(app, cellAt(b, "put", 72), { size: 0.05 })).status, 200);

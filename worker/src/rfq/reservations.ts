@@ -10,6 +10,8 @@ export interface Reservation {
   premiumMicro: number; // the same, exact whole micro-USD: what the keeper uses
   validUntil: number; // ms: the quote's firm deadline; the plan must be created by then
   takenAt: number; // ms
+  /** Called by the keeper when it uses this reservation (keeps the liquidity fill counted). */
+  onUse?: () => void;
 }
 
 // The plan must be CREATED before the quote's validUntil (+ a small slot-clock grace), else the signed price would be a free option

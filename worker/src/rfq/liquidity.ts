@@ -4,15 +4,19 @@
 // In memory only: a restart forgets it, and the pool's on-chain caps still hold.
 export const bucketKey = (expiry: number, type: "put" | "call", strikeCents: number) => `${expiry}|${type}|${strikeCents}`;
 
-interface Fill { bucket: string; taker: string; notionalCents: number; premiumMicro: number; at: number }
+// releaseAt: a fill whose plan never got used by the keeper frees its capacity then (quote validUntil + a few minutes), so a
+// reserve-and-walk-away can lock a bucket only briefly. confirm() (keeper used the reservation) keeps it for the full window.
+interface Fill { id: number; bucket: string; taker: string; notionalCents: number; premiumMicro: number; at: number; releaseAt: number; confirmed: boolean }
 
 export class LiquidityLedger {
   private fills: Fill[] = [];
+  private seq = 0;
   constructor(private now: () => number, private windowMs: number, readonly capCents: number) {}
 
   private live(): Fill[] {
     const t = this.now();
-    if (this.fills.some((f) => t - f.at >= this.windowMs)) this.fills = this.fills.filter((f) => t - f.at < this.windowMs);
+    const dead = (f: Fill) => t - f.at >= this.windowMs || (!f.confirmed && t >= f.releaseAt);
+    if (this.fills.some(dead)) this.fills = this.fills.filter((f) => !dead(f));
     return this.fills;
   }
 
@@ -38,9 +42,16 @@ export class LiquidityLedger {
   }
 
   /** Check the bucket has room and record the fill. Fully synchronous, so two concurrent takes can never both pass. */
-  reserve(bucket: string, taker: string, notionalCents: number, premiumMicro: number): boolean {
-    if (!(notionalCents > 0) || this.remainingCents(bucket) < notionalCents) return false;
-    this.fills.push({ bucket, taker, notionalCents, premiumMicro, at: this.now() });
-    return true;
+  reserve(bucket: string, taker: string, notionalCents: number, premiumMicro: number, releaseAt = Infinity): number | null {
+    if (!(notionalCents > 0) || this.remainingCents(bucket) < notionalCents) return null;
+    const id = ++this.seq;
+    this.fills.push({ id, bucket, taker, notionalCents, premiumMicro, at: this.now(), releaseAt, confirmed: false });
+    return id;
+  }
+
+  /** The keeper used this fill's reservation: keep counting it for the full window (until the pool's on-chain caps see it). */
+  confirm(id: number): void {
+    const f = this.fills.find((x) => x.id === id);
+    if (f) f.confirmed = true;
   }
 }
