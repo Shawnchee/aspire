@@ -62,8 +62,10 @@ export function startHedge(o: { sched: Scheduler; snapshots: SnapshotCache; pric
   const quoteTtlSecs = clampTtlSecs(readEnv("QUOTE_TTL_SECS"));
   log.info("board quote signer", { publicKey: signer.publicKey, ephemeral, quoteTtlSecs });
 
+  const envPos = (name: string) => { const n = Number(readEnv(name)); return Number.isFinite(n) && n > 0 ? n : undefined; };
+  const liquidityUsd = envPos("BOARD_LIQUIDITY_USD"), maxDriftBps = envPos("BOARD_MAX_DRIFT_BPS"), minTakeSol = envPos("BOARD_MIN_TAKE_SOL"), liquidityWindowSecs = envPos("BOARD_LIQUIDITY_WINDOW_SECS");
   const routes = aspireRoutes({
-    signer, quoteTtlSecs, sharedSecret: readEnv("WORKER_SHARED_SECRET"),
+    signer, quoteTtlSecs, liquidityUsd, maxDriftBps, minTakeSol, liquidityWindowSecs, sharedSecret: readEnv("WORKER_SHARED_SECRET"),
     keeper: () => keeper,
     pool: async () => (await o.snapshots.get().catch(() => o.snapshots.peek()))?.pool ?? null,
     spot: async () => keeper?.status().mark ?? (await phoenix.markPrice("SOL")).mark,

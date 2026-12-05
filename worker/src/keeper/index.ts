@@ -240,7 +240,7 @@ export class Keeper {
     const size = p.sizeTotal - p.sizeFilled;
     const res = takeReservation(p.owner, type, strike, size, p.createdAt === undefined ? undefined : p.createdAt * 1000);
     if (!res) return;
-    const floor = BigInt(Math.floor(res.premiumUsd * 1e6)).toString();
+    const floor = BigInt(res.premiumMicro).toString();
     r.final.proposal = { ...prop, strike: strike.toString(), size: size.toString(), expiry: res.expiry, premium_floor: floor, premium_start: floor, rationale: `${prop.rationale} [board quote: signed expiry and premium]` };
     log.info("round uses the signed board quote", { plan: p.pubkey, expiry: res.expiry, premiumUsd: res.premiumUsd, deskExpiry: prop.expiry, deskFloor: prop.premium_floor });
   }

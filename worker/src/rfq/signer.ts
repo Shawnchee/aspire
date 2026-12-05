@@ -9,7 +9,7 @@ const bs58 = utils.bytes.bs58;
 const PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 
-export const QUOTE_VERSION = 1;
+export const QUOTE_VERSION = 2;
 export const QUOTE_TTL_DEFAULT_SECS = 120;
 
 /** Quote validity in seconds from QUOTE_TTL_SECS, clamped to 30..300 (default 120). */
@@ -43,9 +43,13 @@ export class QuoteSigner {
     return new QuoteSigner(bytes.slice(0, 32));
   }
 
-  /** Sign a quote body (fills signer, v and asset into the returned quote). */
+  /** Sign a quote body (fills signer, v, asset and direction into the returned quote). */
   signQuote(q: Omit<SignedQuoteBody, "v" | "asset" | "signer" | "quoteId" | "direction"> & { quoteId?: string }): { quote: SignedQuoteBody; signature: string } {
-    const quote: SignedQuoteBody = { v: 1, asset: "SOL", quoteId: q.quoteId ?? randomUUID(), type: q.type, strike: q.strike, expiry: q.expiry, size: q.size, direction: "sell", premiumUsd: q.premiumUsd, validUntil: q.validUntil, signer: this.publicKey };
+    const quote: SignedQuoteBody = {
+      v: 2, asset: "SOL", quoteId: q.quoteId ?? randomUUID(), type: q.type, strike: q.strike, expiry: q.expiry, direction: "sell",
+      pricePerSolUsd: q.pricePerSolUsd, minSize: q.minSize, maxSize: q.maxSize, capNotionalUsd: q.capNotionalUsd, spotAtSign: q.spotAtSign,
+      validUntil: q.validUntil, signer: this.publicKey,
+    };
     const msg = quoteMessage(quote);
     if (msg === null) throw new Error("refusing to sign a non-canonical quote");
     return { quote, signature: bs58.encode(edSign(null, Buffer.from(msg), this.priv)) };
@@ -80,19 +84,16 @@ export function loadQuoteSigner(raw: string | undefined, forbiddenPubkeys: strin
 export interface StoredSigned {
   quote: SignedQuoteBody;
   signature: string;
-  /** (expiry, size) board this quote belongs to. */
+  /** Expiry board this quote belongs to. */
   boardKey: string;
-  takenAt: number | null;
-  /** Wallet that took it (base58), recorded at take time. */
-  taker: string | null;
 }
 
 /** Live quotes one board can hold: one signed rebuild per 30 s, 10 cells each, for the whole TTL, plus headroom. */
 export const signedQuotaPerBoard = (ttlSecs: number, cells = 10, rebuildSecs = 30) => Math.ceil(ttlSecs / rebuildSecs) * cells + cells;
 
 /**
- * Bounded store of issued board quotes. Only EXPIRED quotes are ever purged: a live quote (taken or not) is never evicted, so every
- * quote shown on a board stays takeable until its own validUntil. Each (expiry, size) board has a quota; when the quota or the store
+ * Bounded store of issued board quotes. Only EXPIRED quotes are ever purged: a live quote is never evicted, so every
+ * quote shown on a board stays takeable until its own validUntil. Each expiry board has a quota; when the quota or the store
  * is full of live quotes, add() refuses with a reason and the board is served with unsigned prices and that reason.
  */
 export class SignedQuoteStore {
@@ -111,7 +112,7 @@ export class SignedQuoteStore {
     if (this.m.size >= this.cap || this.count(boardKey) >= this.perBoard) this.purgeExpired();
     if (this.count(boardKey) >= this.perBoard) return { ok: false, reason: "this board's signed-quote quota is full of live quotes" };
     if (this.m.size >= this.cap) return { ok: false, reason: "the signed-quote store is full of live quotes" };
-    this.m.set(quote.quoteId, { quote, signature, boardKey, takenAt: null, taker: null });
+    this.m.set(quote.quoteId, { quote, signature, boardKey });
     return { ok: true };
   }
 

@@ -6,7 +6,8 @@ export interface Reservation {
   strike: number; // USD
   size: number; // SOL
   expiry: number; // unix secs
-  premiumUsd: number; // gross premium the pool pays
+  premiumUsd: number; // gross premium the pool pays (display)
+  premiumMicro: number; // the same, exact whole micro-USD: what the keeper uses
   validUntil: number; // ms: the quote's firm deadline; the plan must be created by then
   takenAt: number; // ms
 }
@@ -32,3 +33,11 @@ export function takeReservation(owner: string, type: "put" | "call", strikeMicro
     && BigInt(Math.round(r.strike * 1e6)) === strikeMicro && BigInt(Math.round(r.size * 1e9)) === sizeBase);
   return i < 0 ? null : items.splice(i, 1)[0]!;
 }
+
+/** True when this wallet already holds a live reservation for the same option and size (the keeper matches plans on these four fields). */
+export function hasReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now()): boolean {
+  return items.some((r) => r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS);
+}
+
+/** Test helper: forget every reservation. */
+export function clearReservations(): void { items.length = 0; }
