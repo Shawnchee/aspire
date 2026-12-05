@@ -50,8 +50,11 @@ export class LiquidityLedger {
   }
 
   /** The keeper used this fill's reservation: keep counting it for the full window (until the pool's on-chain caps see it). */
-  confirm(id: number): void {
-    const f = this.fills.find((x) => x.id === id);
-    if (f) f.confirmed = true;
+  /** Returns false if the fill was already released (its liquidity may be re-sold): the caller must not honour the signed price. */
+  confirm(id: number): boolean {
+    const f = this.live().find((x) => x.id === id);
+    if (!f) return false;
+    f.confirmed = true;
+    return true;
   }
 }

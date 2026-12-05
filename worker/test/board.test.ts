@@ -287,6 +287,7 @@ test("ledger: an unused fill frees its liquidity at releaseAt; a confirmed one c
   assert.equal(l.remainingCents(A), 560);
   t = 420_000;
   assert.equal(l.remainingCents(A), 1280, "the walk-away fill is released; the confirmed one stays");
+  assert.equal(l.confirm(1), false, "a released fill cannot be confirmed later");
   t = 900_000;
   assert.equal(l.remainingCents(A), 2000);
 });

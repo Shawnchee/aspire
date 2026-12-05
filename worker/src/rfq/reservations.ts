@@ -11,7 +11,7 @@ export interface Reservation {
   validUntil: number; // ms: the quote's firm deadline; the plan must be created by then
   takenAt: number; // ms
   /** Called by the keeper when it uses this reservation (keeps the liquidity fill counted). */
-  onUse?: () => void;
+  onUse?: () => boolean;
 }
 
 // The plan must be CREATED before the quote's validUntil (+ a small slot-clock grace), else the signed price would be a free option
