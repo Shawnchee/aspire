@@ -21,7 +21,7 @@ const ROUTES: Record<string, { path: string; params?: Record<string, (v: string 
   "hedge/status": { path: "/v1/hedge/status" },
   "hedge/fills": { path: "/v1/hedge/fills", params: { limit: intIn(1, 500) } },
   "hedge/history": { path: "/v1/hedge/history", params: { limit: intIn(1, 5000) } },
-  board: { path: "/v1/board", params: { expiry: intIn(1_600_000_000, 4_102_444_800), size: posNum } },
+  board: { path: "/v1/board", params: { expiry: intIn(1_600_000_000, 4_102_444_800) } },
   "board/best": { path: "/v1/board/best", params: { size: posNum } },
   "board/signer": { path: "/v1/board/signer" },
   quote: {
@@ -63,20 +63,22 @@ function rfqBody(b: unknown): string | null {
   });
 }
 
-/** Rebuild a board-take body from known fields only (quote, signature, taker); the worker verifies the signature and every value. */
+/** Rebuild a board-take body from known fields only (quote, signature, taker, size); the worker verifies the signature and every value. */
 function boardTakeBody(b: unknown): string | null {
   if (!b || typeof b !== "object") return null;
-  const o = b as { quote?: unknown; signature?: unknown; taker?: unknown };
-  if (!o.quote || typeof o.quote !== "object" || typeof o.signature !== "string" || typeof o.taker !== "string") return null;
+  const o = b as { quote?: unknown; signature?: unknown; taker?: unknown; size?: unknown };
+  if (!o.quote || typeof o.quote !== "object" || typeof o.signature !== "string" || typeof o.taker !== "string" || typeof o.size !== "number") return null;
   const q = o.quote as Record<string, unknown>;
   return JSON.stringify({
     quote: {
       v: q.v, quoteId: String(q.quoteId ?? ""), asset: String(q.asset ?? ""), type: String(q.type ?? ""), strike: Number(q.strike),
-      expiry: Number(q.expiry), size: Number(q.size), direction: String(q.direction ?? ""), premiumUsd: Number(q.premiumUsd),
+      expiry: Number(q.expiry), direction: String(q.direction ?? ""), pricePerSolUsd: Number(q.pricePerSolUsd), minSize: Number(q.minSize),
+      maxSize: Number(q.maxSize), capNotionalUsd: Number(q.capNotionalUsd), spotAtSign: Number(q.spotAtSign),
       validUntil: Number(q.validUntil), signer: String(q.signer ?? ""),
     },
     signature: o.signature.slice(0, 200),
     taker: o.taker.slice(0, 64),
+    size: o.size,
   });
 }
 
@@ -89,7 +91,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ path: string[]
   }
   if (path.length === 2 && path[0] === "board" && path[1] === "take") {
     const body = boardTakeBody(await req.json().catch(() => null));
-    if (!body) return Response.json({ error: "body must be { quote, signature, taker }" }, { status: 400 });
+    if (!body) return Response.json({ error: "body must be { quote, signature, taker, size }" }, { status: 400 });
     const ip = clientIp(req); // the worker rate-limits take attempts per client IP
     return forward("/v1/board/take", { method: "POST", body, headers: { "content-type": "application/json", ...(ip ? { "X-Client-IP": ip } : {}) } });
   }
