@@ -30,7 +30,7 @@ Built for the Solana **Perps and Prediction Markets** hackathon (Dec 2026). Opti
 
 **What's in v1**
 - **Pricing:** the median implied volatility from Deribit, OKX, Bybit and Binance (at least two venues must agree), turned into a price with Black-Scholes.
-- **Board:** signed firm quotes for single SOL puts and calls (Ed25519, valid 2 min, honoured by the worker). Sell reserves one and opens the devnet plan from your wallet.
+- **Board:** signed liquidity for single SOL puts and calls: one price per SOL and about $20 to fill per strike, open to many sellers at any size from 0.05 to 1 SOL (Ed25519, valid 2 min, honoured off-chain by the worker, not the program). Sell reserves your size and opens the devnet plan from your wallet.
 - **RFQ:** firm 30 s quotes for a vanilla, vertical spread, butterfly, condor or iron condor.
 - **Market-maker pool:** takes the other side on devnet. The keeper delta-hedges it every 5 s with SOL-PERP, simulated at Phoenix mainnet prices.
 - **Integration:** the same functions through the API, the SDK and the MCP server.
