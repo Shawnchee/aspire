@@ -92,16 +92,12 @@ export class AspireClient {
     return this.send<RfqAccept>("POST", `/v1/rfq/${encodeURIComponent(id)}/accept`);
   }
 
-  /** Standing quote board: signed firm "sell to the pool" quotes for puts and calls at one listed expiry. Without `expiry` the worker picks the one with the most takeable cells. */
+  /** Standing board: signed "sell to the pool" liquidity (a price per SOL and a cap per strike) for puts and calls at one listed expiry. Without `expiry` the worker picks the one with the most takeable cells. */
   board(p: BoardParams = {}): Promise<Board> {
     const qs = new URLSearchParams();
     if (p.expiry !== undefined) {
       if (!Number.isFinite(p.expiry) || p.expiry <= 0) throw new Error("board: expiry must be a positive number");
       qs.set("expiry", String(Math.trunc(p.expiry)));
-    }
-    if (p.size !== undefined) {
-      if (!Number.isFinite(p.size) || p.size <= 0) throw new Error("board: size must be a positive number");
-      qs.set("size", String(p.size));
     }
     const q = qs.toString();
     return this.get<Board>(`/v1/board${q ? `?${q}` : ""}`);
@@ -119,14 +115,16 @@ export class AspireClient {
   }
 
   /**
-   * Take a signed board quote at exactly its signed price (no re-pricing). First taker wins; the quote is single use. `taker` is the wallet the plan is for.
-   * Returns the devnet plan; signs nothing. Errors: 401 bad signature, 410 expired, 409 already taken or the pool cannot take it now.
+   * Take part of a signed quote's liquidity at exactly its signed price per SOL (no re-pricing). Many wallets can take the same quote until the strike's liquidity is used.
+   * `size` is SOL in whole 0.01 lots within the quote's minSize..maxSize; `taker` is the wallet the plan is for. Returns the devnet plan; signs nothing.
+   * Errors: 400 bad size, 401 bad signature, 410 expired, 409 liquidity used, price moved too far, wallet share reached, or the pool cannot take it now.
    */
   takeBoard(p: BoardTakeParams): Promise<BoardTake> {
     if (!p || typeof p.signature !== "string" || !p.signature) throw new Error("takeBoard: signature is required");
     if (!p.quote || typeof p.quote.quoteId !== "string") throw new Error("takeBoard: quote is required");
     if (typeof p.taker !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(p.taker)) throw new Error("takeBoard: taker must be a base58 wallet public key");
-    return this.send<BoardTake>("POST", "/v1/board/take", { quote: p.quote, signature: p.signature, taker: p.taker });
+    if (typeof p.size !== "number" || !Number.isFinite(p.size) || p.size <= 0) throw new Error("takeBoard: size must be a positive number of SOL");
+    return this.send<BoardTake>("POST", "/v1/board/take", { quote: p.quote, signature: p.signature, taker: p.taker, size: p.size });
   }
 
   private get<T>(path: string): Promise<T> {

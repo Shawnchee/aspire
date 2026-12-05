@@ -52,10 +52,12 @@ export function boardLine(b: Board): string {
   const cells = [...b.puts, ...b.calls];
   const signed = cells.filter((c) => c.quote).length;
   const row = (c: Board["puts"][number]) =>
-    `${c.type} ${usd(c.strike)}: ${c.premiumUsd === null ? "unpriced" : `you receive ${usd(c.premiumUsd)}`}` +
-    (c.quote ? ` (signed, firm until ${new Date(c.quote.validUntil).toISOString()})` : ` (not takeable: ${c.reasons.join("; ") || "no reason given"})`);
+    `${c.type} ${usd(c.strike)}: ${c.pricePerSolUsd === null ? "unpriced" : `you receive ${usd(c.pricePerSolUsd)} per SOL`}` +
+    (c.quote
+      ? ` (signed, take ${c.minSize} to ${c.maxSize} SOL, ${usd(c.remainingUsd)} of ${usd(c.capUsd)} liquidity left, firm until ${new Date(c.quote.validUntil).toISOString()})`
+      : ` (not takeable: ${c.reasons.join("; ") || "no reason given"})`);
   return (
-    `Board for ${new Date(b.expiry * 1000).toISOString()}, ${b.size} SOL, spot ${usd(b.spot)}, signer ${b.signer}: ${signed}/${cells.length} cells have a signed firm quote.` +
+    `Board for ${new Date(b.expiry * 1000).toISOString()}, spot ${usd(b.spot)}, signer ${b.signer}: ${signed}/${cells.length} strikes have signed liquidity (${usd(b.liquidityUsd)} of notional per strike, price must stay within ${b.maxDriftBps / 100}% of spot at signing).` +
     `${b.notice ? ` Notice: ${b.notice}.` : ""}\n` +
     cells.map(row).join("\n")
   );
@@ -117,26 +119,26 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
     {
       title: "Aspire standing quote board",
       description:
-        "Standing board of 'sell to the pool' quotes for SOL puts (below spot) and calls (above spot) at one listed expiry. Each cell the pool would take is a firm quote " +
-        "signed by Aspire's quote key at a fixed price (valid about 120 s); the worker honours it off-chain, the on-chain program does not check the signature yet. " +
-        "Take one by passing its `quote` and `signature` from the JSON to take_board_quote. Only sizes 0.1, 0.25, 0.5 and 1 SOL are signed. Without an expiry, the one with the most takeable cells is used. Refused or unpriced cells carry the reason. Use request_rfq for custom structures. " + NOTE,
+        "Standing board of 'sell to the pool' liquidity for SOL puts (below spot) and calls (above spot) at one listed expiry. Each strike the pool would take carries a quote " +
+        "signed by Aspire's quote key: one price per SOL and a liquidity cap (about 20 USDC of notional per strike), valid about 120 s. Many wallets can take it, at any size from minSize to maxSize, until the strike's liquidity is used. " +
+        "The worker honours the signed price off-chain; the on-chain program does not check the signature. Take some by passing a cell's `quote` and `signature` from the JSON, plus a size, to take_board_quote. " +
+        "Without an expiry, the one with the most takeable cells is used. Refused or unpriced cells carry the reason. Use request_rfq for custom structures. " + NOTE,
       inputSchema: {
         expiry_unix_secs: z.number().int().positive().optional().describe("Listed expiry as unix seconds (default: the listed expiry with the most takeable cells)"),
-        size: z.number().positive().optional().describe("SOL per option, 0.01 to 10 (default 0.1)"),
       },
       annotations: READ_ONLY,
     },
-    ({ expiry_unix_secs, size }) =>
+    ({ expiry_unix_secs }) =>
       run(async () => {
-        const b = await client.board({ expiry: expiry_unix_secs, size });
+        const b = await client.board({ expiry: expiry_unix_secs });
         return { content: [{ type: "text", text: `${boardLine(b)}\n\n${json(b)}` }] };
       }),
   );
 
   const signedQuote = z.object({
-    v: z.literal(1), quoteId: z.string(), asset: z.literal("SOL"), type: z.enum(["put", "call"]), strike: z.number().positive(),
-    expiry: z.number().int().positive(), size: z.number().positive(), direction: z.literal("sell"), premiumUsd: z.number().positive(),
-    validUntil: z.number().int().positive(), signer: z.string(),
+    v: z.literal(2), quoteId: z.string(), asset: z.literal("SOL"), type: z.enum(["put", "call"]), strike: z.number().positive(),
+    expiry: z.number().int().positive(), direction: z.literal("sell"), pricePerSolUsd: z.number().positive(), minSize: z.number().positive(), maxSize: z.number().positive(),
+    capNotionalUsd: z.number().positive(), spotAtSign: z.number().positive(), validUntil: z.number().int().positive(), signer: z.string(),
   });
 
   server.registerTool(
@@ -144,21 +146,23 @@ export function createServer(opts: { apiUrl?: string; client?: AspireClient } = 
     {
       title: "Take a signed Aspire board quote",
       description:
-        "Take a signed board quote at exactly its signed price (no re-pricing). Pass the `quote` object and `signature` exactly as get_board returned them. " +
-        "Also pass `taker`, the wallet the plan is for (not proven by a wallet signature yet). Single use, first taker wins; fails with 401 if the signature or any field is wrong, 410 if expired, 409 if already taken or the pool cannot take it now. " +
+        "Take part of a signed board quote's liquidity at exactly its signed price per SOL (no re-pricing). Pass the `quote` object and `signature` exactly as get_board returned them, and a `size` in SOL. " +
+        "Also pass `taker`, the wallet the plan is for (not proven by a wallet signature yet). Many wallets can take the same quote; each take uses up liquidity. Fails with 400 if the size is not a whole 0.01 within minSize..maxSize, 401 if the signature or any field is wrong, 410 if expired, " +
+        "409 if the liquidity is used, SOL moved too far since signing, the wallet reached its share, or the pool cannot take it now. " +
         "Returns the devnet plan to create (the plan's minimum premium is the signed price in whole bps per day, rounded down; the note says so); signs nothing. " + NOTE,
       inputSchema: {
         quote: signedQuote.describe("The signed quote object from get_board"),
         signature: z.string().min(1).describe("Base58 signature from get_board"),
         taker: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/).describe("Base58 public key of the wallet that will create the plan"),
+        size: z.number().positive().describe("SOL to sell, a whole number of 0.01 within the quote's minSize and maxSize"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ quote, signature, taker }) =>
+    ({ quote, signature, taker, size }) =>
       run(async () => {
-        const a = await client.takeBoard({ quote, signature, taker });
+        const a = await client.takeBoard({ quote, signature, taker, size });
         const p = a.next.plan;
-        return { content: [{ type: "text", text: `Taken at the signed price: you receive ${usd(a.quote.premiumUsd)} for ${p.size} SOL ${a.quote.type} ${usd(p.strike)}. Next on devnet: a ${p.side} plan at ${usd(p.strike)} for ${p.size} SOL (min premium ${p.minPremiumBpsPerDay} bps/day). ${a.next.priceNote} ${a.next.note}\n\n${json(a)}` }] };
+        return { content: [{ type: "text", text: `Taken at the signed price: you receive ${usd(a.premiumUsd)} for ${p.size} SOL ${a.quote.type} ${usd(p.strike)}. ${usd(a.remainingUsd)} of liquidity is left at this strike. Next on devnet: a ${p.side} plan at ${usd(p.strike)} for ${p.size} SOL (min premium ${p.minPremiumBpsPerDay} bps/day). ${a.next.priceNote} ${a.next.note}\n\n${json(a)}` }] };
       }),
   );
 

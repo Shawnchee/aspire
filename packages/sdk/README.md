@@ -37,20 +37,20 @@ if (q.execution.onchain) await aspire.acceptRfq(q.id); // returns the devnet pla
 ```
 Only a vanilla the requester sells executes on-chain (devnet). Spreads, butterflies and condors are quote and risk only.
 
-### Standing board (signed one-click quotes)
+### Standing board (signed liquidity)
 ```ts
 import { AspireClient, verifyQuote } from "@aspire/sdk";
-const b = await aspire.board({ size: 0.1 });           // expiry optional: defaults to the listed expiry with the most takeable cells
-const cell = b.puts.find((c) => c.quote);               // puts below spot, calls above; premiumUsd = what you receive, exactly
+const b = await aspire.board();                         // expiry optional: defaults to the listed expiry with the most takeable cells
+const cell = b.puts.find((c) => c.quote);               // puts below spot, calls above; pricePerSolUsd = what you receive per SOL
 if (cell) {
   const { publicKey } = await aspire.boardSigner();
   if (await verifyQuote(cell.quote!, cell.signature!, publicKey)) {   // proves the quote came from Aspire
-    const t = await aspire.takeBoard({ quote: cell.quote!, signature: cell.signature!, taker: walletPubkey }); // exact signed price, no re-pricing
-    t.next.plan; t.next.priceNote;                        // devnet plan; signs nothing
+    const t = await aspire.takeBoard({ quote: cell.quote!, signature: cell.signature!, taker: walletPubkey, size: 0.1 }); // whole 0.01 lots, minSize..maxSize
+    t.premiumUsd; t.remainingUsd; t.next.plan; t.next.priceNote;      // exact payout, liquidity left, devnet plan; signs nothing
   }
 }
 ```
-Each takeable cell is a firm quote **signed by Aspire's quote key** at a fixed price, valid until `quote.validUntil` (120 s by default). The signature proves the quote came from Aspire's worker. **The worker honours it off-chain; the on-chain options program does not check the signature yet.** A quote is single use (first taker wins) and the pool's capacity is re-checked at take time (409 if it cannot take it now); it is never re-priced. Refused or unpriceable cells have `reasons` and no signature. `next.plan.minPremiumBpsPerDay` is the signed price in whole bps of notional per day (rounded down), because the plan cannot encode an exact USD price; `priceNote` says so. `taker` is the wallet the plan is for; it is not yet proven by a wallet signature, and anyone who sees a board can take a quote first. Only sizes 0.1, 0.25, 0.5 and 1 SOL are signed. `verifyQuote` checks the quote is canonical, then the signature, using Web Crypto Ed25519 (Node 20+, modern browsers); the message builder is shared with the worker (`@aspire/shared/quote`).
+Each takeable strike has one quote **signed by Aspire's quote key**: a price per SOL and a liquidity cap (20 USDC of notional per strike by default). Many wallets can take it, at any whole-lot size from `minSize` (0.05) to `maxSize` (at most 1 SOL), until the strike's liquidity is used (`remainingUsd` on the cell; 409 `liquidity used` when it does not fit). A take pays `floor(pricePerSolUsd x size)` to the micro-USD. The signature proves the quote came from Aspire's worker. **The worker honours it off-chain; the on-chain options program does not check the signature.** At take time the worker refuses (409) if SOL moved more than `maxDriftBps` (50 = 0.5%) since signing, if one wallet would hold more than half a strike, or if the pool cannot take it now; it never re-prices. Refused or unpriceable cells have `reasons` and no signature. `next.plan.minPremiumBpsPerDay` is the price in whole bps of notional per day (rounded down), because the plan cannot encode an exact USD price; `priceNote` says so. `taker` is the wallet the plan is for; it is not yet proven by a wallet signature. `verifyQuote` checks the quote is canonical, then the signature, using Web Crypto Ed25519 (Node 20+, modern browsers); the message builder is shared with the worker (`@aspire/sdk` re-exports it from `@aspire/shared/quote`). Quotes are `v: 2`; v1 single-use quotes no longer exist.
 
 ## Optional: `@aspire/sdk/solana`
 

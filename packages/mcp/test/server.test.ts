@@ -39,12 +39,12 @@ let api: Server;
 let client: Client;
 
 const WALLET = "11111111111111111111111111111111";
-const SQ = { v: 1, quoteId: "6f1c2a3b-0d4e-4f5a-8b9c-1d2e3f4a5b6c", asset: "SOL", type: "put", strike: 72, expiry: 1796803200, size: 0.1, direction: "sell", premiumUsd: 0.1481, validUntil: 1796000120000, signer: "SIGNER1" };
-const TAKE = { quote: SQ, signature: "SIG1", takenAt: 1796000000000, next: { network: "devnet", plan: { side: "buy", strike: 72, size: 0.1, expiry: 1796803200, premiumUsd: 0.1481, minPremiumBpsPerDay: 25 }, priceNote: "Rounded down to whole bps.", note: "n." } };
+const SQ = { v: 2, quoteId: "6f1c2a3b-0d4e-4f5a-8b9c-1d2e3f4a5b6c", asset: "SOL", type: "put", strike: 72, expiry: 1796803200, direction: "sell", pricePerSolUsd: 1.481, minSize: 0.05, maxSize: 0.27, capNotionalUsd: 20, spotAtSign: 72.3, validUntil: 1796000120000, signer: "SIGNER1" };
+const TAKE = { quote: SQ, signature: "SIG1", takenAt: 1796000000000, size: 0.1, premiumUsd: 0.1481, remainingUsd: 12.8, next: { network: "devnet", plan: { side: "buy", strike: 72, size: 0.1, expiry: 1796803200, premiumUsd: 0.1481, minPremiumBpsPerDay: 25 }, priceNote: "Rounded down to whole bps.", note: "n." } };
 const BOARD = {
-  expiry: 1796803200, spot: 72.3, size: 0.1, generatedAt: 1796000000000, signer: "SIGNER1", refreshAt: 1796000030000,
-  puts: [{ type: "put", strike: 72, premiumUsd: 0.1481, accepted: true, reasons: [], deltaSol: 0.046, quote: SQ, signature: "SIG1" }],
-  calls: [{ type: "call", strike: 74, premiumUsd: 0.0937, accepted: false, reasons: ["open notional cap"], deltaSol: -0.037 }, { type: "call", strike: 76, premiumUsd: null, accepted: false, reasons: ["need ≥2 venues"], deltaSol: null }],
+  expiry: 1796803200, spot: 72.3, generatedAt: 1796000000000, signer: "SIGNER1", liquidityUsd: 20, maxDriftBps: 50, refreshAt: 1796000030000,
+  puts: [{ type: "put", strike: 72, pricePerSolUsd: 1.481, accepted: true, reasons: [], capUsd: 20, remainingUsd: 12.8, minSize: 0.05, maxSize: 0.17, quote: SQ, signature: "SIG1" }],
+  calls: [{ type: "call", strike: 74, pricePerSolUsd: 0.937, accepted: false, reasons: ["open notional cap"], capUsd: 20, remainingUsd: 20, minSize: 0.05, maxSize: 0.27 }, { type: "call", strike: 76, pricePerSolUsd: null, accepted: false, reasons: ["need ≥2 venues"], capUsd: 20, remainingUsd: 20, minSize: 0.05, maxSize: 0.26 }],
 };
 let lastTakeBody = "";
 
@@ -107,29 +107,29 @@ test("request_rfq POSTs /v1/rfq and states the quote-only limit", async () => {
 });
 
 test("get_board calls /v1/board and lists takeable, refused and unpriced cells", async () => {
-  const r = await client.callTool({ name: "get_board", arguments: { size: 0.1, expiry_unix_secs: 1796803200 } });
+  const r = await client.callTool({ name: "get_board", arguments: { expiry_unix_secs: 1796803200 } });
   assert.ok(!r.isError, text(r));
   const lines = text(r).split("\n");
-  assert.match(lines[0], /1\/3 cells have a signed firm quote/);
-  assert.match(lines[1], /put \$72\.00: you receive \$0\.15 \(signed, firm until 2026-/);
-  assert.match(lines[2], /call \$74\.00: you receive \$0\.09 \(not takeable: open notional cap\)/);
+  assert.match(lines[0], /1\/3 strikes have signed liquidity \(\$20\.00 of notional per strike, price must stay within 0\.5% of spot/);
+  assert.match(lines[1], /put \$72\.00: you receive \$1\.48 per SOL \(signed, take 0\.05 to 0\.17 SOL, \$12\.80 of \$20\.00 liquidity left, firm until 2026-/);
+  assert.match(lines[2], /call \$74\.00: you receive \$0\.94 per SOL \(not takeable: open notional cap\)/);
   assert.match(lines[3], /unpriced \(not takeable: need ≥2 venues\)/);
-  assert.ok(seen.includes("/v1/board?expiry=1796803200&size=0.1"));
+  assert.ok(seen.includes("/v1/board?expiry=1796803200"));
 });
 
 test("take_board_quote POSTs the signed quote and reports the signed price and plan", async () => {
-  const r = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "SIG1", taker: WALLET } });
+  const r = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "SIG1", taker: WALLET, size: 0.1 } });
   assert.ok(!r.isError, text(r));
-  assert.deepEqual(JSON.parse(lastTakeBody), { quote: SQ, signature: "SIG1", taker: WALLET });
-  assert.match(text(r), /Taken at the signed price: you receive \$0\.15 for 0\.1 SOL put \$72\.00.*buy plan at \$72\.00.*25 bps\/day.*Rounded down/);
-  const bad = await client.callTool({ name: "take_board_quote", arguments: { quote: { ...SQ, premiumUsd: -1 }, signature: "x", taker: WALLET } });
+  assert.deepEqual(JSON.parse(lastTakeBody), { quote: SQ, signature: "SIG1", taker: WALLET, size: 0.1 });
+  assert.match(text(r), /Taken at the signed price: you receive \$0\.15 for 0\.1 SOL put \$72\.00\. \$12\.80 of liquidity is left.*buy plan at \$72\.00.*25 bps\/day.*Rounded down/);
+  const bad = await client.callTool({ name: "take_board_quote", arguments: { quote: { ...SQ, pricePerSolUsd: -1 }, signature: "x", taker: WALLET, size: 0.1 } });
   assert.equal(bad.isError, true);
-  const noTaker = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x" } });
+  const noTaker = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x", size: 0.1 } });
   assert.equal(noTaker.isError, true);
-  const badWallet = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x", taker: "nope" } });
+  const badWallet = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x", taker: "nope", size: 0.1 } });
   assert.equal(badWallet.isError, true);
-  void 0;
-  assert.equal(bad.isError, true);
+  const noSize = await client.callTool({ name: "take_board_quote", arguments: { quote: SQ, signature: "x", taker: WALLET } });
+  assert.equal(noSize.isError, true);
 });
 
 test("get_quote calls /v1/quote and returns summary + JSON", async () => {

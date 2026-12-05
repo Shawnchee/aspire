@@ -225,70 +225,86 @@ export interface RfqAccept {
   next: { network: "devnet"; plan: { side: "buy" | "sell"; strike: number; size: number; expiry: number }; note: string };
 }
 
-// ---------------- Standing board (signed firm quotes) ----------------
-/** GET /v1/board query. Both optional: expiry must be a listed one (default: the listed expiry with the most takeable cells); size 0.01 to 10 SOL in 0.01 lots, default 0.1. */
+// ---------------- Standing board (signed liquidity) ----------------
+/** GET /v1/board query. `expiry` must be a listed one (default: the listed expiry with the most takeable cells). */
 export interface BoardParams {
   /** unix secs */
   expiry?: number;
-  /** SOL per option */
-  size?: number;
 }
 
-/** A firm quote signed by Aspire's quote key. `strike` and `size` are whole cents / 0.01-SOL lots and `premiumUsd` whole micro-USD (the signed message uses these integers). Honoured by the worker off-chain until `validUntil`; the on-chain program does not check the signature yet. */
+/**
+ * A quote signed by Aspire's quote key: one price per SOL and a liquidity cap, takeable by many wallets at any whole-lot size
+ * from `minSize` to `maxSize` until its strike's liquidity is used. `strike`, sizes, `capNotionalUsd` and `spotAtSign` are whole cents / 0.01-SOL lots
+ * and `pricePerSolUsd` whole micro-USD (the signed message uses these integers). Honoured by the worker off-chain until `validUntil`; the on-chain program does not check the signature.
+ */
 export interface SignedQuote {
-  v: 1;
+  v: 2;
   quoteId: string;
   asset: "SOL";
   type: OptionSide;
   strike: number;
   /** unix secs */
   expiry: number;
-  /** SOL */
-  size: number;
   /** The requester sells the option to Aspire's pool. */
   direction: "sell";
-  /** USD the requester receives, exactly. */
-  premiumUsd: number;
+  /** USD per SOL the requester receives, exactly. A take of `size` SOL pays floor(pricePerSolUsd x size) to the micro-USD. */
+  pricePerSolUsd: number;
+  /** SOL: smallest and largest single take. */
+  minSize: number;
+  maxSize: number;
+  /** USD of notional (strike x size) left in this strike's liquidity when signed. */
+  capNotionalUsd: number;
+  /** SOL spot in USD when signed; a take is refused if spot has moved more than the board's `maxDriftBps` since. */
+  spotAtSign: number;
   /** unix ms */
   validUntil: number;
   /** Signer public key, base58. */
   signer: string;
 }
 
-/** POST /v1/board/take body: a quote and signature exactly as returned by the board. */
+/** POST /v1/board/take body: a quote and signature exactly as returned by the board, plus the size to take. */
 export interface BoardTakeParams {
   quote: SignedQuote;
   /** base58 Ed25519 signature */
   signature: string;
   /** Base58 public key of the wallet that will create the plan. */
   taker: string;
+  /** SOL, a whole number of 0.01 lots between the quote's `minSize` and `maxSize`. */
+  size: number;
 }
 
 /** One "sell to the pool" cell. `quote` + `signature` exist only when the pool would take it (and the signed store had room). */
 export interface BoardCell {
   type: OptionSide;
   strike: number;
-  /** USD the requester receives; null when the pricer could not price this cell (see `reasons`). */
-  premiumUsd: number | null;
+  /** USD per SOL the requester receives; null when the pricer could not price this cell (see `reasons`). */
+  pricePerSolUsd: number | null;
   /** true only if the pool would take it now. */
   accepted: boolean;
-  /** Pool refusal or pricing failure; empty when accepted. */
+  /** Pool refusal or pricing failure; empty when accepted. "liquidity used" means this strike has no room left for the minimum take. */
   reasons: string[];
-  /** Requester delta in SOL for this size; null when unpriced. */
-  deltaSol: number | null;
+  /** Liquidity per strike and what is left now, USD of notional. */
+  capUsd: number;
+  remainingUsd: number;
+  /** SOL: smallest and largest single take. */
+  minSize: number;
+  maxSize: number;
   quote?: SignedQuote;
   signature?: string;
 }
 
-/** Standing board: puts below spot and calls above it. Quotes are re-signed about every 30 s; each stays takeable until its own `validUntil`. */
+/** Standing board: puts below spot and calls above it. Quotes are re-signed about every 30 s; each stays takeable until its own `validUntil`, and all of them draw on the same per-strike liquidity. */
 export interface Board {
   expiry: number;
   spot: number;
-  size: number;
   /** unix ms */
   generatedAt: number;
   /** Signer public key (base58). */
   signer: string;
+  /** Liquidity per strike in USD of notional. */
+  liquidityUsd: number;
+  /** Largest spot move (bps) a take tolerates since signing. */
+  maxDriftBps: number;
   /** unix ms; a fresh set is signed after this. */
   refreshAt: number;
   /** Set when quotes could not be signed (for example the signed store is full). */
@@ -297,7 +313,7 @@ export interface Board {
   calls: BoardCell[];
 }
 
-/** POST /v1/board/take result. `next.plan.premiumUsd` is the signed price; `minPremiumBpsPerDay` is that price in whole bps per day (rounded down). */
+/** POST /v1/board/take result. `next.plan.premiumUsd` is the signed price for `size`; `minPremiumBpsPerDay` is that price in whole bps per day (rounded down). */
 export interface BoardTake {
   quote: SignedQuote;
   signature: string;
@@ -305,6 +321,12 @@ export interface BoardTake {
   taker: string;
   /** unix ms */
   takenAt: number;
+  /** SOL taken. */
+  size: number;
+  /** USD the requester receives for `size`, exactly floor(pricePerSolUsd x size) in micro-USD. */
+  premiumUsd: number;
+  /** USD of notional left in this strike's liquidity after this take. */
+  remainingUsd: number;
   next: {
     network: "devnet";
     plan: { owner: string; side: "buy" | "sell"; strike: number; size: number; expiry: number; premiumUsd: number; minPremiumBpsPerDay: number };
