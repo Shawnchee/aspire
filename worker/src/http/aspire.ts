@@ -1,5 +1,5 @@
 // Aspire public API (docs/perps-hackathon/API.md): read routes plus RFQ quotes, CORS open, no secret. Nothing here signs a transaction.
-import { addReservation, replaceReservation } from "../rfq/reservations.js";
+import { addReservation, hasReservation, replaceReservation } from "../rfq/reservations.js";
 // A reserved fill whose plan the keeper never uses frees its liquidity this long after the quote expired.
 const UNUSED_FILL_RELEASE_MS = 5 * 60_000;
 import { Hono } from "hono";
@@ -280,9 +280,10 @@ export function aspireRoutes(d: AspireDeps) {
       const bps = Math.round((Math.abs(ctx.spot - quote.spotAtSign) / quote.spotAtSign) * 10_000);
       return c.json({ error: `SOL moved ${bps} bps since this quote was signed (limit ${maxDriftBps}); fetch the board again` }, 409);
     }
-    // A retry from the same wallet for the same option and size (its first transaction failed) replaces the older take,
-    // freeing its liquidity before the capacity checks below, so the retry is not refused or double-counted.
-    replaceReservation(taker, quote.type, quote.strike, size, now());
+    // A retry from the same wallet for the same option, expiry and size (its first transaction failed) replaces the older take.
+    // Same strike and size means the same notional, so its fill is credited in the checks below, and the old take is only
+    // replaced once every check has passed (right before the new reservation), never on a refused retry.
+    const retake = hasReservation(taker, quote.type, quote.strike, size, now(), quote.expiry);
     const strikeCents = cents(quote.strike);
     const cap = ctx.poolCheck(quote.type, quote.strike, size, quote.expiry);
     if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
@@ -292,10 +293,12 @@ export function aspireRoutes(d: AspireDeps) {
     if (cap.premiumUsd === null || premiumMicro > Math.round(cap.premiumUsd * 1e6) + 1) return c.json({ error: "the pool's own price is now below the signed price; fetch the board again" }, 409);
     const notionalCents = takeNotionalCents(strikeCents, lots);
     const h = ctx.headroom();
-    if (notionalCents / 100 > h.notionalUsd + 1e-9) return c.json({ error: "the pool has no room left for this size now" }, 409);
-    if (premiumMicro / 1e6 > h.premiumUsd + 1e-9) return c.json({ error: "the pool's premium spend limit leaves no room for this size now" }, 409);
+    const credit = retake ? notionalCents : 0, creditPremium = retake ? premiumMicro : 0; // the older take this one replaces
+    if ((notionalCents - credit) / 100 > h.notionalUsd + 1e-9) return c.json({ error: "the pool has no room left for this size now" }, 409);
+    if ((premiumMicro - creditPremium) / 1e6 > h.premiumUsd + 1e-9) return c.json({ error: "the pool's premium spend limit leaves no room for this size now" }, 409);
     const bucket = bucketOf(quote.expiry, quote.type, quote.strike);
-    if (ledger.takerCents(bucket, taker) + notionalCents > Math.floor((ledger.capCents * takerShareBps) / 10_000)) return c.json({ error: `one wallet may take at most ${takerShareBps / 100}% of a strike's liquidity` }, 409);
+    if (ledger.takerCents(bucket, taker) - credit + notionalCents > Math.floor((ledger.capCents * takerShareBps) / 10_000)) return c.json({ error: `one wallet may take at most ${takerShareBps / 100}% of a strike's liquidity` }, 409);
+    if (retake) replaceReservation(taker, quote.type, quote.strike, size, quote.expiry, now()); // every check passed: free the old fill
     const fillId = ledger.reserve(bucket, taker, notionalCents, premiumMicro, quote.validUntil + UNUSED_FILL_RELEASE_MS);
     if (fillId === null) return c.json({ error: "liquidity used: this strike has no room for this size left", remainingUsd: ledger.remainingCents(bucket) / 100 }, 409);
     const takenAt = now();

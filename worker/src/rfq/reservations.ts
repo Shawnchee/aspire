@@ -39,17 +39,17 @@ export function takeReservation(owner: string, type: "put" | "call", strikeMicro
 }
 
 /** True when this wallet already holds a live reservation for the same option and size (the keeper matches plans on these four fields). */
-export function hasReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now()): boolean {
-  return items.some((r) => r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS);
+export function hasReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now(), expiry?: number): boolean {
+  return items.some((r) => r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS && (expiry === undefined || r.expiry === expiry));
 }
 
 /** A wallet retaking the same option and size (e.g. its first transaction failed): drop the older reservation and free its
  * liquidity, so the retry isn't refused. The keeper then matches the plan to the newest signed price. */
-export function replaceReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now()): boolean {
+export function replaceReservation(taker: string, type: "put" | "call", strike: number, size: number, expiry: number, now = Date.now()): boolean {
   let n = 0;
   for (let i = items.length - 1; i >= 0; i--) {
     const r = items[i]!;
-    if (r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS) { items.splice(i, 1); r.onReplace?.(); n++; }
+    if (r.taker === taker && r.type === type && r.strike === strike && r.size === size && r.expiry === expiry && now - r.takenAt <= TTL_MS) { items.splice(i, 1); r.onReplace?.(); n++; }
   }
   return n > 0;
 }
