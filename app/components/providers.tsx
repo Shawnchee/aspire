@@ -6,7 +6,6 @@ import { useMemo, type ReactNode } from "react";
 import { ThemeProvider } from "next-themes";
 import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
-import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { SolflareWalletAdapter } from "@solana/wallet-adapter-solflare";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -16,9 +15,9 @@ import { StatusProvider } from "@/hooks/use-status";
 import "@solana/wallet-adapter-react-ui/styles.css";
 
 export function Providers({ children }: { children: ReactNode }) {
-  // Phantom and Solflare also register via Wallet Standard; explicit adapters keep them listed
+  // Phantom registers via Wallet Standard (a second, legacy adapter for it can break connect); Solflare kept explicit
   // (with install links) when the extension is missing.
-  const wallets = useMemo(() => [new PhantomWalletAdapter(), new SolflareWalletAdapter()], []);
+  const wallets = useMemo(() => [new SolflareWalletAdapter()], []);
   // No public RPC configured → go through our /api/rpc proxy (keyed RPC, server-side) instead of rate-limited public devnet.
   // "devnet" must appear in the URL: Wallet Standard wallets pick their chain from it (getChainForEndpoint), else mainnet.
   const endpoint = RPC_URL ?? (typeof window !== "undefined" ? `${window.location.origin}/api/rpc?cluster=devnet` : "https://api.devnet.solana.com");
