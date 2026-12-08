@@ -17,6 +17,7 @@ export const SAMPLE_POST_DELAY_SECS = 2;
 /** Refresh the chain view this often while sampling is (about to be) active, and when idle. */
 export const ACTIVE_REFRESH_MS = 4_000;
 export const IDLE_REFRESH_MS = 20_000;
+export const FAIL_BACKOFF_MS = 15_000;
 /** "Active" starts this long before the sampling window (so the view is fresh when bucket 0 is due). */
 export const ACTIVE_LEAD_SECS = 60;
 export const MAX_CONCURRENT_POSTS = 6;
@@ -66,6 +67,7 @@ export interface SamplerDeps {
 export class Sampler {
   private view: SampleView | null = null;
   private viewAt = 0;
+  private failAt = -Infinity;
   private refreshing: Promise<void> | null = null;
   private done = new Set<string>();
   private inflight = new Set<string>();
@@ -80,7 +82,7 @@ export class Sampler {
       const c = this.d.chain;
       const read = c.sampleView ? c.sampleView() : c.snapshot();
       this.refreshing = read.then((v) => { this.view = v; this.viewAt = this.nowMs(); this.prune(); })
-        .catch((e) => log.warn("sample view refresh failed", { err: (e as Error).message.slice(0, 200) }))
+        .catch((e) => { this.failAt = this.nowMs(); log.warn("sample view refresh failed", { err: (e as Error).message.slice(0, 200) }); })
         .finally(() => { this.refreshing = null; });
     }
     return this.refreshing;
@@ -90,9 +92,11 @@ export class Sampler {
   async tick(): Promise<string[]> {
     const nowMs = this.nowMs();
     const now = Math.floor(nowMs / 1000);
-    if (!this.view) { await this.refresh(); if (!this.view) return []; }
+    // After a failed read, wait before the next one: a 1 s retry loop burns the RPC provider's per-method limit.
+    const coolingDown = nowMs - this.failAt < FAIL_BACKOFF_MS;
+    if (!this.view) { if (coolingDown) return []; await this.refresh(); if (!this.view) return []; }
     const active = samplingActive(this.view, now);
-    if (nowMs - this.viewAt > (active ? ACTIVE_REFRESH_MS : IDLE_REFRESH_MS)) void this.refresh();
+    if (!coolingDown && nowMs - this.viewAt > (active ? ACTIVE_REFRESH_MS : IDLE_REFRESH_MS)) void this.refresh();
     if (!active) return [];
     const started: string[] = [];
     for (const t of dueSamples(this.view, now)) {
