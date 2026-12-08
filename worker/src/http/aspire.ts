@@ -22,6 +22,8 @@ import { MESSAGE_FORMAT, SignedQuoteStore, clampTtlSecs, loadQuoteSigner, signed
 export interface AspireDeps {
   keeper: () => HedgeKeeper | null;
   pool: () => Promise<PoolState | null>;
+  /** Aspire's fee on premiums (Config.fee_bps). The program checks a plan's minimum against the premium NET of it. */
+  feeBps?: () => number;
   /** Spot for quotes (Phoenix mark the keeper last saw, or a fresh read). */
   spot: () => Promise<number | null>;
   price: (type: "put" | "call", strike: number, expiryMs: number, size: number, quick: boolean, spot: number) => PriceResult | PriceFailure;
@@ -310,7 +312,9 @@ export function aspireRoutes(d: AspireDeps) {
     const premiumUsd = premiumMicro / 1e6;
     const notional = quote.strike * size;
     const days = Math.max((quote.expiry - Math.floor(now() / 1000)) / 86_400, 1e-6);
-    const exactBps = (premiumUsd / notional / days) * 10_000;
+    // The program compares premium × (1 − fee) with the plan minimum (math::premium_meets_min), so state the minimum on the net premium.
+    const feeBps = d.feeBps?.() ?? 1000;
+    const exactBps = ((premiumUsd * (10_000 - feeBps)) / 10_000 / notional / days) * 10_000;
     const minPremiumBpsPerDay = Math.min(65_535, Math.max(1, Math.floor(exactBps)));
     return c.json({
       quote, signature: st.signature, taker, takenAt, size, premiumUsd, remainingUsd: ledger.remainingCents(bucket) / 100,

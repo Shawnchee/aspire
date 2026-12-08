@@ -68,6 +68,7 @@ export function startHedge(o: { sched: Scheduler; snapshots: SnapshotCache; pric
     signer, quoteTtlSecs, liquidityUsd, maxDriftBps, minTakeSol, liquidityWindowSecs, sharedSecret: readEnv("WORKER_SHARED_SECRET"),
     keeper: () => keeper,
     pool: async () => (await o.snapshots.get().catch(() => o.snapshots.peek()))?.pool ?? null,
+    feeBps: () => o.snapshots.peek()?.config.feeBps ?? 1000,
     spot: async () => keeper?.status().mark ?? (await phoenix.markPrice("SOL")).mark,
     price,
   });

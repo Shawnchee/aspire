@@ -338,6 +338,10 @@ test("take: many takers fill one signed price at their own size; the cap holds (
   assert.equal(j1.next.plan.premiumUsd, j1.premiumUsd);
   assert.equal(j1.next.plan.size, 0.1);
   assert.ok(j1.next.plan.minPremiumBpsPerDay >= 1);
+  // The program's check (math::premium_meets_min): premium x (1 - fee) x 86400 >= notional x minBps x secsToExpiry, in integers.
+  const premMicro = BigInt(takePremiumMicro(price, 10)), notionalMicro = BigInt(Math.floor(72 * 0.1 * 1e6));
+  const secs = BigInt(s.quote.expiry - Math.floor(Date.now() / 1000));
+  assert.ok(premMicro * 9000n * 86400n >= notionalMicro * BigInt(j1.next.plan.minPremiumBpsPerDay) * secs * 1n, "the signed premium, net of the 10% fee, meets the plan minimum on-chain");
   assert.match(j1.next.priceNote, /whole bps/);
   const r2 = await take(app, s, { size: 0.1 }); // same quote, another wallet: not single use
   assert.equal(r2.status, 200);
