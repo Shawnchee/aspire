@@ -14,6 +14,8 @@ export interface Reservation {
   onUse?: () => boolean;
   /** Called when a newer take from the same wallet replaces this one (frees its liquidity fill). */
   onReplace?: () => void;
+  /** The liquidity fill this reservation holds (to credit a retake only while that fill is still live). */
+  fillId?: number;
 }
 
 // The plan must be CREATED before the quote's validUntil (+ a small slot-clock grace), else the signed price would be a free option
@@ -40,7 +42,11 @@ export function takeReservation(owner: string, type: "put" | "call", strikeMicro
 
 /** True when this wallet already holds a live reservation for the same option and size (the keeper matches plans on these four fields). */
 export function hasReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now(), expiry?: number): boolean {
-  return items.some((r) => r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS && (expiry === undefined || r.expiry === expiry));
+  return findReservation(taker, type, strike, size, now, expiry) !== undefined;
+}
+
+export function findReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now(), expiry?: number): Reservation | undefined {
+  return items.find((r) => r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS && (expiry === undefined || r.expiry === expiry));
 }
 
 /** A wallet retaking the same option and size (e.g. its first transaction failed): drop the older reservation and free its

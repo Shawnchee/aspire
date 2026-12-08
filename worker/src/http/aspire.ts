@@ -1,5 +1,5 @@
 // Aspire public API (docs/perps-hackathon/API.md): read routes plus RFQ quotes, CORS open, no secret. Nothing here signs a transaction.
-import { addReservation, hasReservation, replaceReservation } from "../rfq/reservations.js";
+import { addReservation, findReservation, replaceReservation } from "../rfq/reservations.js";
 // A reserved fill whose plan the keeper never uses frees its liquidity this long after the quote expired.
 const UNUSED_FILL_RELEASE_MS = 5 * 60_000;
 import { Hono } from "hono";
@@ -283,7 +283,8 @@ export function aspireRoutes(d: AspireDeps) {
     // A retry from the same wallet for the same option, expiry and size (its first transaction failed) replaces the older take.
     // Same strike and size means the same notional, so its fill is credited in the checks below, and the old take is only
     // replaced once every check has passed (right before the new reservation), never on a refused retry.
-    const retake = hasReservation(taker, quote.type, quote.strike, size, now(), quote.expiry);
+    const prior = findReservation(taker, quote.type, quote.strike, size, now(), quote.expiry);
+    const priorFill = prior?.fillId !== undefined ? ledger.liveFill(prior.fillId) : undefined; // credit only liquidity that is still held
     const strikeCents = cents(quote.strike);
     const cap = ctx.poolCheck(quote.type, quote.strike, size, quote.expiry);
     if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
@@ -293,16 +294,16 @@ export function aspireRoutes(d: AspireDeps) {
     if (cap.premiumUsd === null || premiumMicro > Math.round(cap.premiumUsd * 1e6) + 1) return c.json({ error: "the pool's own price is now below the signed price; fetch the board again" }, 409);
     const notionalCents = takeNotionalCents(strikeCents, lots);
     const h = ctx.headroom();
-    const credit = retake ? notionalCents : 0, creditPremium = retake ? premiumMicro : 0; // the older take this one replaces
+    const credit = priorFill?.notionalCents ?? 0, creditPremium = priorFill?.premiumMicro ?? 0; // the older take this one replaces
     if ((notionalCents - credit) / 100 > h.notionalUsd + 1e-9) return c.json({ error: "the pool has no room left for this size now" }, 409);
     if ((premiumMicro - creditPremium) / 1e6 > h.premiumUsd + 1e-9) return c.json({ error: "the pool's premium spend limit leaves no room for this size now" }, 409);
     const bucket = bucketOf(quote.expiry, quote.type, quote.strike);
     if (ledger.takerCents(bucket, taker) - credit + notionalCents > Math.floor((ledger.capCents * takerShareBps) / 10_000)) return c.json({ error: `one wallet may take at most ${takerShareBps / 100}% of a strike's liquidity` }, 409);
-    if (retake) replaceReservation(taker, quote.type, quote.strike, size, quote.expiry, now()); // every check passed: free the old fill
+    if (prior) replaceReservation(taker, quote.type, quote.strike, size, quote.expiry, now()); // every check passed: free the old fill
     const fillId = ledger.reserve(bucket, taker, notionalCents, premiumMicro, quote.validUntil + UNUSED_FILL_RELEASE_MS);
     if (fillId === null) return c.json({ error: "liquidity used: this strike has no room for this size left", remainingUsd: ledger.remainingCents(bucket) / 100 }, 409);
     const takenAt = now();
-    addReservation({ taker, type: quote.type, strike: quote.strike, size, expiry: quote.expiry, premiumUsd: premiumMicro / 1e6, premiumMicro, validUntil: quote.validUntil, takenAt, onUse: () => ledger.confirm(fillId), onReplace: () => ledger.release(fillId) });
+    addReservation({ taker, type: quote.type, strike: quote.strike, size, expiry: quote.expiry, premiumUsd: premiumMicro / 1e6, premiumMicro, validUntil: quote.validUntil, takenAt, fillId, onUse: () => ledger.confirm(fillId), onReplace: () => ledger.release(fillId) });
     // The program's plan states a minimum premium as whole bps of notional per day (u16), so it cannot encode an exact USD price.
     // Round DOWN so the plan never demands more than the signed price; the worker honours the exact signed premium off-chain and
     // the on-chain round auction sets the actual premium.

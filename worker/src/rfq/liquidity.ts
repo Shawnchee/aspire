@@ -49,6 +49,12 @@ export class LiquidityLedger {
     return id;
   }
 
+  /** A fill still counted against the bucket, or undefined once it expired or was released. */
+  liveFill(id: number): { notionalCents: number; premiumMicro: number } | undefined {
+    const f = this.live().find((x) => x.id === id);
+    return f ? { notionalCents: f.notionalCents, premiumMicro: f.premiumMicro } : undefined;
+  }
+
   /** Free a fill the keeper has not used yet (its wallet retook the same option). A confirmed fill stays counted. */
   release(id: number): void {
     this.fills = this.fills.filter((f) => f.id !== id || f.confirmed);
