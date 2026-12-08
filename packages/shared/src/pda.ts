@@ -2,16 +2,16 @@ import { PublicKey } from "@solana/web3.js";
 import { PROGRAM_ID, SEEDS, ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, EPOCH_KIND } from "./constants.js";
 
 const enc = (s: string) => Buffer.from(s);
-const u64le = (n: bigint | number) => {
+// DataView, not Buffer.writeBig*: the browser Buffer polyfill some wallets/bundlers ship lacks the BigInt methods.
+const le64 = (n: bigint | number, signed: boolean) => {
   const b = Buffer.alloc(8);
-  b.writeBigUInt64LE(BigInt(n));
+  const v = new DataView(b.buffer, b.byteOffset, 8);
+  if (signed) v.setBigInt64(0, BigInt(n), true);
+  else v.setBigUint64(0, BigInt(n), true);
   return b;
 };
-const i64le = (n: bigint | number) => {
-  const b = Buffer.alloc(8);
-  b.writeBigInt64LE(BigInt(n));
-  return b;
-};
+const u64le = (n: bigint | number) => le64(n, false);
+const i64le = (n: bigint | number) => le64(n, true);
 const u32le = (n: number) => {
   const b = Buffer.alloc(4);
   b.writeUInt32LE(n);
