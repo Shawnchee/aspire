@@ -12,6 +12,8 @@ export interface Reservation {
   takenAt: number; // ms
   /** Called by the keeper when it uses this reservation (keeps the liquidity fill counted). */
   onUse?: () => boolean;
+  /** Called when a newer take from the same wallet replaces this one (frees its liquidity fill). */
+  onReplace?: () => void;
 }
 
 // The plan must be CREATED before the quote's validUntil (+ a small slot-clock grace), else the signed price would be a free option
@@ -39,6 +41,17 @@ export function takeReservation(owner: string, type: "put" | "call", strikeMicro
 /** True when this wallet already holds a live reservation for the same option and size (the keeper matches plans on these four fields). */
 export function hasReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now()): boolean {
   return items.some((r) => r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS);
+}
+
+/** A wallet retaking the same option and size (e.g. its first transaction failed): drop the older reservation and free its
+ * liquidity, so the retry isn't refused. The keeper then matches the plan to the newest signed price. */
+export function replaceReservation(taker: string, type: "put" | "call", strike: number, size: number, now = Date.now()): boolean {
+  let n = 0;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const r = items[i]!;
+    if (r.taker === taker && r.type === type && r.strike === strike && r.size === size && now - r.takenAt <= TTL_MS) { items.splice(i, 1); r.onReplace?.(); n++; }
+  }
+  return n > 0;
 }
 
 /** Test helper: forget every reservation. */

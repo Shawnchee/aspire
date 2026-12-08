@@ -1,5 +1,5 @@
 // Aspire public API (docs/perps-hackathon/API.md): read routes plus RFQ quotes, CORS open, no secret. Nothing here signs a transaction.
-import { addReservation, hasReservation } from "../rfq/reservations.js";
+import { addReservation, replaceReservation } from "../rfq/reservations.js";
 // A reserved fill whose plan the keeper never uses frees its liquidity this long after the quote expired.
 const UNUSED_FILL_RELEASE_MS = 5 * 60_000;
 import { Hono } from "hono";
@@ -280,6 +280,9 @@ export function aspireRoutes(d: AspireDeps) {
       const bps = Math.round((Math.abs(ctx.spot - quote.spotAtSign) / quote.spotAtSign) * 10_000);
       return c.json({ error: `SOL moved ${bps} bps since this quote was signed (limit ${maxDriftBps}); fetch the board again` }, 409);
     }
+    // A retry from the same wallet for the same option and size (its first transaction failed) replaces the older take,
+    // freeing its liquidity before the capacity checks below, so the retry is not refused or double-counted.
+    replaceReservation(taker, quote.type, quote.strike, size, now());
     const strikeCents = cents(quote.strike);
     const cap = ctx.poolCheck(quote.type, quote.strike, size, quote.expiry);
     if (!cap.accepted) return c.json({ error: `the pool cannot take this now: ${cap.reasons.join("; ")}`, reasons: cap.reasons }, 409);
@@ -293,11 +296,10 @@ export function aspireRoutes(d: AspireDeps) {
     if (premiumMicro / 1e6 > h.premiumUsd + 1e-9) return c.json({ error: "the pool's premium spend limit leaves no room for this size now" }, 409);
     const bucket = bucketOf(quote.expiry, quote.type, quote.strike);
     if (ledger.takerCents(bucket, taker) + notionalCents > Math.floor((ledger.capCents * takerShareBps) / 10_000)) return c.json({ error: `one wallet may take at most ${takerShareBps / 100}% of a strike's liquidity` }, 409);
-    if (hasReservation(taker, quote.type, quote.strike, size, now())) return c.json({ error: "this wallet already has an open take for the same option and size; create that plan first or choose another size" }, 409);
     const fillId = ledger.reserve(bucket, taker, notionalCents, premiumMicro, quote.validUntil + UNUSED_FILL_RELEASE_MS);
     if (fillId === null) return c.json({ error: "liquidity used: this strike has no room for this size left", remainingUsd: ledger.remainingCents(bucket) / 100 }, 409);
     const takenAt = now();
-    addReservation({ taker, type: quote.type, strike: quote.strike, size, expiry: quote.expiry, premiumUsd: premiumMicro / 1e6, premiumMicro, validUntil: quote.validUntil, takenAt, onUse: () => ledger.confirm(fillId) });
+    addReservation({ taker, type: quote.type, strike: quote.strike, size, expiry: quote.expiry, premiumUsd: premiumMicro / 1e6, premiumMicro, validUntil: quote.validUntil, takenAt, onUse: () => ledger.confirm(fillId), onReplace: () => ledger.release(fillId) });
     // The program's plan states a minimum premium as whole bps of notional per day (u16), so it cannot encode an exact USD price.
     // Round DOWN so the plan never demands more than the signed price; the worker honours the exact signed premium off-chain and
     // the on-chain round auction sets the actual premium.

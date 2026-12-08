@@ -49,6 +49,11 @@ export class LiquidityLedger {
     return id;
   }
 
+  /** Free a fill the keeper has not used yet (its wallet retook the same option). A confirmed fill stays counted. */
+  release(id: number): void {
+    this.fills = this.fills.filter((f) => f.id !== id || f.confirmed);
+  }
+
   /** The keeper used this fill's reservation: keep counting it for the full window (until the pool's on-chain caps see it). */
   /** Returns false if the fill was already released (its liquidity may be re-sold): the caller must not honour the signed price. */
   confirm(id: number): boolean {

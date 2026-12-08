@@ -503,15 +503,15 @@ test("per-taker share: one wallet may hold at most half of a strike's liquidity"
   assert.equal((await take(app, s, { taker: wallet(), size: 0.05 })).status, 200, "another wallet is unaffected");
 });
 
-test("duplicate (taker, type, strike, size) while a reservation is live is refused (409)", async () => {
+test("a retake of the same (taker, type, strike, size) replaces the older reservation and does not double-count", async () => {
   reset();
   const app = mkApp();
   const s = cellAt(await getBoard(app), "put", 72);
   const w = wallet();
   assert.equal((await take(app, s, { taker: w, size: 0.05 })).status, 200);
-  const r = await take(app, s, { taker: w, size: 0.05 });
-  assert.equal(r.status, 409);
-  assert.match((await r.json()).error, /already has an open take/);
+  const r = await take(app, s, { taker: w, size: 0.05 }); // e.g. the first transaction failed in the wallet
+  assert.equal(r.status, 200, "the retry is accepted");
+  assert.equal(cellAt(await getBoard(app), "put", 72).remainingUsd, 16.4, "only one $3.60 fill counts");
   assert.equal((await take(app, s, { taker: w, size: 0.06 })).status, 200, "a different size is a different plan");
 });
 
